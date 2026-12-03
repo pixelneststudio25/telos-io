@@ -1,0 +1,90 @@
+export type DateKey = string // YYYY-MM-DD, local time
+export type HabitType = 'done' | 'count' | 'timer' | 'checklist'
+export type TimeOfDay = 'morning' | 'afternoon' | 'evening' | 'anytime'
+
+export interface ChecklistItem {
+  id: string
+  name: string
+  /** 'all' = every day the habit runs; otherwise weekday numbers, Sunday = 0 */
+  days: 'all' | number[]
+  createdAt: DateKey
+  /** Archiving keeps history: days before this date still include the item. */
+  archivedAt?: DateKey
+  order: number
+}
+
+export interface Habit {
+  id: string
+  name: string
+  type: HabitType
+  /** Weekday numbers, Sunday = 0. Used when daysMode is 'set'. */
+  days: number[]
+  /** 'derived' (checklists only): the habit runs on days that have at least one item. */
+  daysMode: 'set' | 'derived'
+  /** "N times a week": runs every day, counted per week. */
+  weeklyTarget?: number
+  goal: number
+  minutes: number
+  items: ChecklistItem[]
+  timeOfDay: TimeOfDay
+  reminder?: string
+  icon: string
+  hue: number
+  createdAt: DateKey
+  archivedAt?: DateKey
+  endsAt?: DateKey
+  allowedMisses: 0 | 1 | 2
+  trackStreak: boolean
+  seasonId?: string
+  intention?: string
+  cue?: string
+  order: number
+}
+
+export interface Log {
+  habitId: string
+  date: DateKey
+  done: boolean
+  value?: number
+  seconds?: number
+  skipped?: boolean
+  /** Checked checklist item ids. */
+  items?: string[]
+}
+
+export interface Season {
+  id: string
+  name: string
+  startsAt: DateKey
+  endsAt: DateKey
+  intention?: string
+  habitIds: string[]
+}
+
+export interface Settings {
+  name: string
+  weekStart: 0 | 1
+  theme: 'device' | 'light' | 'dark'
+  reward: 'quiet' | 'balanced' | 'full'
+  addSide: 'left' | 'right'
+  haptics: boolean
+  sound: boolean
+  pause?: { from: DateKey; to?: DateKey }
+}
+
+export interface Note { date: DateKey; text: string }
+export interface Shield { habitId: string; date: DateKey }
+
+export interface Data {
+  habits: Habit[]
+  logs: Log[]
+  notes: Note[]
+  seasons: Season[]
+  shields: Shield[]
+  settings: Settings
+}
+
+export const defaultSettings = (): Settings => ({
+  name: '', weekStart: 1, theme: 'device', reward: 'balanced', addSide: 'right', haptics: true, sound: false,
+})
+export const emptyData = (): Data => ({ habits: [], logs: [], notes: [], seasons: [], shields: [], settings: defaultSettings() })

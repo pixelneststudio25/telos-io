@@ -1,0 +1,67 @@
+import Dexie, { type Table } from 'dexie'
+import { defaultSettings, emptyData, type Data, type DateKey, type Habit, type Log, type Note, type Season, type Settings, type Shield } from '../domain/types'
+import { migrateLegacy } from './migrate'
+
+export const LEGACY_KEY = 'telos.v1'
+
+export class TelosDB extends Dexie {
+  habits!: Table<Habit, string>
+  logs!: Table<Log, [string, string]>
+  notes!: Table<Note, string>
+  seasons!: Table<Season, string>
+  shields!: Table<Shield, [string, string]>
+  kv!: Table<{ key: string; value: unknown }, string>
+  constructor(name = 'telos') {
+    super(name)
+    this.version(1).stores({
+      habits: 'id,archivedAt',
+      logs: '[habitId+date],habitId,date',
+      notes: 'date',
+      seasons: 'id',
+      shields: '[habitId+date]',
+      kv: 'key',
+    })
+  }
+}
+
+export async function loadAll(db: TelosDB): Promise<Data> {
+  const [habits, logs, notes, seasons, shields, settings] = await Promise.all([
+    db.habits.toArray(), db.logs.toArray(), db.notes.toArray(), db.seasons.toArray(), db.shields.toArray(), db.kv.get('settings'),
+  ])
+  habits.sort((a, b) => a.order - b.order)
+  return { habits, logs, notes, seasons, shields, settings: { ...defaultSettings(), ...(settings?.value as Partial<Settings> | undefined) } }
+}
+
+export async function replaceAll(db: TelosDB, data: Data): Promise<void> {
+  await db.transaction('rw', [db.habits, db.logs, db.notes, db.seasons, db.shields, db.kv], async () => {
+    await Promise.all([db.habits.clear(), db.logs.clear(), db.notes.clear(), db.seasons.clear(), db.shields.clear()])
+    await db.habits.bulkAdd(data.habits)
+    await db.logs.bulkAdd(data.logs)
+    await db.notes.bulkAdd(data.notes)
+    await db.seasons.bulkAdd(data.seasons)
+    await db.shields.bulkAdd(data.shields)
+    await db.kv.put({ key: 'settings', value: data.settings })
+  })
+}
+
+/**
+ * One-time move from the old localStorage state. The old entry is left in place as a safety copy.
+ * Returns true when a migration ran.
+ */
+export async function runMigrationIfNeeded(db: TelosDB, storage: Pick<Storage, 'getItem'>, today: DateKey): Promise<boolean> {
+  if ((await db.kv.get('migrated'))?.value) return false
+  let data = emptyData()
+  let ran = false
+  try {
+    const raw = storage.getItem(LEGACY_KEY)
+    if (raw) { data = migrateLegacy(JSON.parse(raw), today); ran = true }
+  } catch { /* unreadable legacy data: start clean, original stays untouched */ }
+  if (ran) await replaceAll(db, data)
+  await db.kv.put({ key: 'migrated', value: true })
+  return ran
+}
+
+/** Asks the browser not to evict our data. Safari clears site storage for sites not installed to the Home Screen. */
+export async function requestPersistence(): Promise<boolean> {
+  try { return (await navigator.storage?.persist?.()) ?? false } catch { return false }
+}
