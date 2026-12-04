@@ -29,3 +29,8 @@ This package is prepared for the existing GitHub `main` → Vercel deployment wo
 - Real-device gesture, haptic, screen-reader and performance-trace checks: not claimed complete.
 
 Pass 5 remains in progress. Pass 6 should not begin until the current commit passes the build/test gates and the required browser/accessibility review.
+
+
+## Follow-up for Vercel commit 14f8db8
+
+The Vercel TypeScript errors reported for `src/app/habits/HabitsScreen.tsx` and `tests/habits-ui.test.tsx` are fixed in this package. Push this corrected source to the existing `main` branch and let Vercel run the configured build. No local build command is required from the project owner. A successful prior deployment does not verify this new revision; confirm the new Vercel deployment log is green before treating this checkpoint as passed.

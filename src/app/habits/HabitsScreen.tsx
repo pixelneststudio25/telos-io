@@ -67,7 +67,7 @@ function HabitRow({ habit, streak, onOpen, onEdit, onArchive, onMove, onDragEnd,
   </SwipeRow>
   return reorderDisabled
     ? <m.div layout className="rounded-card">{row}</m.div>
-    : <Reorder.Item value={habit} axis="y" layout dragListener={false} dragControls={dragControls} onDragEnd={onDragEnd} className="rounded-card">{row}</Reorder.Item>
+    : <Reorder.Item value={habit} layout dragListener={false} dragControls={dragControls} onDragEnd={onDragEnd} className="rounded-card">{row}</Reorder.Item>
 }
 
 function HabitList({ data, store, onOpen, onEdit, onCreate }: { data: Data; store: Store; onOpen: (id: string) => void; onEdit: (habit: Habit) => void; onCreate: () => void }) {

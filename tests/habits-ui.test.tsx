@@ -137,7 +137,7 @@ describe('Pass 5 Habits experience', () => {
     openHabit('Read')
     fireEvent.click(await screen.findByRole('button', { name: 'Remove from Season' }))
     expect(screen.getByText('Remove from this Season?')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Remove', exact: true }))
+    fireEvent.click(screen.getByRole('button', { name: /^Remove$/ }))
     await waitFor(() => expect(store.getSnapshot().data.habits[0].seasonId).toBeUndefined())
     expect(store.getSnapshot().data.seasons[0].habitIds).toEqual([])
   })
