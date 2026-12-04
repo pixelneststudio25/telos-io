@@ -11,7 +11,8 @@ import { useBoot } from '../state/boot'
 import { sampleData } from '../state/samples'
 import { emptyData, type Data, type TimerState } from '../domain/types'
 import { toKey } from '../domain/dates'
-import { HabitsScreen, ProgressScreen, YouScreen } from './Screens'
+import { ProgressScreen, YouScreen } from './Screens'
+import { HabitsScreen } from './habits/HabitsScreen'
 import { TodayScreen } from './today/TodayScreen'
 import { Store, useStore } from '../state/store'
 import type { TelosDB } from '../state/db'
@@ -58,6 +59,7 @@ function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState
   const [hasOpenedAdd, setHasOpenedAdd] = useState(false)
   const [testToolsOpen, setTestToolsOpen] = useState(false)
   const [editing, setEditing] = useState<string | null>(null)
+  const [temporarySeasonId, setTemporarySeasonId] = useState('')
   const dir = useScrollDirection()
   const settings = live.settings
 
@@ -71,23 +73,24 @@ function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState
     else root.dataset.theme = settings.theme
   }, [settings.theme])
 
-  const closeAdd = useCallback(() => { setAdding(false); setEditing(null) }, [])
-  const openAdd = useCallback(() => { setEditing(null); setHasOpenedAdd(true); setAdding(true) }, [])
-  const edit = useCallback((id: string) => { setEditing(id); setHasOpenedAdd(true); setAdding(true) }, [])
+  const closeAdd = useCallback(() => { setAdding(false); setEditing(null); setTemporarySeasonId('') }, [])
+  const openAdd = useCallback(() => { setEditing(null); setTemporarySeasonId(''); setHasOpenedAdd(true); setAdding(true) }, [])
+  const edit = useCallback((id: string) => { setEditing(id); setTemporarySeasonId(''); setHasOpenedAdd(true); setAdding(true) }, [])
+  const createTemporary = useCallback((seasonId: string) => { setEditing(null); setTemporarySeasonId(seasonId); setHasOpenedAdd(true); setAdding(true) }, [])
 
   return (
     <>
       <div id="page" className="mx-auto max-w-[480px] px-5">
         <OfflinePill />
         {tab === 'today' && <TodayScreen store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} showTestTools={import.meta.env.DEV} onTestTools={() => setTestToolsOpen(true)} />}
-        {tab === 'habits' && <HabitsScreen onCreate={openAdd} count={live.habits.filter((h) => !h.archivedAt).length} />}
+        {tab === 'habits' && <HabitsScreen store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} />}
         {tab === 'progress' && <ProgressScreen goTo={setTab} />}
         {tab === 'you' && <YouScreen goTo={setTab} />}
       </div>
       <Nav active={tab} onChange={setTab} />
       <Fab hidden={dir === 'down' || tab === 'progress' || tab === 'you'} open={adding} side={settings.addSide} onClick={adding ? closeAdd : openAdd} />
       {import.meta.env.DEV && <Sheet open={testToolsOpen} onClose={() => setTestToolsOpen(false)} title="Test data" footer={<button type="button" onClick={() => setTestToolsOpen(false)} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink">Close</button>}><TestTools store={store} onDone={() => setTestToolsOpen(false)} /></Sheet>}
-      {hasOpenedAdd && <Suspense fallback={null}><AddHabitSheet open={adding} onClose={closeAdd} store={store} habit={editing ? live.habits.find((h) => h.id === editing) ?? null : null} onViewHabits={() => setTab('today')} /></Suspense>}
+      {hasOpenedAdd && <Suspense fallback={null}><AddHabitSheet open={adding} onClose={closeAdd} store={store} habit={editing ? live.habits.find((h) => h.id === editing) ?? null : null} onViewHabits={() => setTab('habits')} initialSeasonId={temporarySeasonId} /></Suspense>}
     </>
   )
 }

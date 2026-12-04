@@ -1,5 +1,5 @@
 import { addDays, weekStartKey } from './dates'
-import { isDone, isScheduled, weekProgress, type Ctx } from './schedule'
+import { isDone, isScheduled, type Ctx } from './schedule'
 import type { DateKey, Habit } from './types'
 
 const LOOKBACK = 400
@@ -44,11 +44,23 @@ export function weeklyStreak(h: Habit, ctx: Ctx, today: DateKey, weekStart: 0 | 
   let n = 0
   let start = weekStartKey(today, weekStart)
   const current = start
+  const habitEnd = h.archivedAt ? addDays(h.archivedAt, -1) : h.endsAt
   for (let i = 0; i < 60; i++) {
-    if (addDays(start, 6) < h.createdAt) break
-    const met = weekProgress(h, ctx, start, weekStart).done >= h.weeklyTarget
+    // A week in which the habit did not yet exist is not a valid streak unit.
+    if (start < h.createdAt) break
+    // A final partial week is not treated as a missed (or earned) weekly unit.
+    if (habitEnd && start === weekStartKey(habitEnd, weekStart) && habitEnd < addDays(start, 6)) {
+      start = addDays(start, -7)
+      continue
+    }
+    const eligible = Array.from({ length: 7 }, (_, index) => addDays(start, index)).filter((key) => isScheduled(h, key, ctx))
+    // A fully paused/unscheduled week is neutral; a partial Pause scales the target to the eligible days.
+    if (!eligible.length) { start = addDays(start, -7); continue }
+    const done = eligible.filter((key) => isDone(h, ctx.log(h.id, key), key)).length
+    const target = Math.min(h.weeklyTarget, eligible.length)
+    const met = done >= target
     if (met) n++
-    else if (start !== current) break
+    else if (start !== current) break // The current week may still reach its target.
     start = addDays(start, -7)
   }
   return n

@@ -3,7 +3,7 @@
 **Pass:** 5 — Habits and Seasons  
 **Plan basis:** `TELOS-PLAN.md`, locked v1.3/v1.3.1 decisions, plus a direct audit of `telos-pass4-ui-refinement.zip`  
 **Prepared:** 4 December 2026  
-**Status:** Implementation in progress. P5.1 data-foundation changes are staged in the Pass 5 working package; full typecheck/test verification remains pending.
+**Status:** Implementation in progress. P5.1 foundations and the initial P5.2–P5.4 Habits/Seasons experience are implemented in the working source. The user's prior deployment (`f0f9171`) verified the P5.1 TypeScript correction; this new feature revision still requires Vercel typecheck, test, production-build and browser acceptance verification.
 **Decision update:** 4 December 2026 — Global Pause mode pauses habit tracking only. Season dates continue to advance and Season end dates do not move.
 
 ---
@@ -566,4 +566,40 @@ Use this blueprint as the implementation checklist. Make the smallest safe chang
 
 **Verification:** 59 TypeScript/TSX files were syntax-transpiled with zero syntax diagnostics. `npm ci` timed out in the sandbox; the available Node runtime is 22.16.0 while the locked jsdom dependency requires Node 22.22.2 or newer. The full `tsc --noEmit`, Vitest suite and Vite build have therefore not been run locally. Vercel must verify the staged package before P5.1 is marked complete.
 
-**Known remaining P5.1 verification work:** Run the complete typecheck and tests in the project's Vercel-compatible Node runtime; fix any resulting diagnostics; verify an actual v1 IndexedDB database upgrades to v2 in-browser; verify v2 backup import and v3 export/import; inspect Season-end timer boundary behavior with browser clock tests.
+**Known remaining P5.1 verification work:** The user supplied Vercel log for commit `f0f9171` confirms `tsc --noEmit` and the Vite production build passed and deployment completed. That earlier build did not run the Vitest suite. The current P5.2–P5.4 revision adds Vitest to the normal build command; its typecheck/tests/build still require their own Vercel result. Verify an actual v1 IndexedDB database upgrades to v2 in-browser, verify v2 backup import and v3 export/import, and inspect Season-end timer boundary behavior with browser clock tests.
+
+
+## P5.2–P5.4 implementation log — 4 December 2026
+
+**Implemented in the working source (Vercel verification pending):**
+- Replaced the Habits placeholder with a Store-backed Habits / Seasons segmented screen.
+- Added active habit rows in persisted order, human-readable schedule/type metadata, streak labels without fake zero badges, conditional search above seven active habits, no-match state and Archived destination.
+- Added right-swipe Edit and left-swipe Archive actions using the existing `SwipeRow`; archive preserves history and offers Undo.
+- Added handle-only drag reorder with persisted active order and keyboard-accessible Move up / Move down controls. Search disables reorder.
+- Added archived habit details and Restore; expired temporary habits restore as ongoing rather than immediately re-archiving.
+- Active habit order is normalized after archive and restore while archived habits retain their historical relative order.
+- Added habit detail with schedule/reminder/type, streak and completion metrics, an 84-day heatmap, intention/cue/Season context, and habit-specific journal create/edit/delete.
+- Added daily and weekly-target metric helpers. Daily denominators exclude global Pause dates; weekly-target history excludes partial first/final weeks and fully paused weeks, scales targets to remaining eligible days for partial Pause, and treats dates after a met weekly target as neutral rest.
+- Added Active now / Coming up / Past Season groups, custom/7-day/30-day/Exam period form templates, inclusive date validation, intention, active-habit selection and one-Season conflict handling.
+- Added Season detail/progress, explicit temporary-habit creation through the existing Add sheet, confirmation for upcoming Season removal and early Season end, and one-time close-out acknowledgement (without claiming a badge/reward).
+- Added explicit confirmed unassignment from a habit's Season. Relationship updates remain transactional and preserve history.
+- Added an explicit restore choice for expired temporary habits: restore as an ongoing habit or move to a different active/upcoming Season; the move updates both sides transactionally.
+- Added regression coverage for multiple habit membership in a single Season and restore-to-new-Season consistency.
+- Added Add-sheet regression coverage for future Season preselection/start-date behavior and preserving Season membership while editing an existing linked habit.
+- Added regression coverage for metric/Pause boundaries, detail/journal/archive flows, Season creation/assignment, temporary-habit handoff and explicit unassignment.
+- Added accessible ARIA tab/tabpanel semantics and arrow/Home/End keyboard navigation; new interactive targets use at least 48 px sizing.
+- Expanded Playwright responsive coverage to visit the Habits and Seasons segments at 320/375/414/768/1280 px in light and dark schemes.
+- Kept Today Season-card selection/date calculation unchanged; its active-Season selection already chooses the most recently started active Season.
+
+**Verification performed in this working environment:**
+- TypeScript/TSX syntax transpilation: 67 source/test/config files checked with zero syntax diagnostics.
+- Relative import scan: all relative imports resolve, including the app stylesheet.
+- Full `tsc --noEmit`, Vitest suite, production Vite build and Playwright/browser viewport matrix have not been completed in this environment. `npm run build` now executes `tsc --noEmit && vitest run && vite build`, making Vercel run the unit/component suite as part of its normal build gate. Dependency installation did not finish before the execution timeout; the available Node v22.16.0 is also below the locked jsdom/undici engine minimums. The user's Vercel environment must verify the new revision.
+- No real-device gesture, haptic or dropped-frame performance claim is made.
+
+**Remaining before Pass 6:**
+- Push this revision and resolve any Vercel typecheck/test/build errors.
+- Verify the full Vitest suite, including P5.1 backup/migration and new P5.2–P5.4 tests.
+- Run the browser flows and 320/375/414/768/1280 viewport + light/dark checks; verify keyboard/screen-reader and reduced-motion behavior.
+- Verify a real v1 IndexedDB upgrade and v2 backup import/v3 export-import in-browser; verify timer boundary behavior at Season end.
+- Only then mark Pass 5 delivered and begin Pass 6.

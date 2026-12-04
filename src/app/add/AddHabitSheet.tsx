@@ -3,7 +3,7 @@ import { AnimatePresence, Reorder, m, useDragControls, useReducedMotion } from '
 import { Sheet } from '../../components/Sheet'
 import { Icon, HABIT_ICON_NAMES, type HabitIconName, type IconName } from '../../icons'
 import { dow, toKey } from '../../domain/dates'
-import type { ChecklistItem, Habit, HabitType, Season, TimeOfDay } from '../../domain/types'
+import type { ChecklistItem, DateKey, Habit, HabitType, Season, TimeOfDay } from '../../domain/types'
 import { useToast } from '../../components/Toast'
 import { useStore, type Store } from '../../state/store'
 import { spring } from '../../motion/tokens'
@@ -43,6 +43,7 @@ type Draft = {
   intention: string
   cue: string
   seasonId: string
+  archiveAtSeasonEnd: boolean
 }
 
 function makeId() {
@@ -100,6 +101,7 @@ function makeDraft(habit: Habit | null): Draft {
     icon: (HABIT_ICON_NAMES as readonly string[]).includes(habit?.icon ?? '') ? habit!.icon as HabitIconName : suggestedIcon(habit?.name ?? ''),
     hue: habit?.hue ?? 205, allowedMisses: habit?.allowedMisses ?? 0, trackStreak: habit?.trackStreak ?? true,
     intention: habit?.intention ?? '', cue: habit?.cue ?? '', seasonId: habit?.seasonId ?? '',
+    archiveAtSeasonEnd: habit?.archiveAtSeasonEnd ?? false,
   }
 }
 
@@ -148,7 +150,8 @@ function buildHabit(draft: Draft, existing: Habit | null, today: string, order: 
     ...(existing?.archivedAt ? { archivedAt: existing.archivedAt } : {}),
     ...(existing?.endsAt ? { endsAt: existing.endsAt } : {}),
     allowedMisses: draft.allowedMisses, trackStreak: draft.trackStreak,
-    ...(draft.seasonId ? { seasonId: draft.seasonId } : {}),
+    ...(draft.seasonId ? { seasonId: draft.seasonId, archiveAtSeasonEnd: draft.archiveAtSeasonEnd } : { archiveAtSeasonEnd: false }),
+    ...(draft.archiveAtSeasonEnd && existing?.seasonAutoArchive ? { seasonAutoArchive: existing.seasonAutoArchive } : {}),
     ...(draft.intention.trim() ? { intention: draft.intention.trim() } : {}),
     ...(draft.cue.trim() ? { cue: draft.cue.trim() } : {}), order: existing?.order ?? order,
   }
@@ -302,8 +305,8 @@ const TIMES: { value: TimeOfDay; title: string; subtitle: string }[] = [
 ]
 const STEP_LABELS = ['What is it?', 'How do you track it?', 'How often?', 'When?', 'Make it yours']
 
-export function AddHabitSheet({ open, onClose, store, habit, onViewHabits }: {
-  open: boolean; onClose: () => void; store: Store; habit: Habit | null; onViewHabits: () => void
+export function AddHabitSheet({ open, onClose, store, habit, onViewHabits, initialSeasonId = '' }: {
+  open: boolean; onClose: () => void; store: Store; habit: Habit | null; onViewHabits: () => void; initialSeasonId?: string
 }) {
   const toast = useToast()
   const reduced = useReducedMotion()
@@ -318,12 +321,14 @@ export function AddHabitSheet({ open, onClose, store, habit, onViewHabits }: {
 
   useEffect(() => {
     if (!open) return
-    setDraft(makeDraft(habit))
+    const nextDraft = makeDraft(habit)
+    if (!habit && initialSeasonId) { nextDraft.seasonId = initialSeasonId; nextDraft.archiveAtSeasonEnd = true }
+    setDraft(nextDraft)
     setStep(1)
     setEditOverview(!!habit)
     setMoreOpen(false)
     setError('')
-  }, [open, habit?.id])
+  }, [open, habit?.id, initialSeasonId])
 
   useEffect(() => {
     if (!open || typeof window === 'undefined') return
@@ -338,7 +343,7 @@ export function AddHabitSheet({ open, onClose, store, habit, onViewHabits }: {
 
   const duplicate = useMemo(() => data.habits.find((h) => !h.archivedAt && h.id !== habit?.id && h.name.trim().toLocaleLowerCase() === draft.name.trim().toLocaleLowerCase()), [data.habits, draft.name, habit?.id])
   const updateDraft = (update: (d: Draft) => Draft) => { setDraft(update); setError('') }
-  const save = () => {
+  const save = async () => {
     const name = draft.name.trim()
     if (!name) { setError('Give your habit a name before saving.'); setStep(1); setEditOverview(false); return }
     if (draft.type === 'checklist' && !draft.items.some((item) => item.name.trim())) {
@@ -348,18 +353,16 @@ export function AddHabitSheet({ open, onClose, store, habit, onViewHabits }: {
       setError('Choose at least one day.'); setStep(3); setEditOverview(false); return
     }
     const next = buildHabit(draft, habit, today, data.habits.filter((h) => !h.archivedAt).length)
-    if (habit) { store.updateHabit(next); toast({ message: 'Changes saved' }) }
-    else { store.addHabit(next); toast({ message: 'Habit added' }) }
-    const oldSeasonId = habit?.seasonId
-    if (oldSeasonId && oldSeasonId !== next.seasonId) {
-      const oldSeason = store.getSnapshot().data.seasons.find((s) => s.id === oldSeasonId)
-      if (oldSeason) store.updateSeason({ ...oldSeason, habitIds: oldSeason.habitIds.filter((id) => id !== next.id) })
+    const selectedSeason = draft.seasonId ? data.seasons.find((season) => season.id === draft.seasonId) : undefined
+    // A temporary habit for a future Season should not become eligible before that Season starts.
+    if (!habit && draft.archiveAtSeasonEnd && selectedSeason && selectedSeason.startsAt > today) next.createdAt = selectedSeason.startsAt
+    try {
+      await store.saveHabitWithSeason(next)
+      toast({ message: habit ? 'Changes saved' : 'Habit added' })
+      onClose()
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'Couldn’t save this habit. Try again.')
     }
-    if (next.seasonId) {
-      const season = store.getSnapshot().data.seasons.find((s) => s.id === next.seasonId)
-      if (season && !season.habitIds.includes(next.id)) store.updateSeason({ ...season, habitIds: [...season.habitIds, next.id] })
-    }
-    onClose()
   }
   const nextStep = () => {
     if (step === 1 && !draft.name.trim()) { setError('Give your habit a name to continue.'); return }
@@ -413,7 +416,7 @@ export function AddHabitSheet({ open, onClose, store, habit, onViewHabits }: {
               {step === 2 && <TypeStep draft={draft} updateDraft={updateDraft} today={today} />}
               {step === 3 && <ScheduleStep draft={draft} updateDraft={updateDraft} />}
               {step === 4 && <WhenStep draft={draft} updateDraft={updateDraft} />}
-              {step === 5 && <MakeItYoursStep draft={draft} updateDraft={updateDraft} seasons={data.seasons} moreOpen={moreOpen} setMoreOpen={setMoreOpen} />}
+              {step === 5 && <MakeItYoursStep draft={draft} updateDraft={updateDraft} seasons={data.seasons.filter((season) => season.endsAt >= today || season.id === draft.seasonId)} habit={habit} today={today} moreOpen={moreOpen} setMoreOpen={setMoreOpen} />}
             </m.div>
           </AnimatePresence>
         )}
@@ -594,8 +597,8 @@ function SeasonPicker({ seasons, value, onChange }: { seasons: Season[]; value: 
   )
 }
 
-function MakeItYoursStep({ draft, updateDraft, seasons, moreOpen, setMoreOpen }: {
-  draft: Draft; updateDraft: (u: (d: Draft) => Draft) => void; seasons: Season[]; moreOpen: boolean; setMoreOpen: (open: boolean) => void
+function MakeItYoursStep({ draft, updateDraft, seasons, habit, today, moreOpen, setMoreOpen }: {
+  draft: Draft; updateDraft: (u: (d: Draft) => Draft) => void; seasons: Season[]; habit: Habit | null; today: DateKey; moreOpen: boolean; setMoreOpen: (open: boolean) => void
 }) {
   return <>
     <FieldLabel>Choose an icon</FieldLabel>
@@ -606,7 +609,9 @@ function MakeItYoursStep({ draft, updateDraft, seasons, moreOpen, setMoreOpen }:
     <button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)} className="mt-7 flex min-h-14 w-full items-center justify-between border-t border-[var(--line)] pt-4 text-left"><span><span className="block font-semibold">More options</span><span className="text-xs text-muted">Season, intention and flexibility</span></span><m.span animate={{ rotate: moreOpen ? 180 : 0 }} transition={spring.snappy}><Icon name="chevronDown" /></m.span></button>
     <AnimatePresence initial={false}>{moreOpen && <m.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={spring.soft} className="overflow-hidden">
       <div className="space-y-5 pb-2 pt-3">
-        <div><FieldLabel>Season</FieldLabel><SeasonPicker seasons={seasons} value={draft.seasonId} onChange={(seasonId) => updateDraft((d) => ({ ...d, seasonId }))} /></div>
+        <div><FieldLabel>Season</FieldLabel>{habit?.seasonId ? <div className="rounded-card bg-surface p-3"><p className="text-sm font-semibold">{seasons.find((season) => season.id === habit.seasonId)?.name ?? 'Current Season'}</p><p className="mt-1 text-xs leading-5 text-muted">Season membership is managed separately. To remove this habit, use “Remove from this Season” in its detail screen so the history stays consistent.</p></div> : <SeasonPicker seasons={seasons} value={draft.seasonId} onChange={(seasonId) => updateDraft((d) => ({ ...d, seasonId, archiveAtSeasonEnd: seasonId ? d.archiveAtSeasonEnd : false }))} />}</div>
+        {draft.seasonId && seasons.some((season) => season.id === draft.seasonId && season.endsAt >= today) && <div className="flex items-center justify-between gap-3 rounded-card bg-tint p-4"><div className="min-w-0"><p className="text-sm font-semibold">At Season end</p><p className="text-xs text-muted">{draft.archiveAtSeasonEnd ? 'Archive this habit automatically' : 'Keep this habit active afterwards'}</p></div><ToggleSwitch label="Archive at Season end" checked={draft.archiveAtSeasonEnd} onChange={() => updateDraft((d) => ({ ...d, archiveAtSeasonEnd: !d.archiveAtSeasonEnd }))} /></div>}
+        {draft.seasonId && seasons.some((season) => season.id === draft.seasonId && season.endsAt < today) && <p className="rounded-card bg-tint p-3 text-xs leading-5 text-muted">This is a past Season link kept for history. The habit will continue as an ordinary habit.</p>}
         <div><FieldLabel>Allowed misses</FieldLabel><div className="grid grid-cols-3 gap-2">{([0, 1, 2] as const).map((n) => <button key={n} type="button" aria-pressed={draft.allowedMisses === n} onClick={() => updateDraft((d) => ({ ...d, allowedMisses: n }))} className={`h-12 rounded-control text-sm font-semibold ${draft.allowedMisses === n ? 'bg-ink text-on-ink' : 'bg-surface text-muted'}`}>{n === 0 ? 'None' : `${n} a month`}</button>)}</div></div>
         <div><FieldLabel>Intention <span className="font-normal text-muted">(optional)</span></FieldLabel><textarea value={draft.intention} maxLength={140} onChange={(e) => updateDraft((d) => ({ ...d, intention: e.target.value }))} placeholder="Why does this matter to you?" rows={2} className="w-full resize-none rounded-control bg-surface p-3 text-sm outline-none placeholder:text-muted" /></div>
         <div><FieldLabel>After I… <span className="font-normal text-muted">(optional cue)</span></FieldLabel><input value={draft.cue} maxLength={100} onChange={(e) => updateDraft((d) => ({ ...d, cue: e.target.value }))} placeholder="e.g. After breakfast" className="h-12 w-full rounded-control bg-surface px-3 text-sm outline-none placeholder:text-muted" /></div>

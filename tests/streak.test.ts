@@ -51,4 +51,24 @@ describe('weeklyStreak', () => {
   it('breaks on a past week that missed', () => {
     expect(weeklyStreak(h, ctx(doneOn(D.mon, D.tue)), D.thu)).toBe(1)
   })
+
+  it('does not break across a fully paused week', () => {
+    const habitWithEarlierStart = habit({ weeklyTarget: 2, createdAt: '2026-11-16' })
+    const logs = doneOn('2026-11-16', '2026-11-17')
+    const paused = ctx(logs, { paused: (key) => key >= '2026-11-23' && key <= '2026-11-29' })
+    expect(weeklyStreak(habitWithEarlierStart, paused, D.fri)).toBe(1)
+  })
+
+  it('scales the weekly target to the available days during a partial Pause', () => {
+    const habitWithTargetThree = habit({ weeklyTarget: 3, createdAt: '2026-11-23' })
+    const logs = doneOn('2026-11-28', '2026-11-29')
+    const paused = ctx(logs, { paused: (key) => key >= '2026-11-23' && key <= '2026-11-27' })
+    expect(weeklyStreak(habitWithTargetThree, paused, D.fri)).toBe(1)
+  })
+
+  it('does not score a final partial week after a habit end date', () => {
+    const endingHabit = habit({ weeklyTarget: 2, createdAt: '2026-11-16', endsAt: '2026-11-25' })
+    const logs = doneOn('2026-11-23', '2026-11-24')
+    expect(weeklyStreak(endingHabit, ctx(logs), '2026-11-25')).toBe(0)
+  })
 })

@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import type { Data, DateKey, Habit, HabitNote, Log, Season, Settings, TimerState } from '../domain/types'
 import { finalize, isEmptyLog, shieldsLeft, timerSeconds } from '../domain/today'
-import { addDays } from '../domain/dates'
+import { addDays, toKey } from '../domain/dates'
 import { TelosDB, replaceAll } from './db'
 
 export interface Snapshot { data: Data; timer: TimerState | null }
@@ -51,9 +51,30 @@ export class Store {
     this.save(() => this.db.habits.put(habit))
   }
 
+  /** Persist a habit and both sides of its Season membership in one IndexedDB transaction. */
+  async saveHabitWithSeason(habit: Habit) {
+    const d = this.snap.data
+    const previous = d.habits.find((h) => h.id === habit.id)
+    const targetSeason = habit.seasonId ? d.seasons.find((s) => s.id === habit.seasonId) : undefined
+    if (habit.seasonId && !targetSeason) throw new Error('That Season no longer exists. Choose another Season.')
+    if (previous?.seasonId && habit.seasonId && previous.seasonId !== habit.seasonId) throw new Error('Unassign this habit from its current Season before moving it to another.')
+    const nextSeasons = d.seasons.map((season) => {
+      const without = season.habitIds.filter((id) => id !== habit.id)
+      return season.id === habit.seasonId ? { ...season, habitIds: [...without, habit.id] } : previous?.seasonId === season.id ? { ...season, habitIds: without } : season
+    })
+    const movedSeason = !!previous?.seasonId && previous.seasonId !== habit.seasonId
+    const safeHabit = { ...habit, ...(movedSeason ? { archiveAtSeasonEnd: false, seasonAutoArchive: undefined } : {}), ...(habit.seasonId ? {} : { archiveAtSeasonEnd: false, seasonAutoArchive: undefined }) }
+    const nextHabits = previous ? d.habits.map((h) => h.id === habit.id ? safeHabit : h) : [...d.habits, safeHabit]
+    await this.db.transaction('rw', [this.db.habits, this.db.seasons], async () => {
+      await this.db.habits.put(safeHabit)
+      await this.db.seasons.bulkPut(nextSeasons)
+    })
+    this.commit({ data: { ...d, habits: nextHabits.sort((a, b) => a.order - b.order), seasons: nextSeasons } })
+  }
+
 
   /** Create a Season and establish both sides of every habit relationship in one transaction. */
-  async createSeason(season: Season, habitIds: string[] = []) {
+  async createSeason(season: Season, habitIds: string[] = season.habitIds) {
     const ids = [...new Set(habitIds)]
     const current = this.snap.data
     const habits = current.habits.map((h) => ids.includes(h.id) ? { ...h, seasonId: season.id } : h)
@@ -141,6 +162,8 @@ export class Store {
     const h = d.habits.find((x) => x.id === habitId)
     if (!h || h.archivedAt) return
     const nextHabit = { ...h, archivedAt: today, seasonAutoArchive: undefined }
+    const activeAfterArchive = d.habits.filter((item) => !item.archivedAt && item.id !== habitId).sort((a, b) => a.order - b.order)
+      .map((item, order) => ({ ...item, order }))
     let logs = d.logs
     let timer = this.snap.timer
     if (timer?.habitId === habitId) {
@@ -150,7 +173,7 @@ export class Store {
       timer = null
     }
     await this.db.transaction('rw', [this.db.habits, this.db.logs, this.db.kv], async () => {
-      await this.db.habits.put(nextHabit)
+      await this.db.habits.bulkPut([...activeAfterArchive, nextHabit])
       if (logs !== d.logs) {
         const log = logs.find((l) => l.habitId === habitId && l.date === this.snap.timer?.date)
         if (log) await this.db.logs.put(log)
@@ -158,18 +181,51 @@ export class Store {
       }
       if (!timer) await this.db.kv.delete('timer')
     })
-    this.commit({ data: { ...d, habits: d.habits.map((x) => x.id === habitId ? nextHabit : x), logs }, timer })
+    const archived = d.habits.filter((item) => !!item.archivedAt && item.id !== habitId)
+    this.commit({ data: { ...d, habits: [...activeAfterArchive, nextHabit, ...archived], logs }, timer })
   }
 
-  async restoreHabit(habitId: string) {
+  async restoreHabit(habitId: string, today: DateKey = toKey(new Date())) {
     const d = this.snap.data
     const h = d.habits.find((x) => x.id === habitId)
     if (!h?.archivedAt) return
-    const maxOrder = d.habits.filter((x) => !x.archivedAt).reduce((m, x) => Math.max(m, x.order), -1)
+    const activeBeforeRestore = d.habits.filter((item) => !item.archivedAt).sort((a, b) => a.order - b.order)
+      .map((item, order) => ({ ...item, order }))
     const wasSeasonAutoArchived = !!h.seasonAutoArchive && h.archivedAt === h.seasonAutoArchive.date
-    const nextHabit = { ...h, archivedAt: undefined, seasonAutoArchive: undefined, archiveAtSeasonEnd: wasSeasonAutoArchived ? false : h.archiveAtSeasonEnd, order: maxOrder + 1 }
-    await this.db.habits.put(nextHabit)
-    this.commit({ data: { ...d, habits: [...d.habits.filter((x) => x.id !== habitId), nextHabit].sort((a, b) => a.order - b.order) } })
+    const linkedSeason = h.seasonId ? d.seasons.find((season) => season.id === h.seasonId) : undefined
+    const linkedSeasonHasEnded = !!h.archiveAtSeasonEnd && !!linkedSeason && linkedSeason.endsAt < today
+    const restoreAsOngoing = wasSeasonAutoArchived || linkedSeasonHasEnded
+    const nextHabit = { ...h, archivedAt: undefined, seasonAutoArchive: undefined, archiveAtSeasonEnd: restoreAsOngoing ? false : h.archiveAtSeasonEnd, order: activeBeforeRestore.length }
+    const archived = d.habits.filter((item) => !!item.archivedAt && item.id !== habitId)
+    await this.db.habits.bulkPut([...activeBeforeRestore, nextHabit])
+    this.commit({ data: { ...d, habits: [...activeBeforeRestore, nextHabit, ...archived] } })
+  }
+
+  /** Restore an expired temporary habit into a new active/upcoming Season by explicit user choice. */
+  async restoreHabitToSeason(habitId: string, seasonId: string, today: DateKey = toKey(new Date())) {
+    const d = this.snap.data
+    const habit = d.habits.find((item) => item.id === habitId)
+    const targetSeason = d.seasons.find((item) => item.id === seasonId)
+    if (!habit?.archivedAt) throw new Error('This habit is not archived.')
+    const previousSeason = habit.seasonId ? d.seasons.find((item) => item.id === habit.seasonId) : undefined
+    if (!habit.archiveAtSeasonEnd || !previousSeason || previousSeason.endsAt >= today) throw new Error('Only a temporary habit from an ended Season can be moved during restore.')
+    if (!targetSeason || targetSeason.endsAt < today) throw new Error('Choose an active or upcoming Season.')
+    if (habit.seasonId === seasonId) throw new Error('Choose a different Season from the one that has ended.')
+    const activeBeforeRestore = d.habits.filter((item) => !item.archivedAt).sort((a, b) => a.order - b.order)
+      .map((item, order) => ({ ...item, order }))
+    const nextHabit = { ...habit, archivedAt: undefined, seasonId, archiveAtSeasonEnd: false, seasonAutoArchive: undefined, order: activeBeforeRestore.length }
+    const archived = d.habits.filter((item) => !!item.archivedAt && item.id !== habitId)
+    const nextSeasons = d.seasons.map((season) => ({
+      ...season,
+      habitIds: season.id === seasonId
+        ? [...new Set([...season.habitIds.filter((id) => id !== habitId), habitId])]
+        : season.habitIds.filter((id) => id !== habitId),
+    }))
+    await this.db.transaction('rw', [this.db.habits, this.db.seasons], async () => {
+      await this.db.habits.bulkPut([...activeBeforeRestore, nextHabit])
+      await this.db.seasons.bulkPut(nextSeasons)
+    })
+    this.commit({ data: { ...d, habits: [...activeBeforeRestore, nextHabit, ...archived], seasons: nextSeasons } })
   }
 
   async reorderHabits(orderedIds: string[]) {
@@ -257,6 +313,42 @@ export class Store {
     const seasons = this.snap.data.seasons.map((s) => s.id === season.id ? season : s)
     this.commit({ data: { ...this.snap.data, seasons } })
     this.save(() => this.db.seasons.put(season))
+  }
+
+  /** Save Season metadata and membership links atomically, then reconcile date-based auto-archives. */
+  async saveSeasonWithHabits(season: Season, habitIds: string[], today: DateKey) {
+    const d = this.snap.data
+    const ids = [...new Set(habitIds)]
+    const selected = d.habits.filter((h) => ids.includes(h.id))
+    if (selected.length !== ids.length || selected.some((h) => h.archivedAt)) throw new Error('Only existing active habits can be attached.')
+    if (selected.some((h) => h.seasonId && h.seasonId !== season.id)) throw new Error('A habit can belong to only one Season. Unassign it from its current Season first.')
+    // Archived members remain part of the Season's history and are never silently detached by editing it.
+    const archivedMemberIds = d.habits.filter((h) => h.archivedAt && h.seasonId === season.id).map((h) => h.id)
+    const nextIds = [...new Set([...ids, ...archivedMemberIds])]
+    const nextSeason = { ...season, habitIds: nextIds, ...(season.endsAt >= today ? { closeoutSeenAt: undefined } : {}) }
+    const nextSeasons = d.seasons.some((s) => s.id === season.id)
+      ? d.seasons.map((s) => s.id === season.id ? nextSeason : s)
+      : [...d.seasons, nextSeason]
+    const nextHabits = d.habits.map((h) => {
+      if (nextIds.includes(h.id)) return { ...h, seasonId: season.id }
+      if (h.seasonId === season.id) return { ...h, seasonId: undefined, archiveAtSeasonEnd: false, seasonAutoArchive: undefined }
+      return h
+    })
+    await this.db.transaction('rw', [this.db.habits, this.db.seasons], async () => {
+      await this.db.seasons.put(nextSeason)
+      await this.db.habits.bulkPut(nextHabits.filter((h, i) => h !== d.habits[i]))
+    })
+    this.commit({ data: { ...d, seasons: nextSeasons, habits: nextHabits } })
+    await this.reconcileSeasonLifecycle(today)
+  }
+
+  async acknowledgeSeasonCloseout(seasonId: string, today: DateKey) {
+    const d = this.snap.data
+    const season = d.seasons.find((s) => s.id === seasonId)
+    if (!season || season.endsAt >= today || season.closeoutSeenAt) return
+    const next = { ...season, closeoutSeenAt: today }
+    await this.db.seasons.put(next)
+    this.commit({ data: { ...d, seasons: d.seasons.map((s) => s.id === seasonId ? next : s) } })
   }
 
   /** Done or not habits. Marking done clears a skip. Returns the new state. */
