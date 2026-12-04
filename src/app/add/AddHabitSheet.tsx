@@ -80,7 +80,7 @@ function suggestedIcon(name: string): HabitIconName {
   return 'sparkles'
 }
 
-function scheduleModeFrom(habit?: Habit): ScheduleMode {
+function scheduleModeFrom(habit: Habit | null | undefined): ScheduleMode {
   if (habit?.weeklyTarget) return 'weekly'
   if (habit?.type === 'checklist' && habit.daysMode === 'derived') return 'derived'
   if (!habit || habit.days.length === 7) return 'every'
@@ -88,7 +88,7 @@ function scheduleModeFrom(habit?: Habit): ScheduleMode {
   return 'custom'
 }
 
-function makeDraft(habit: Habit | null, today: string): Draft {
+function makeDraft(habit: Habit | null): Draft {
   const reminder = parseTime(habit?.reminder)
   return {
     name: habit?.name ?? '', type: habit?.type ?? 'done', goal: habit?.goal ?? 8,
@@ -260,6 +260,10 @@ function ChecklistReorderItem({ item, applies, onName, onCycle, onRemove, onTogg
   onToggleDay: (day: number) => void; onMove: (delta: number) => void
 }) {
   const controls = useDragControls()
+  // Keep the array narrowing outside JSX callbacks; TypeScript cannot preserve
+  // the union narrowing of item.days inside the map callback below.
+  const selectedDays: number[] = item.days === 'all' ? [] : item.days
+  const showDayPicker = item.days !== 'all' && !sameDays(item.days, [1, 2, 3, 4, 5]) && !sameDays(item.days, [0, 6])
   return <Reorder.Item value={item} dragListener={false} dragControls={controls}
     className={`rounded-control bg-surface p-3 transition-opacity ${applies ? '' : 'opacity-45'}`}>
     <div className="flex items-center gap-2">
@@ -273,10 +277,10 @@ function ChecklistReorderItem({ item, applies, onName, onCycle, onRemove, onTogg
       <button type="button" onClick={onCycle} aria-label={`Change schedule for ${item.name || 'item'}`} className="shrink-0 rounded-full bg-tint px-3 py-2 text-xs font-medium text-accent">{itemScheduleLabel(item.days)}</button>
       <button type="button" aria-label={`Remove ${item.name || 'item'}`} onClick={onRemove} className="grid size-12 shrink-0 place-items-center text-muted"><Icon name="close" size={17} /></button>
     </div>
-    {item.days !== 'all' && !sameDays(item.days, [1, 2, 3, 4, 5]) && !sameDays(item.days, [0, 6]) && (
+    {showDayPicker && (
       <div className="mt-2 grid grid-cols-4 gap-2" aria-label={`Days for ${item.name}`}>
-        {WEEK_ORDER.map((day, i) => <button type="button" key={day} aria-pressed={item.days.includes(day)} onClick={() => onToggleDay(day)}
-          disabled={item.days.length === 1 && item.days.includes(day)} className={`grid size-12 place-items-center rounded-full text-xs font-semibold disabled:opacity-45 ${item.days.includes(day) ? 'bg-accent text-white' : 'bg-tint text-muted'}`}>{DAY_LABELS[i]}</button>)}
+        {WEEK_ORDER.map((day, i) => <button type="button" key={day} aria-pressed={selectedDays.includes(day)} onClick={() => onToggleDay(day)}
+          disabled={selectedDays.length === 1 && selectedDays.includes(day)} className={`grid size-12 place-items-center rounded-full text-xs font-semibold disabled:opacity-45 ${selectedDays.includes(day) ? 'bg-accent text-white' : 'bg-tint text-muted'}`}>{DAY_LABELS[i]}</button>)}
       </div>
     )}
   </Reorder.Item>
@@ -305,7 +309,7 @@ export function AddHabitSheet({ open, onClose, store, habit, onViewHabits }: {
   const reduced = useReducedMotion()
   const { data } = useStore(store)
   const today = toKey(new Date())
-  const [draft, setDraft] = useState<Draft>(() => makeDraft(habit, today))
+  const [draft, setDraft] = useState<Draft>(() => makeDraft(habit))
   const [step, setStep] = useState(1)
   const [editOverview, setEditOverview] = useState(!!habit)
   const [moreOpen, setMoreOpen] = useState(false)
@@ -314,7 +318,7 @@ export function AddHabitSheet({ open, onClose, store, habit, onViewHabits }: {
 
   useEffect(() => {
     if (!open) return
-    setDraft(makeDraft(habit, today))
+    setDraft(makeDraft(habit))
     setStep(1)
     setEditOverview(!!habit)
     setMoreOpen(false)

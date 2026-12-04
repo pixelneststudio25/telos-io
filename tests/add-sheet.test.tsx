@@ -45,7 +45,7 @@ it('builds a stopwatch habit with a weekly target and reminder', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Stopwatch' }))
   fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
   fireEvent.click(screen.getByRole('button', { name: /Weekly target/ }))
-  fireEvent.click(screen.getByRole('button', { name: '4', exact: true }))
+  fireEvent.click(screen.getByRole('button', { name: /^4$/ }))
   fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
   fireEvent.click(screen.getByRole('switch', { name: 'Enable reminder' }))
   fireEvent.click(screen.getByRole('button', { name: 'Continue' }))

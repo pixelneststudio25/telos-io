@@ -1,7 +1,7 @@
 # Telos: plan to take it from generic to world-class
 
 Status: **LOCKED v1.3 (4 December 2026).** Every taste decision is made. Changes after this point need your explicit approval and are logged at the bottom.
-Build checkpoint: **Pass 4 implementation staged; verification pending.** Pass 4 is not marked delivered until typecheck, tests, production build and browser checks pass.
+Build checkpoint: **Pass 4 implementation staged; Vercel type errors from the first deployment log have been patched; verification pending.** Pass 4 is not marked delivered until typecheck, tests, production build and browser checks pass.
 Basis: your spec (sections 1 to 22), a read of every source file in `telos-pass7.zip`, six Raenest screenshots, and your answers in chat.
 Honesty note: I read the code. I have not opened the app in a browser, so visual claims about the current build are inferred from CSS and markup.
 
@@ -528,6 +528,7 @@ None. Everything above is decided.
 ---
 
 ## Change log
+- Build follow-up, 4 December 2026: Patched all five TypeScript diagnostics reported by the first Pass 4 Vercel build: removed the unused `today` parameter from `makeDraft`, accepted `null` in `scheduleModeFrom`, narrowed checklist weekday arrays before JSX callbacks, and replaced the unsupported Testing Library `exact` option with an anchored accessible-name regex. These are source fixes corresponding to the supplied build log. A clean local build could not be run because dependency installation timed out and the npm cache lacks the locked `zod` tarball; rerun `npm ci` and `npm run build` in Vercel or a connected local environment before treating the deployment as green.
 - Pass 4 started, 4 December 2026: User approved starting the Add/edit sheet and the complete ~80-icon family. The staged implementation includes the five-step flow, direct-jump edit summary, weekly targets, reminder wheel, checklist weekday schedules/history, icon and color selection, optional habit details, and stopwatch mode. The Pass 3 sample-data controls remain available in development builds only while this pass is being verified. A dependency-free syntax scan passed for 60 TypeScript/TSX files, and the 80 icon names are unique with matching SVG paths. Dependency installation was unavailable in the packaging sandbox (the full typecheck stops because `vitest/globals` is not installed), so typecheck, test execution, production build, browser screenshots and device performance checks remain pending; Pass 4 is not marked done.
 - v1.3, 4 December 2026: Pass 3 delivered (Today). Decisions made inside Pass 3, open to your veto: Done group starts expanded (so you see rows sink) and can be collapsed; day-complete gold sweep is skipped in Quiet reward style; Edit swipe is a stub until Pass 4; timers start only on today and use countdown mode (stopwatch mode arrives with the Add flow); the greeting words show once a day, the avatar always; Insight card moves to Pass 6; swipe actions are real buttons reachable by keyboard.
 - v1.2, 4 December 2026: Pass 2 delivered (shell, nav, floating Add, large titles, sheet physics, toasts, skeletons, splash, offline pill, 31 starter icons). Splash has a 700 ms minimum brand beat on cold start (flagged for your approval). Update banner moved to Pass 10 with the PWA work. Import backup on the boot error screen moved to Pass 7 (You).
