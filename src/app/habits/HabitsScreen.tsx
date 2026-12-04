@@ -2,7 +2,7 @@ import { Checkbox, DateField } from '../../components/Wheel'
 import { AnimatePresence, m, Reorder, useDragControls, useReducedMotion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { EmptyState } from '../../components/EmptyState'
-import { ScreenTitle } from '../../components/ScreenTitle'
+import { ScreenHeader, type HeaderProgress } from '../../components/ScreenHeader'
 import { Sheet } from '../../components/Sheet'
 import { SwipeRow, type Side } from '../../components/SwipeRow'
 import { useToast } from '../../components/Toast'
@@ -419,8 +419,9 @@ function clock12(t: string) {
   return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
 }
 
-export function HabitsScreen({ onCreate, onEdit, store, onCreateTemporary }: {
+export function HabitsScreen({ onCreate, onEdit, store, onCreateTemporary, progress, todayLabel }: {
   onCreate: () => void; onEdit: (habit: Habit) => void; store: Store; onCreateTemporary: (seasonId: string) => void
+  progress?: HeaderProgress; todayLabel?: string
 }) {
   const { data } = useStore(store)
   const toast = useToast()
@@ -456,7 +457,7 @@ export function HabitsScreen({ onCreate, onEdit, store, onCreateTemporary }: {
   return <Screen id="habits">
     <AnimatePresence mode="wait" initial={false}>
       {page.kind === 'list' && <m.div key="list" initial={reduced ? { opacity: 0 } : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: .25 }}>
-        <ScreenTitle title="Habits" caption={`${data.habits.filter((h) => !h.archivedAt).length} active`} />
+        <ScreenHeader title="Habits" subline={`${data.habits.filter((h) => !h.archivedAt).length} active${todayLabel ? ` · ${todayLabel}` : ''}`} progress={progress} />
         <div className="mt-5 grid grid-cols-2 rounded-full bg-tint p-1" role="tablist" aria-label="Habits sections">
           {(['habits', 'seasons'] as Segment[]).map((item) => <button key={item} ref={(node) => { segmentRefs.current[item] = node }} id={`habits-tab-${item}`} type="button" role="tab" aria-selected={segment === item} aria-controls={`habits-tabpanel-${item}`} tabIndex={segment === item ? 0 : -1} onKeyDown={handleSegmentKeyDown} onClick={() => setSegment(item)} className="relative min-h-12 rounded-full text-sm font-semibold capitalize">
             {segment === item && <m.span layoutId="habits-segment" className="absolute inset-0 rounded-full bg-surface shadow-[0_1px_6px_rgb(15_27_51/0.1)]" transition={{ type: 'spring', stiffness: 450, damping: 35 }} />}

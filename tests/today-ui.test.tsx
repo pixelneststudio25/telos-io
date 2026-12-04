@@ -165,7 +165,7 @@ it('skipping shows a toast with Undo, and Undo brings the habit back', async () 
 it('the Yesterday pill and the chevrons change the day, and Today brings you back', async () => {
   await mountToday('full')
   fireEvent.click(screen.getByRole('button', { name: /Yesterday, 2 open/ }))
-  await waitFor(() => expect(screen.getByText('Yesterday · 3 December')).toBeTruthy())
+  await waitFor(() => expect(screen.getByText(/Yesterday · 3 December/)).toBeTruthy())
   fireEvent.click(screen.getByRole('button', { name: 'Today' }))
   await waitFor(() => expect(screen.getByRole('button', { name: /Friday, 4 December/ })).toBeTruthy())
 })

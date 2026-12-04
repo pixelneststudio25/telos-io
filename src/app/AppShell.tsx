@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, m } from 'motion/react'
 import { Fab } from '../components/Fab'
 import { Sheet } from '../components/Sheet'
@@ -7,10 +7,13 @@ import { Splash } from '../components/Splash'
 import { ToastProvider, useToast } from '../components/Toast'
 import { useScrollDirection } from '../hooks/useScroll'
 import { useOnline } from '../hooks/useLoadingPhase'
+import { useNow } from '../hooks/useNow'
 import { useBoot } from '../state/boot'
 import { sampleData } from '../state/samples'
 import { emptyData, type Data, type TimerState } from '../domain/types'
 import { toKey } from '../domain/dates'
+import { buildDay, makeCtx } from '../domain/today'
+import { doneLabel, headerProgress } from './dayProgress'
 import { ProgressScreen, YouScreen } from './Screens'
 import { HabitsScreen } from './habits/HabitsScreen'
 import { TodayScreen } from './today/TodayScreen'
@@ -62,6 +65,11 @@ function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState
   const [temporarySeasonId, setTemporarySeasonId] = useState('')
   const dir = useScrollDirection()
   const settings = live.settings
+  const minute = useNow(30_000)
+  const todayKey = toKey(new Date(minute))
+  const todayView = useMemo(() => buildDay(live, todayKey, todayKey, makeCtx(live)), [live, todayKey])
+  const progress = headerProgress(todayView)
+  const todayLabel = doneLabel(todayView, false, ' today')
 
   useEffect(() => {
     void store.reconcileSeasonLifecycle(toKey(new Date())).catch(() => toast({ message: 'Couldn’t update an ended Season. Try again.' }))
@@ -83,9 +91,9 @@ function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState
       <div id="page" className="mx-auto max-w-[480px] px-5">
         <OfflinePill />
         {tab === 'today' && <TodayScreen store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} showTestTools={import.meta.env.DEV} onTestTools={() => setTestToolsOpen(true)} />}
-        {tab === 'habits' && <HabitsScreen store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} />}
-        {tab === 'progress' && <ProgressScreen goTo={setTab} />}
-        {tab === 'you' && <YouScreen goTo={setTab} />}
+        {tab === 'habits' && <HabitsScreen store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} progress={progress} todayLabel={todayLabel} />}
+        {tab === 'progress' && <ProgressScreen goTo={setTab} progress={progress} todayLabel={todayLabel} />}
+        {tab === 'you' && <YouScreen goTo={setTab} name={settings.name} progress={progress} />}
       </div>
       <Nav active={tab} onChange={setTab} />
       <Fab hidden={dir === 'down' || tab === 'progress' || tab === 'you'} open={adding} side={settings.addSide} onClick={adding ? closeAdd : openAdd} />

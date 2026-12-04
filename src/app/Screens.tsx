@@ -1,8 +1,8 @@
 import { m, useReducedMotion } from 'motion/react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { EmptyState } from '../components/EmptyState'
-import { HabitsSkeleton, ProgressSkeleton } from '../components/Skeleton'
-import { ScreenTitle } from '../components/ScreenTitle'
+import { ProgressSkeleton } from '../components/Skeleton'
+import { ScreenHeader, type HeaderProgress } from '../components/ScreenHeader'
 import { duration, ease } from '../motion/tokens'
 import type { TabId } from '../components/Nav'
 
@@ -34,27 +34,12 @@ export function Greeting({ name, onAvatar }: { name: string; onAvatar: () => voi
   )
 }
 
-export function HabitsScreen({ onCreate, count }: { onCreate: () => void; count: number }) {
-  return (
-    <Screen id="habits">
-      {forceSkeleton() ? <HabitsSkeleton /> : (
-        <>
-          <ScreenTitle title="Habits" />
-          {count > 0
-            ? <p className="mt-6 rounded-card bg-tint p-5 text-muted">You have {count} {count === 1 ? 'habit' : 'habits'}. The full Habits list, detail pages and Seasons arrive in Pass 5.</p>
-            : <EmptyState title="Your habits live here" body="Create one and it will be grouped by time of day." action="Create habit" onAction={onCreate} />}
-        </>
-      )}
-    </Screen>
-  )
-}
-
-export function ProgressScreen({ goTo }: { goTo: (t: TabId) => void }) {
+export function ProgressScreen({ goTo, progress, todayLabel }: { goTo: (t: TabId) => void; progress?: HeaderProgress; todayLabel?: string }) {
   return (
     <Screen id="progress">
       {forceSkeleton() ? <ProgressSkeleton /> : (
         <>
-          <ScreenTitle title="Progress" />
+          <ScreenHeader title="Progress" subline={todayLabel ?? 'Your weeks, at a glance'} progress={progress} />
           <EmptyState title="Progress starts with day one" body="Complete a habit and your first week builds here." action="Go to Today" onAction={() => goTo('today')} />
         </>
       )}
@@ -62,10 +47,10 @@ export function ProgressScreen({ goTo }: { goTo: (t: TabId) => void }) {
   )
 }
 
-export function YouScreen({ goTo }: { goTo: (t: TabId) => void }) {
+export function YouScreen({ goTo, name, progress }: { goTo: (t: TabId) => void; name?: string; progress?: HeaderProgress }) {
   return (
     <Screen id="you">
-      <ScreenTitle title="You" />
+      <ScreenHeader title="You" subline={name || 'Your space'} progress={progress} />
       <EmptyState title="Your settings live here" body="Appearance, reminders and backups arrive in a later pass." action="Back to Today" onAction={() => goTo('today')} />
     </Screen>
   )

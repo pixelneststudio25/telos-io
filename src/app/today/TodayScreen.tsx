@@ -3,7 +3,8 @@ import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { DayCompleteSweep } from '../../components/DayCompleteSweep'
 import { EmptyState } from '../../components/EmptyState'
 import { Icon } from '../../icons'
-import { ScreenTitle } from '../../components/ScreenTitle'
+import { ScreenHeader } from '../../components/ScreenHeader'
+import { doneLabel, headerProgress } from '../dayProgress'
 import { useToast } from '../../components/Toast'
 import { useNow, useWakeLock } from '../../hooks/useNow'
 import { haptic } from '../../lib/haptics'
@@ -111,9 +112,10 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
         <Greeting name={settings.name} onAvatar={() => goTo('you')} />
         {showTestTools && onTestTools && <button type="button" onClick={onTestTools} className="min-h-12 shrink-0 rounded-full bg-tint px-3 text-xs font-semibold text-muted">Test data</button>}
       </div>
-      <ScreenTitle onTitle={() => setMonthOpen(true)}
+      <ScreenHeader onTitle={() => setMonthOpen(true)}
         title={fromKey(date).toLocaleDateString('en-US', { weekday: 'long' })}
-        caption={`${isToday ? '' : `${pieces.label} · `}${fromKey(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`}
+        subline={`${isToday ? '' : `${pieces.label} · `}${fromKey(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })} · ${doneLabel(view, access === 'future')}`}
+        progress={headerProgress(view, access === 'future')}
         action={
           <div className="-mr-3 flex items-center">
             {!isToday && <button onClick={() => go(today)} className="mr-1 min-h-12 px-2 text-sm font-semibold text-accent">Today</button>}
