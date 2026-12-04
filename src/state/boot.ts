@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { toKey } from '../domain/dates'
-import type { Data } from '../domain/types'
+import type { Data, TimerState } from '../domain/types'
 import { TelosDB, loadAll, requestPersistence, runMigrationIfNeeded } from './db'
 
-export type BootState = { status: 'loading' } | { status: 'ready'; db: TelosDB; data: Data } | { status: 'error' }
+export type BootState = { status: 'loading' } | { status: 'ready'; db: TelosDB; data: Data; timer: TimerState | null } | { status: 'error' }
 
 /** Ready only when fonts and saved data are ready. No artificial delay lives here. */
-export async function bootApp(): Promise<{ db: TelosDB; data: Data }> {
+export async function bootApp(): Promise<{ db: TelosDB; data: Data; timer: TimerState | null }> {
   const db = new TelosDB()
   const [data] = await Promise.all([
     (async () => {
@@ -16,7 +16,8 @@ export async function bootApp(): Promise<{ db: TelosDB; data: Data }> {
     })(),
     document.fonts?.ready ?? Promise.resolve(),
   ])
-  return { db, data }
+  const timer = ((await db.kv.get('timer'))?.value as TimerState | undefined) ?? null
+  return { db, data, timer }
 }
 
 export function useBoot() {

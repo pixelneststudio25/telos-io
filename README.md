@@ -1,11 +1,11 @@
 # Telos
 
-Pass 1 foundations and Pass 2 shell and motion layer. Vite, React, TypeScript, Tailwind v4, Motion, Dexie (IndexedDB), Zod.
+Pass 1 foundations, Pass 2 shell and motion layer, Pass 3 Today. Vite, React, TypeScript, Tailwind v4, Motion, Dexie (IndexedDB), Zod.
 
 ```
 npm install
 npm run dev        # the app shell (add ?skeleton to the URL to see the loading states)
-npm test           # 58 tests: domain logic, migration, backup, db, nav, sheet, toast, hooks
+npm test           # 107 tests: domain, store, migration, backup, db, nav, sheet, toast, hooks, Today UI
 npm run build      # typecheck + production build
 npm run e2e        # Playwright layout checks (needs: npx playwright install chromium)
 ```
@@ -28,3 +28,10 @@ npm run e2e        # Playwright layout checks (needs: npx playwright install chr
 - `src/hooks/` scroll direction, collapsing title, loading timing rules (150 ms / 1 s / 5 s), online status
 - Motion engine loads lazily (LazyMotion), so it is outside the first JavaScript chunk
 - `SPLASH_MIN_MS` in AppShell is the one designed delay (a brand beat on cold start); set it to 0 to remove
+
+## Pass 3 map (Today)
+- `src/domain/today.ts` day view, Now/Later/Done grouping, next-up order, access rules (7-day backfill), shields, timer math
+- `src/state/store.ts` live store: every action updates memory first, saves to IndexedDB behind it; timer is a start timestamp
+- `src/app/today/` TodayScreen, DayList, HabitRow (four types), LiveStrip, Cards (carousel), MonthSheet
+- `src/components/` DigitRoll, GoalLine, CheckCircle, SwipeRow, Collapsible, DayCompleteSweep
+- `src/state/samples.ts` and the Add sheet's test tools are temporary (removed in Pass 4)

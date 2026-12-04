@@ -30,3 +30,13 @@ export const slideStep = (reduced: boolean | null): Variants =>
         center: { x: 0, opacity: 1, transition: { duration: 0.32, ease: ease.out } },
         exit: (dir: 1 | -1) => ({ x: `${-24 * dir}%`, opacity: 0, transition: { duration: 0.32, ease: ease.out } }),
       }
+
+/** Changing day: the list slides sideways in the direction of time. dir 1 = later. */
+export const daySlide = (reduced: boolean | null): Variants =>
+  reduced
+    ? { enter: { opacity: 0 }, center: { opacity: 1, transition: { duration: duration.feedback } }, exit: { opacity: 0, transition: { duration: duration.feedback } } }
+    : {
+        enter: (dir: 1 | -1) => ({ x: 48 * dir, opacity: 0 }),
+        center: { x: 0, opacity: 1, transition: { duration: 0.28, ease: ease.out } },
+        exit: (dir: 1 | -1) => ({ x: -48 * dir, opacity: 0, transition: { duration: 0.2, ease: ease.out } }),
+      }

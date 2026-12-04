@@ -4,11 +4,18 @@ import { Fab } from '../components/Fab'
 import { Nav, type TabId } from '../components/Nav'
 import { Sheet } from '../components/Sheet'
 import { Splash } from '../components/Splash'
-import { ToastProvider } from '../components/Toast'
+import { ToastProvider, useToast } from '../components/Toast'
 import { useScrollDirection } from '../hooks/useScroll'
 import { useOnline } from '../hooks/useLoadingPhase'
 import { useBoot } from '../state/boot'
-import { HabitsScreen, ProgressScreen, TodayScreen, YouScreen } from './Screens'
+import { HabitsScreen, ProgressScreen, YouScreen } from './Screens'
+import { TodayScreen } from './today/TodayScreen'
+import { Store, useStore } from '../state/store'
+import { sampleData } from '../state/samples'
+import { emptyData } from '../domain/types'
+import { toKey } from '../domain/dates'
+import type { TelosDB } from '../state/db'
+import type { Data, TimerState } from '../domain/types'
 import { spring } from '../motion/tokens'
 
 /** A designed brand beat on a cold start. Longer loads keep the splash until data and fonts are ready. */
@@ -28,50 +35,80 @@ function OfflinePill() {
   )
 }
 
+/** Temporary test tools so Today can be felt before the Add flow exists. Removed in Pass 4. */
+function TestTools({ store, onDone }: { store: Store; onDone: () => void }) {
+  const today = toKey(new Date())
+  const settings = store.getSnapshot().data.settings
+  const load = (kind: 'short' | 'full') => { void store.replaceData(sampleData(kind, today, settings)); onDone() }
+  const btn = 'h-14 w-full rounded-control bg-tint text-left font-semibold px-4 active:scale-[0.98]'
+  return (
+    <div className="grid gap-3 pb-4">
+      <p className="text-muted">The step-by-step Add flow arrives in Pass 4. Until then, load sample habits to try Today. These tools go away in Pass 4.</p>
+      <button className={btn} onClick={() => load('short')}>Load 4 sample habits<span className="block text-sm font-normal text-muted">One calm list, no headings</span></button>
+      <button className={`${btn} h-[72px]`} onClick={() => load('full')}>Load 7 sample habits<span className="block text-sm font-normal text-muted">Now, Later today and Done, plus a Season card</span></button>
+      <button className={btn} onClick={() => { void store.replaceData({ ...emptyData(), settings }); onDone() }}>Clear all habits</button>
+    </div>
+  )
+}
+
+function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState | null }) {
+  const toast = useToast()
+  const [store] = useState(() => new Store(db, data, timer, () => toast({ message: 'Couldn’t save that. Try again.' })))
+  const { data: live } = useStore(store)
+  const [tab, setTab] = useState<TabId>('today')
+  const [adding, setAdding] = useState(false)
+  const [editing, setEditing] = useState<string | null>(null)
+  const dir = useScrollDirection()
+  const settings = live.settings
+
+  useEffect(() => {
+    const root = document.documentElement
+    if (settings.theme === 'device') delete root.dataset.theme
+    else root.dataset.theme = settings.theme
+  }, [settings.theme])
+
+  const closeAdd = useCallback(() => { setAdding(false); setEditing(null) }, [])
+  const openAdd = useCallback(() => setAdding(true), [])
+  const edit = useCallback((id: string) => { setEditing(id); setAdding(true) }, [])
+  const editName = editing ? live.habits.find((h) => h.id === editing)?.name : undefined
+
+  return (
+    <>
+      <div id="page" className="mx-auto max-w-[480px] px-5">
+        <OfflinePill />
+        {tab === 'today' && <TodayScreen store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} />}
+        {tab === 'habits' && <HabitsScreen onCreate={openAdd} count={live.habits.filter((h) => !h.archivedAt).length} />}
+        {tab === 'progress' && <ProgressScreen goTo={setTab} />}
+        {tab === 'you' && <YouScreen goTo={setTab} />}
+      </div>
+      <Nav active={tab} onChange={setTab} />
+      <Fab hidden={dir === 'down' || tab === 'progress' || tab === 'you'} open={adding} side={settings.addSide} onClick={adding ? closeAdd : openAdd} />
+      <Sheet open={adding} onClose={closeAdd} title={editing ? 'Edit habit' : 'New habit'}
+        footer={<button onClick={closeAdd} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink">Close</button>}>
+        {editing ? <p className="text-muted">Editing {editName ? `“${editName}”` : 'this habit'} arrives in Pass 4, with the step-by-step flow.</p> : <TestTools store={store} onDone={closeAdd} />}
+      </Sheet>
+    </>
+  )
+}
+
 export function AppShell() {
   const { state, retry } = useBoot()
   const [minDone, setMinDone] = useState(false)
-  const [tab, setTab] = useState<TabId>('today')
-  const [adding, setAdding] = useState(false)
-  const dir = useScrollDirection()
   useEffect(() => { const t = setTimeout(() => setMinDone(true), SPLASH_MIN_MS); return () => clearTimeout(t) }, [])
-
-  const settings = state.status === 'ready' ? state.data.settings : undefined
-  useEffect(() => {
-    const root = document.documentElement
-    if (!settings || settings.theme === 'device') delete root.dataset.theme
-    else root.dataset.theme = settings.theme
-  }, [settings])
-
-  const closeAdd = useCallback(() => setAdding(false), [])
-  const openAdd = useCallback(() => setAdding(true), [])
   const ready = state.status !== 'loading' && minDone
 
   return (
     <ToastProvider>
-      <div id="page" className="mx-auto max-w-[480px] px-5">
-        <OfflinePill />
-        {state.status === 'error' ? (
+      {state.status === 'error' && (
+        <div id="page" className="mx-auto max-w-[480px] px-5">
           <main className="pt-24 text-center">
             <h1 className="serif text-[26px] leading-[30px]">Couldn’t open your habits</h1>
             <p className="mx-auto mb-6 mt-2 max-w-[30ch] text-muted">Something stopped the app from reading your saved data. Try again.</p>
             <button onClick={retry} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink">Try again</button>
           </main>
-        ) : state.status === 'ready' && (
-          <>
-            {tab === 'today' && <TodayScreen name={state.data.settings.name} goTo={setTab} onCreate={openAdd} />}
-            {tab === 'habits' && <HabitsScreen onCreate={openAdd} />}
-            {tab === 'progress' && <ProgressScreen goTo={setTab} />}
-            {tab === 'you' && <YouScreen goTo={setTab} />}
-          </>
-        )}
-      </div>
-      <Nav active={tab} onChange={setTab} />
-      <Fab hidden={dir === 'down' || tab === 'progress' || tab === 'you'} open={adding} side={settings?.addSide ?? 'right'} onClick={adding ? closeAdd : openAdd} />
-      <Sheet open={adding} onClose={closeAdd} title="New habit"
-        footer={<button onClick={closeAdd} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink">Close</button>}>
-        <p className="text-muted">The step-by-step flow arrives in Pass 4. This sheet is here to test the motion, the drag to dismiss, and focus handling.</p>
-      </Sheet>
+        </div>
+      )}
+      {state.status === 'ready' && <Ready db={state.db} data={state.data} timer={state.timer} />}
       <Splash visible={!ready} />
     </ToastProvider>
   )

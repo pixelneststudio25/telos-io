@@ -1,7 +1,7 @@
 import { m, useReducedMotion } from 'motion/react'
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { EmptyState } from '../components/EmptyState'
-import { HabitsSkeleton, ProgressSkeleton, TodaySkeleton } from '../components/Skeleton'
+import { HabitsSkeleton, ProgressSkeleton } from '../components/Skeleton'
 import { ScreenTitle } from '../components/ScreenTitle'
 import { duration, ease } from '../motion/tokens'
 import type { TabId } from '../components/Nav'
@@ -17,41 +17,32 @@ export function Screen({ id, children }: { id: string; children: ReactNode }) {
   )
 }
 
-const forceSkeleton = () => typeof location !== 'undefined' && new URLSearchParams(location.search).has('skeleton')
+export const forceSkeleton = () => typeof location !== 'undefined' && new URLSearchParams(location.search).has('skeleton')
 
-function Greeting({ name, onAvatar }: { name: string; onAvatar: () => void }) {
+const GREETED = 'telos.greetedOn'
+/** The avatar is always there. The greeting words show once a day. */
+export function Greeting({ name, onAvatar }: { name: string; onAvatar: () => void }) {
   const h = new Date().getHours()
   const hello = h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'
+  const [words] = useState(() => { try { return localStorage.getItem(GREETED) !== new Date().toDateString() } catch { return true } })
+  useEffect(() => { try { localStorage.setItem(GREETED, new Date().toDateString()) } catch { /* private mode */ } }, [])
   return (
     <div className="flex items-center gap-3 pt-4">
       <button onClick={onAvatar} aria-label="Open You" className="grid size-10 place-items-center rounded-full bg-ink font-medium text-on-ink">{(name[0] ?? 'T').toUpperCase()}</button>
-      <p className="text-sm text-muted">{name ? `${hello}, ${name}` : hello}</p>
+      {words && <p className="text-sm text-muted">{name ? `${hello}, ${name}` : hello}</p>}
     </div>
   )
 }
 
-export function TodayScreen({ name, goTo, onCreate }: { name: string; goTo: (t: TabId) => void; onCreate: () => void }) {
-  const d = new Date()
-  return (
-    <Screen id="today">
-      <Greeting name={name} onAvatar={() => goTo('you')} />
-      {forceSkeleton() ? <TodaySkeleton /> : (
-        <>
-          <ScreenTitle title={d.toLocaleDateString('en-US', { weekday: 'long' })} caption={d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })} />
-          <EmptyState title="Start with one habit" body="Habits you add appear here, grouped by time of day." action="Create habit" onAction={onCreate} />
-        </>
-      )}
-    </Screen>
-  )
-}
-
-export function HabitsScreen({ onCreate }: { onCreate: () => void }) {
+export function HabitsScreen({ onCreate, count }: { onCreate: () => void; count: number }) {
   return (
     <Screen id="habits">
       {forceSkeleton() ? <HabitsSkeleton /> : (
         <>
           <ScreenTitle title="Habits" />
-          <EmptyState title="Your habits live here" body="Create one and it will be grouped by time of day." action="Create habit" onAction={onCreate} />
+          {count > 0
+            ? <p className="mt-6 rounded-card bg-tint p-5 text-muted">You have {count} {count === 1 ? 'habit' : 'habits'}. The full Habits list, detail pages and Seasons arrive in Pass 5.</p>
+            : <EmptyState title="Your habits live here" body="Create one and it will be grouped by time of day." action="Create habit" onAction={onCreate} />}
         </>
       )}
     </Screen>

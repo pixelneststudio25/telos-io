@@ -50,3 +50,8 @@ body {
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
 #page { transform-origin: 50% 0; transition: transform .4s cubic-bezier(.2,.8,.2,1), opacity .4s; }
 html[data-sheet-open] #page { transform: scale(.96); opacity: .85; }
+
+/* Live timer dot */
+.live-dot { animation: live 1.6s ease-in-out infinite; }
+@keyframes live { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }

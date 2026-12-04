@@ -72,6 +72,9 @@ export interface Settings {
   pause?: { from: DateKey; to?: DateKey }
 }
 
+/** A running timer. Time is kept by timestamp, so it stays correct while the app is closed. */
+export interface TimerState { habitId: string; date: DateKey; startedAt: number }
+
 export interface Note { date: DateKey; text: string }
 export interface Shield { habitId: string; date: DateKey }
 

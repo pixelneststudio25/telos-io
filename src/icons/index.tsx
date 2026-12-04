@@ -29,6 +29,9 @@ const PATHS = {
   upload: 'M12 16V5M7 9l5-5 5 5M5 20h14',
   dumbbell: 'M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12',
   sparkles: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16v4M17 18h4',
+  play: 'M8 5l11 7-11 7z',
+  skip: 'M5 5l9 7-9 7zM19 5v14',
+  minus: 'M5 12h14',
   info: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 8h.01M11 12h1v5h1',
 } as const
 
