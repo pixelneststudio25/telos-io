@@ -168,3 +168,92 @@ describe('store: timer', () => {
     expect(store.getSnapshot().timer).toBeNull()
   })
 })
+
+describe('store: Pass 5 data foundations', () => {
+  it('keeps Season membership in sync atomically when assigning and unassigning', async () => {
+    const { db, store } = await make([habit({ id: 'a' })])
+    const season = { id: 's1', name: 'Focus', startsAt: '2026-12-01', endsAt: '2026-12-30', habitIds: [] as string[] }
+    await store.createSeason(season, ['a'])
+    expect(store.getSnapshot().data.habits[0].seasonId).toBe('s1')
+    expect(store.getSnapshot().data.seasons[0].habitIds).toEqual(['a'])
+    await store.unassignHabitFromSeason('a')
+    await flush()
+    const saved = await loadAll(db)
+    expect(saved.habits[0].seasonId).toBeUndefined()
+    expect(saved.seasons[0].habitIds).toEqual([])
+  })
+
+  it('rejects assigning one habit to two Seasons', async () => {
+    const { store } = await make([habit({ id: 'a' })])
+    await store.createSeason({ id: 's1', name: 'One', startsAt: D.mon, endsAt: D.sun, habitIds: [] })
+    await store.createSeason({ id: 's2', name: 'Two', startsAt: D.mon, endsAt: D.sun, habitIds: [] })
+    await store.assignHabitToSeason('a', 's1')
+    await expect(store.assignHabitToSeason('a', 's2')).rejects.toThrow('only one Season')
+  })
+
+  it('archives and restores without deleting logs, day notes or habit journal entries', async () => {
+    const { db, store } = await make([habit({ id: 'a' })])
+    const data = store.getSnapshot().data
+    const log = { habitId: 'a', date: D.mon, done: true }
+    const note = { date: D.mon, text: 'Day note' }
+    const journal = { id: 'jn1', habitId: 'a', date: D.mon, text: 'Habit note', createdAt: '2026-11-30T08:00:00.000Z', updatedAt: '2026-11-30T08:00:00.000Z' }
+    await store.replaceData({ ...data, logs: [log], notes: [note], habitNotes: [journal] })
+    await store.archiveHabit('a', D.tue)
+    expect(store.getSnapshot().data.habits[0].archivedAt).toBe(D.tue)
+    await store.restoreHabit('a')
+    await flush()
+    const saved = await loadAll(db)
+    expect(saved.habits[0].archivedAt).toBeUndefined()
+    expect(saved.logs).toEqual([log])
+    expect(saved.notes).toEqual([note])
+    expect(saved.habitNotes).toEqual([journal])
+  })
+
+  it('reorders active habits and keeps archived habits after the active list', async () => {
+    const { store } = await make([habit({ id: 'a', order: 0 }), habit({ id: 'b', order: 1 }), habit({ id: 'c', order: 2, archivedAt: D.mon })])
+    await store.reorderHabits(['b', 'a'])
+    expect(store.getSnapshot().data.habits.map((h) => h.id)).toEqual(['b', 'a', 'c'])
+    expect(store.getSnapshot().data.habits.map((h) => h.order)).toEqual([0, 1, 2])
+  })
+
+  it('adds, edits and deletes habit journal entries', async () => {
+    const { db, store } = await make([habit({ id: 'a' })])
+    const entry = { id: 'n1', habitId: 'a', date: D.fri, text: 'Started', createdAt: '2026-12-04T08:00:00.000Z', updatedAt: '2026-12-04T08:00:00.000Z' }
+    await store.addHabitNote(entry)
+    await store.updateHabitNote({ ...entry, text: 'Finished', updatedAt: '2026-12-04T09:00:00.000Z' })
+    expect((await loadAll(db)).habitNotes[0].text).toBe('Finished')
+    await store.deleteHabitNote('n1')
+    expect((await loadAll(db)).habitNotes).toEqual([])
+  })
+
+  it('archives temporary habits the day after Season end, idempotently and regardless of global Pause', async () => {
+    const temporary = habit({ id: 'temp', seasonId: 's1', archiveAtSeasonEnd: true })
+    const season = { id: 's1', name: 'Sprint', startsAt: D.mon, endsAt: D.wed, habitIds: ['temp'] }
+    const { db, store } = await make([temporary])
+    await store.updateSeason(season)
+    // Global Pause overlaps the Season; it does not change the Season end date.
+    await store.updateSettings({ pause: { from: D.mon, to: D.sun } })
+    expect(await store.reconcileSeasonLifecycle('2026-12-04')).toBe(true)
+    expect(store.getSnapshot().data.habits[0]).toMatchObject({ archivedAt: '2026-12-04', seasonAutoArchive: { seasonId: 's1', date: '2026-12-04' } })
+    expect(await store.reconcileSeasonLifecycle('2026-12-04')).toBe(false)
+    await flush()
+    expect((await loadAll(db)).habits[0].archivedAt).toBe('2026-12-04')
+  })
+
+  it('restores a Season-auto-archived habit as an ongoing habit so it is not immediately archived again', async () => {
+    const temporary = habit({ id: 'temp', seasonId: 's1', archiveAtSeasonEnd: true, archivedAt: '2026-12-04', seasonAutoArchive: { seasonId: 's1', date: '2026-12-04' } })
+    const { store } = await make([temporary])
+    await store.restoreHabit('temp')
+    expect(store.getSnapshot().data.habits[0]).toMatchObject({ archivedAt: undefined, archiveAtSeasonEnd: false, seasonId: 's1' })
+  })
+
+  it('reverses only its own automatic archive when the Season is extended', async () => {
+    const temporary = habit({ id: 'temp', seasonId: 's1', archiveAtSeasonEnd: true, archivedAt: '2026-12-04', seasonAutoArchive: { seasonId: 's1', date: '2026-12-04' } })
+    const season = { id: 's1', name: 'Sprint', startsAt: D.mon, endsAt: D.wed, habitIds: ['temp'] }
+    const { store } = await make([temporary])
+    await store.updateSeason(season)
+    await store.updateSeasonAndReconcile({ ...season, endsAt: '2026-12-10' }, '2026-12-05')
+    expect(store.getSnapshot().data.habits[0].archivedAt).toBeUndefined()
+    expect(store.getSnapshot().data.habits[0].seasonAutoArchive).toBeUndefined()
+  })
+})

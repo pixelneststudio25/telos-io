@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie'
-import { defaultSettings, emptyData, type Data, type DateKey, type Habit, type Log, type Note, type Season, type Settings, type Shield } from '../domain/types'
+import { defaultSettings, emptyData, type Data, type DateKey, type Habit, type Log, type Note, type HabitNote, type Season, type Settings, type Shield } from '../domain/types'
 import { migrateLegacy } from './migrate'
 
 export const LEGACY_KEY = 'telos.v1'
@@ -9,6 +9,7 @@ export class TelosDB extends Dexie {
   logs!: Table<Log, [string, string]>
   notes!: Table<Note, string>
   seasons!: Table<Season, string>
+  habitNotes!: Table<HabitNote, string>
   shields!: Table<Shield, [string, string]>
   kv!: Table<{ key: string; value: unknown }, string>
   constructor(name = 'telos') {
@@ -21,23 +22,33 @@ export class TelosDB extends Dexie {
       shields: '[habitId+date]',
       kv: 'key',
     })
+    this.version(2).stores({
+      habits: 'id,archivedAt,seasonId',
+      logs: '[habitId+date],habitId,date',
+      notes: 'date',
+      seasons: 'id,startsAt,endsAt',
+      shields: '[habitId+date]',
+      habitNotes: 'id,habitId,date,[habitId+date]',
+      kv: 'key',
+    })
   }
 }
 
 export async function loadAll(db: TelosDB): Promise<Data> {
-  const [habits, logs, notes, seasons, shields, settings] = await Promise.all([
-    db.habits.toArray(), db.logs.toArray(), db.notes.toArray(), db.seasons.toArray(), db.shields.toArray(), db.kv.get('settings'),
+  const [habits, logs, notes, habitNotes, seasons, shields, settings] = await Promise.all([
+    db.habits.toArray(), db.logs.toArray(), db.notes.toArray(), db.habitNotes.toArray(), db.seasons.toArray(), db.shields.toArray(), db.kv.get('settings'),
   ])
   habits.sort((a, b) => a.order - b.order)
-  return { habits, logs, notes, seasons, shields, settings: { ...defaultSettings(), ...(settings?.value as Partial<Settings> | undefined) } }
+  return { habits, logs, notes, habitNotes, seasons, shields, settings: { ...defaultSettings(), ...(settings?.value as Partial<Settings> | undefined) } }
 }
 
 export async function replaceAll(db: TelosDB, data: Data): Promise<void> {
-  await db.transaction('rw', [db.habits, db.logs, db.notes, db.seasons, db.shields, db.kv], async () => {
-    await Promise.all([db.habits.clear(), db.logs.clear(), db.notes.clear(), db.seasons.clear(), db.shields.clear()])
+  await db.transaction('rw', [db.habits, db.logs, db.notes, db.habitNotes, db.seasons, db.shields, db.kv], async () => {
+    await Promise.all([db.habits.clear(), db.logs.clear(), db.notes.clear(), db.habitNotes.clear(), db.seasons.clear(), db.shields.clear()])
     await db.habits.bulkAdd(data.habits)
     await db.logs.bulkAdd(data.logs)
     await db.notes.bulkAdd(data.notes)
+    await db.habitNotes.bulkAdd(data.habitNotes ?? [])
     await db.seasons.bulkAdd(data.seasons)
     await db.shields.bulkAdd(data.shields)
     await db.kv.put({ key: 'settings', value: data.settings })

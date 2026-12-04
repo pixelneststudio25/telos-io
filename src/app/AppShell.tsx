@@ -62,6 +62,10 @@ function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState
   const settings = live.settings
 
   useEffect(() => {
+    void store.reconcileSeasonLifecycle(toKey(new Date())).catch(() => toast({ message: 'Couldn’t update an ended Season. Try again.' }))
+  }, [store, toast])
+
+  useEffect(() => {
     const root = document.documentElement
     if (settings.theme === 'device') delete root.dataset.theme
     else root.dataset.theme = settings.theme

@@ -11,7 +11,8 @@ const habit = z.object({
   timeOfDay: z.enum(['morning', 'afternoon', 'evening', 'anytime']), reminder: z.string().optional(),
   icon: z.string(), hue: z.number(), createdAt: key, archivedAt: key.optional(), endsAt: key.optional(),
   allowedMisses: z.union([z.literal(0), z.literal(1), z.literal(2)]), trackStreak: z.boolean(),
-  seasonId: z.string().optional(), intention: z.string().optional(), cue: z.string().optional(), order: z.number(),
+  seasonId: z.string().optional(), intention: z.string().optional(), cue: z.string().optional(),
+  archiveAtSeasonEnd: z.boolean().optional(), seasonAutoArchive: z.object({ seasonId: z.string(), date: key }).optional(), order: z.number(),
 })
 const log = z.object({ habitId: z.string(), date: key, done: z.boolean(), value: z.number().optional(), seconds: z.number().optional(), skipped: z.boolean().optional(), items: z.array(z.string()).optional() })
 const settings = z.object({
@@ -19,14 +20,18 @@ const settings = z.object({
   reward: z.enum(['quiet', 'balanced', 'full']), addSide: z.enum(['left', 'right']), haptics: z.boolean(), sound: z.boolean(),
   pause: z.object({ from: key, to: key.optional() }).optional(),
 })
+const habitNote = z.object({ id: z.string(), habitId: z.string(), date: key, text: z.string(), createdAt: z.string(), updatedAt: z.string() })
+const season = z.object({ id: z.string(), name: z.string(), startsAt: key, endsAt: key, intention: z.string().optional(), habitIds: z.array(z.string()), closeoutSeenAt: key.optional() })
 const data = z.object({
   habits: z.array(habit), logs: z.array(log), notes: z.array(z.object({ date: key, text: z.string() })),
-  seasons: z.array(z.object({ id: z.string(), name: z.string(), startsAt: key, endsAt: key, intention: z.string().optional(), habitIds: z.array(z.string()) })),
+  habitNotes: z.array(habitNote).default([]),
+  seasons: z.array(season),
   shields: z.array(z.object({ habitId: z.string(), date: key })), settings,
 })
-const envelope = z.object({ app: z.literal('telos'), version: z.literal(2), exportedAt: z.string(), data })
+const envelope = z.object({ app: z.literal('telos'), version: z.literal(3), exportedAt: z.string(), data })
+const envelopeV2 = z.object({ app: z.literal('telos'), version: z.literal(2), exportedAt: z.string(), data: data.omit({ habitNotes: true }).extend({ habitNotes: z.array(habitNote).optional() }) })
 
-export const BACKUP_VERSION = 2
+export const BACKUP_VERSION = 3
 export const NOT_A_BACKUP = "That file isn't a Telos backup"
 
 export class BackupError extends Error {
@@ -36,16 +41,21 @@ export class BackupError extends Error {
 export const exportBackup = (d: Data, now = new Date()) => ({ app: 'telos' as const, version: BACKUP_VERSION, exportedAt: now.toISOString(), data: d })
 export const serializeBackup = (d: Data, now?: Date) => JSON.stringify(exportBackup(d, now), null, 2)
 
-/** Validates a backup file. Accepts v2 files and pre-redesign (v1) state. Throws BackupError, changes nothing. */
+/** Validates a backup file. Accepts v3, v2 and pre-redesign v1 state. Throws BackupError, changes nothing. */
 export function parseBackup(text: string, today: DateKey): Data {
   let raw: unknown
   try { raw = JSON.parse(text) } catch { throw new BackupError() }
   if (typeof raw !== 'object' || raw === null) throw new BackupError()
   const o = raw as Record<string, unknown>
-  if (o.app === 'telos' && o.version === 2) {
+  if (o.app === 'telos' && o.version === 3) {
     const r = envelope.safeParse(raw)
     if (!r.success) throw new BackupError()
     return r.data.data as Data
+  }
+  if (o.app === 'telos' && o.version === 2) {
+    const r = envelopeV2.safeParse(raw)
+    if (!r.success) throw new BackupError()
+    return { ...r.data.data, habitNotes: [] } as Data
   }
   const legacy = Array.isArray(o.habits) ? o : typeof o.state === 'object' && o.state ? (o.state as Record<string, unknown>) : null
   if (legacy && Array.isArray(legacy.habits)) return migrateLegacy(legacy, today)

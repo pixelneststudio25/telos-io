@@ -11,11 +11,13 @@ describe('db', () => {
     const d = emptyData()
     d.habits = [habit({ id: 'b', order: 1 }), habit({ id: 'a', order: 0 })]
     d.logs = [{ habitId: 'a', date: '2026-12-01', done: true }]
+    d.habitNotes = [{ id: 'n1', habitId: 'a', date: '2026-12-01', text: 'Felt focused', createdAt: '2026-12-01T09:00:00.000Z', updatedAt: '2026-12-01T09:00:00.000Z' }]
     d.settings.name = 'Daniel'
     await replaceAll(db, d)
     const back = await loadAll(db)
     expect(back.habits.map((h) => h.id)).toEqual(['a', 'b'])
     expect(back.logs).toEqual(d.logs)
+    expect(back.habitNotes).toEqual(d.habitNotes)
     expect(back.settings.name).toBe('Daniel')
   })
   it('migrates legacy localStorage once and keeps the original', async () => {
@@ -34,5 +36,29 @@ describe('db', () => {
   })
   it('does nothing when there is no legacy data', async () => {
     expect(await runMigrationIfNeeded(fresh(), { getItem: () => null }, '2026-12-03')).toBe(false)
+  })
+})
+
+describe('Dexie v1 to v2 schema upgrade', () => {
+  it('adds habitNotes without rewriting existing habit and history tables', async () => {
+    const name = `upgrade-${n++}`
+    const old = new TelosDB(name)
+    // Create a real v1 database by opening it at version 1.
+    old.close()
+    const Dexie = (await import('dexie')).default
+    const legacy = new Dexie(name)
+    legacy.version(1).stores({ habits: 'id,archivedAt', logs: '[habitId+date],habitId,date', notes: 'date', seasons: 'id', shields: '[habitId+date]', kv: 'key' })
+    await legacy.open()
+    await legacy.table('habits').put(habit({ id: 'keep', seasonId: undefined }))
+    await legacy.table('logs').put({ habitId: 'keep', date: '2026-12-01', done: true })
+    await legacy.table('notes').put({ date: '2026-12-01', text: 'Keep this day note' })
+    legacy.close()
+    const upgraded = new TelosDB(name)
+    await upgraded.open()
+    expect(await upgraded.habits.get('keep')).toMatchObject({ id: 'keep' })
+    expect(await upgraded.logs.get(['keep', '2026-12-01'])).toMatchObject({ done: true })
+    expect(await upgraded.notes.get('2026-12-01')).toEqual({ date: '2026-12-01', text: 'Keep this day note' })
+    expect(await upgraded.habitNotes.count()).toBe(0)
+    upgraded.close()
   })
 })

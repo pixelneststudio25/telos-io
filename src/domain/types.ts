@@ -45,6 +45,10 @@ export interface Habit {
   seasonId?: string
   intention?: string
   cue?: string
+  /** When true, this habit is archived automatically after its linked Season ends. */
+  archiveAtSeasonEnd?: boolean
+  /** Identifies the exact archive stamp applied automatically by a Season. */
+  seasonAutoArchive?: { seasonId: string; date: DateKey }
   order: number
 }
 
@@ -66,6 +70,8 @@ export interface Season {
   endsAt: DateKey
   intention?: string
   habitIds: string[]
+  /** Local date on which the user acknowledged the Season close-out. */
+  closeoutSeenAt?: DateKey
 }
 
 export interface Settings {
@@ -83,12 +89,15 @@ export interface Settings {
 export interface TimerState { habitId: string; date: DateKey; startedAt: number }
 
 export interface Note { date: DateKey; text: string }
+/** A private, local-only journal entry belonging to one habit. */
+export interface HabitNote { id: string; habitId: string; date: DateKey; text: string; createdAt: string; updatedAt: string }
 export interface Shield { habitId: string; date: DateKey }
 
 export interface Data {
   habits: Habit[]
   logs: Log[]
   notes: Note[]
+  habitNotes: HabitNote[]
   seasons: Season[]
   shields: Shield[]
   settings: Settings
@@ -97,4 +106,4 @@ export interface Data {
 export const defaultSettings = (): Settings => ({
   name: '', weekStart: 1, theme: 'device', reward: 'balanced', addSide: 'right', haptics: true, sound: false,
 })
-export const emptyData = (): Data => ({ habits: [], logs: [], notes: [], seasons: [], shields: [], settings: defaultSettings() })
+export const emptyData = (): Data => ({ habits: [], logs: [], notes: [], habitNotes: [], seasons: [], shields: [], settings: defaultSettings() })
