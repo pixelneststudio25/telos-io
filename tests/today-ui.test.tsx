@@ -141,7 +141,16 @@ it('with seven habits it groups into Now, Later today and Done, with a season ca
 it('with four habits it is one list with no section headings', async () => {
   await mountToday('short')
   expect(screen.queryByRole('region', { name: 'Now' })).toBeNull()
-  expect(screen.getAllByRole('listitem').length).toBeGreaterThanOrEqual(4)
+  // One of the four sits in the next-up card, so the list holds the other three.
+  expect(screen.getAllByRole('listitem').length).toBeGreaterThanOrEqual(3)
+})
+
+it('shows the nearest open habit as one next-up card with a one-tap action, and not again in the list', async () => {
+  await mountToday('short')
+  const card = screen.getByRole('region', { name: 'Next up' })
+  const name = within(card).getByRole('heading').textContent!
+  expect(within(card).getAllByRole('button').length).toBe(1)
+  expect(screen.getAllByText(name).length).toBe(1)
 })
 
 it('completing a habit updates the card, then the row sinks into Done', async () => {

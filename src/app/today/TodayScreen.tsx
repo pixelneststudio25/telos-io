@@ -22,6 +22,7 @@ import { DayList } from './DayList'
 import type { RowApi } from './HabitRow'
 import { LiveStrip } from './LiveStrip'
 import { MonthSheet } from './MonthSheet'
+import { NextUpCard, pickNextUp } from './NextUp'
 
 const relative = (key: string, today: string) =>
   key === today ? 'Today' : key === addDays(today, -1) ? 'Yesterday' : key === addDays(today, 1) ? 'Tomorrow' : fromKey(key).toLocaleDateString('en-US', { weekday: 'long' })
@@ -60,6 +61,8 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
   const yesterday = addDays(today, -1)
   const yOpen = useMemo(() => (isToday ? buildDay(data, yesterday, today, ctx).rows.filter((r) => r.state === 'open').length : 0), [isToday, data, yesterday, today, ctx])
   const season = activeSeason(data.seasons, date)
+  const nextUp = isToday && access === 'editable' && !view.paused ? pickNextUp(view.rows, timer?.habitId) : undefined
+  const listView = useMemo(() => (nextUp ? { ...view, rows: view.rows.filter((r) => r.habit.id !== nextUp.habit.id) } : view), [view, nextUp])
   const timerHabit = timer ? data.habits.find((h) => h.id === timer.habitId) : undefined
 
   // Day complete: the goal line sweeps gold once (not in Quiet reward style).
@@ -108,11 +111,8 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
 
   return (
     <Screen id="today">
-      <div className="flex items-center justify-between gap-2">
-        <Greeting name={settings.name} onAvatar={() => goTo('you')} />
-        {showTestTools && onTestTools && <button type="button" onClick={onTestTools} className="min-h-12 shrink-0 rounded-full bg-tint px-3 text-xs font-semibold text-muted">Test data</button>}
-      </div>
-      <ScreenHeader onTitle={() => setMonthOpen(true)}
+      {showTestTools && onTestTools && <div className="flex justify-end pt-2"><button type="button" onClick={onTestTools} className="min-h-12 shrink-0 rounded-full bg-tint px-3 text-xs font-semibold text-muted">Test data</button></div>}
+      <ScreenHeader onTitle={() => setMonthOpen(true)} eyebrow={<Greeting name={settings.name} onAvatar={() => goTo('you')} />}
         title={fromKey(date).toLocaleDateString('en-US', { weekday: 'long' })}
         subline={`${isToday ? '' : `${pieces.label} · `}${fromKey(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })} · ${doneLabel(view, access === 'future')}`}
         progress={headerProgress(view, access === 'future')}
@@ -134,6 +134,8 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
               season ? <SeasonCard key="s" season={season} on={date} /> : null,
             ]}
           </Carousel>
+
+          {nextUp && <NextUpCard row={nextUp} api={api} />}
 
           <AnimatePresence>
             {isToday && yOpen > 0 && (
@@ -164,12 +166,14 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
                 ) : view.rows.length === 0 ? (
                   <EmptyState title="A free day" body="Nothing is scheduled. Enjoy the space, or add a habit." action="Add habit" onAction={onCreate} />
                 ) : (
-                  <DayList view={view} date={date} today={today} access={access} nowBlock={blockOfHour(new Date(minute).getHours())} nowMs={nowMs}
+                  <DayList view={listView} fullCount={view.rows.length} date={date} today={today} access={access} nowBlock={blockOfHour(new Date(minute).getHours())} nowMs={nowMs}
                     timer={timer} data={data} api={api} shieldsLeft={shieldsLeft(data, date)} openRow={openRow} setOpenRow={setOpenRow} />
                 )}
               </m.div>
             </AnimatePresence>
           </div>
+          {/* Room for the floating Add button, so it never covers the last row. */}
+          <div aria-hidden="true" className="h-28" />
         </>
       )}
 

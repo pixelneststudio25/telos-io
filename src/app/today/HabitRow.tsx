@@ -76,19 +76,19 @@ export function HabitRow({ row, date, access, open, onOpen, api, seconds, runnin
             {h.type === 'checklist' ? (
               <button type="button" onClick={() => setExpanded((e) => !e)} aria-expanded={expanded} aria-controls={`items-${h.id}`}
                 className="min-w-0 flex-1 py-1 text-left"><Title row={row} dim={dim} /><span className="sr-only">{row.checked.length} of {row.items.length} done</span></button>
-            ) : <div className="min-w-0 flex-1 py-1"><Title row={row} dim={dim} /></div>}
+            ) : <div className="min-w-0 flex-1 py-1 pr-1"><Title row={row} dim={dim} /></div>}
 
             {h.type === 'done' && <CheckCircle checked={done} disabled={locked} label={done ? `${h.name}, done. Mark not done` : `Mark ${h.name} done`} onToggle={() => api.toggle(h)} />}
 
             {h.type === 'count' && (
               <div className={`flex shrink-0 items-center rounded-full ${done ? 'bg-[color-mix(in_srgb,var(--accent)_14%,transparent)] text-accent' : 'bg-tint'}`}>
                 <button type="button" aria-label={`Remove one from ${h.name}`} disabled={locked || (row.log?.value ?? 0) === 0}
-                  onClick={() => api.setCount(h, (row.log?.value ?? 0) - 1)} className="grid size-11 place-items-center text-muted disabled:opacity-30"><Icon name="minus" size={18} /></button>
-                <span className="min-w-[3.4rem] text-center text-[15px] font-semibold" aria-label={`${row.log?.value ?? 0} of ${h.goal}`}>
+                  onClick={() => api.setCount(h, (row.log?.value ?? 0) - 1)} className="grid size-11 place-items-center pl-1 text-muted disabled:opacity-30"><Icon name="minus" size={18} /></button>
+                <span className="min-w-[3.6rem] px-1 text-center text-[15px] tabular-nums font-semibold" aria-label={`${row.log?.value ?? 0} of ${h.goal}`}>
                   <DigitRoll value={row.log?.value ?? 0} /><span className="font-medium opacity-60">/{h.goal}</span>
                 </span>
                 <button type="button" aria-label={`Add one to ${h.name}`} disabled={locked} onClick={() => api.setCount(h, (row.log?.value ?? 0) + 1)}
-                  className="grid size-11 place-items-center"><Icon name="plus" size={18} /></button>
+                  className="grid size-11 place-items-center pr-1"><Icon name="plus" size={18} /></button>
               </div>
             )}
 
@@ -156,8 +156,8 @@ function Title({ row, dim }: { row: Row; dim: boolean }) {
     <>
       {/* The goal line: a short line draws under the name when the habit is done. */}
       <span className="relative inline-block max-w-full align-top">
-        <span className={`block truncate text-[17px] font-medium leading-6 transition-colors duration-200 ${dim ? 'text-muted' : ''}`}>{row.habit.name}</span>
-        <m.span aria-hidden="true" className="absolute -bottom-px left-0 h-[2px] w-full origin-left rounded-full bg-accent" initial={false}
+        <span className={`block line-clamp-2 text-[17px] font-medium leading-6 transition-colors duration-200 ${dim ? 'text-muted' : ''}`}>{row.habit.name}</span>
+        <m.span aria-hidden="true" className="absolute -bottom-px left-0 h-[2px] w-full origin-left rounded-full bg-gold" initial={false}
           animate={{ scaleX: row.state === 'done' ? 1 : 0 }} transition={{ duration: 0.3, ease: ease.out }} />
       </span>
       <span className="block truncate text-sm leading-5 text-muted">{caption(row)}</span>

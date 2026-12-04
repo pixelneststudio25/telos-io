@@ -59,6 +59,7 @@ function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState
   const { data: live } = useStore(store)
   const [tab, setTab] = useState<TabId>('today')
   const [adding, setAdding] = useState(false)
+  const [habitsSub, setHabitsSub] = useState(false)
   const [hasOpenedAdd, setHasOpenedAdd] = useState(false)
   const [testToolsOpen, setTestToolsOpen] = useState(false)
   const [editing, setEditing] = useState<string | null>(null)
@@ -91,12 +92,12 @@ function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState
       <div id="page" className="mx-auto max-w-[480px] px-5">
         <OfflinePill />
         {tab === 'today' && <TodayScreen store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} showTestTools={import.meta.env.DEV} onTestTools={() => setTestToolsOpen(true)} />}
-        {tab === 'habits' && <HabitsScreen store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} progress={progress} todayLabel={todayLabel} />}
+        {tab === 'habits' && <HabitsScreen store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} progress={progress} todayLabel={todayLabel} onSubpage={setHabitsSub} />}
         {tab === 'progress' && <ProgressScreen goTo={setTab} progress={progress} todayLabel={todayLabel} />}
         {tab === 'you' && <YouScreen goTo={setTab} name={settings.name} progress={progress} />}
       </div>
       <Nav active={tab} onChange={setTab} />
-      <Fab hidden={dir === 'down' || tab === 'progress' || tab === 'you'} open={adding} side={settings.addSide} onClick={adding ? closeAdd : openAdd} />
+      <Fab hidden={dir === 'down' || tab === 'progress' || tab === 'you' || (tab === 'habits' && habitsSub)} open={adding} side={settings.addSide} onClick={adding ? closeAdd : openAdd} />
       {import.meta.env.DEV && <Sheet open={testToolsOpen} onClose={() => setTestToolsOpen(false)} title="Test data" footer={<button type="button" onClick={() => setTestToolsOpen(false)} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink">Close</button>}><TestTools store={store} onDone={() => setTestToolsOpen(false)} /></Sheet>}
       {hasOpenedAdd && <Suspense fallback={null}><AddHabitSheet open={adding} onClose={closeAdd} store={store} habit={editing ? live.habits.find((h) => h.id === editing) ?? null : null} onViewHabits={() => setTab('habits')} initialSeasonId={temporarySeasonId} /></Suspense>}
     </>

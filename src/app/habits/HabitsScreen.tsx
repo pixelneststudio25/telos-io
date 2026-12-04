@@ -32,7 +32,7 @@ function emptySeasonDraft(today: DateKey): SeasonDraft {
 function SubscreenHeading({ title, detail, onBack, action }: { title: string; detail?: string; onBack: () => void; action?: ReactNode }) {
   return <header className="mb-5 flex items-center gap-2 pt-3">
     <button type="button" onClick={onBack} aria-label="Back" className="grid size-12 shrink-0 place-items-center rounded-full bg-tint"><Icon name="chevronLeft" /></button>
-    <div className="min-w-0 flex-1"><h1 className="serif truncate text-[27px] leading-8">{title}</h1>{detail && <p className="mt-0.5 text-xs text-muted">{detail}</p>}</div>
+    <div className="min-w-0 flex-1"><h1 className="serif line-clamp-2 text-[27px] leading-8">{title}</h1>{detail && <p className="mt-0.5 text-xs text-muted">{detail}</p>}</div>
     {action}
   </header>
 }
@@ -53,10 +53,10 @@ function HabitRow({ habit, streak, onOpen, onEdit, onArchive, onMove, onDragEnd,
     trailing={[{ label: 'Archive', icon: 'archive', tone: 'ink', onClick: onArchive }]}>
     <div className={`${surface} relative flex min-h-[82px] items-center gap-2 px-3 py-2`}>
       {!reorderDisabled && <button type="button" aria-label={`Drag ${habit.name} to reorder`} onPointerDown={(event) => { event.stopPropagation(); dragControls.start(event) }}
-        onClick={(event) => event.stopPropagation()} className="grid size-12 shrink-0 cursor-grab touch-none place-items-center rounded-full text-muted active:cursor-grabbing"><Icon name="grip" size={17} /></button>}
+        onClick={(event) => event.stopPropagation()} className="grid size-12 shrink-0 cursor-grab touch-none place-items-center rounded-full text-muted active:cursor-grabbing active:bg-tint"><Icon name="grip" size={24} /></button>}
       <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3 py-1 text-left">
         <span className="grid size-11 shrink-0 place-items-center rounded-[16px]" style={{ background: `hsl(${habit.hue} 68% 52% / .13)`, color: `hsl(${habit.hue} 60% var(--lightness))` }}><Icon name={habit.icon as IconName} size={22} /></span>
-        <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-semibold">{habit.name}</span><span className="mt-0.5 block truncate text-xs text-muted">{scheduleLabel(habit)}</span><span className="mt-1 flex items-center gap-1.5 text-[11px] text-muted"><HabitTypeIcon habit={habit} />{typeLabel(habit)}</span></span>
+        <span className="min-w-0 flex-1"><span className="block line-clamp-2 text-[15px] font-semibold leading-5">{habit.name}</span><span className="mt-0.5 block line-clamp-2 text-xs text-muted">{scheduleLabel(habit)}</span><span className="mt-1 flex items-center gap-1.5 text-[11px] text-muted"><HabitTypeIcon habit={habit} />{typeLabel(habit)}</span></span>
         {streak && <span className="shrink-0 rounded-full bg-tint px-2.5 py-1 text-xs font-semibold tabular-nums">{streak}</span>}
         <Icon name="chevronRight" size={17} />
       </button>
@@ -280,7 +280,7 @@ function ArchivedList({ data, store, onBack, onOpen }: { data: Data; store: Stor
       : <div className="space-y-2">{archived.map((habit) => {
         const season = data.seasons.find((item) => item.id === habit.seasonId)
         const needsChoice = !!habit.archiveAtSeasonEnd && !!season && season.endsAt < today
-        return <article key={habit.id} className={`${surface} flex min-h-[78px] items-center gap-3 p-3`}><button type="button" onClick={() => onOpen(habit.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left"><span className="grid size-11 shrink-0 place-items-center rounded-[15px] bg-tint text-muted"><Icon name={habit.icon as IconName} size={21} /></span><span className="min-w-0 flex-1"><span className="block truncate font-semibold">{habit.name}</span><span className="mt-1 block text-xs text-muted">Archived {habit.archivedAt ? fmtDate(habit.archivedAt) : ''}</span></span><Icon name="chevronRight" size={17} /></button><button type="button" onClick={() => needsChoice ? setRestoreChoice(habit) : void restoreDirect(habit)} className="min-h-12 rounded-control bg-tint px-3 text-xs font-semibold">{needsChoice ? 'Choose restore' : 'Restore'}</button></article>
+        return <article key={habit.id} className={`${surface} flex min-h-[78px] items-center gap-3 p-3`}><button type="button" onClick={() => onOpen(habit.id)} className="flex min-w-0 flex-1 items-center gap-3 text-left"><span className="grid size-11 shrink-0 place-items-center rounded-[15px] bg-tint text-muted"><Icon name={habit.icon as IconName} size={21} /></span><span className="min-w-0 flex-1"><span className="block line-clamp-2 font-semibold">{habit.name}</span><span className="mt-1 block text-xs text-muted">Archived {habit.archivedAt ? fmtDate(habit.archivedAt) : ''}</span></span><Icon name="chevronRight" size={17} /></button><button type="button" onClick={() => needsChoice ? setRestoreChoice(habit) : void restoreDirect(habit)} className="min-h-12 rounded-control bg-tint px-3 text-xs font-semibold">{needsChoice ? 'Choose restore' : 'Restore'}</button></article>
       })}</div>}
     <RestoreChoiceSheet habit={restoreChoice} data={data} store={store} open={!!restoreChoice} onClose={() => setRestoreChoice(null)} onRestored={(message) => { toast({ message }); setRestoreChoice(null) }} />
   </div>
@@ -291,7 +291,7 @@ function SeasonCard({ season, data, today, onOpen }: { season: Season; data: Dat
   const attached = season.habitIds.length
   const percent = today < season.startsAt ? 0 : today > season.endsAt ? 100 : Math.min(100, Math.round((Math.max(0, Math.round((new Date(`${today}T12:00:00`).getTime() - new Date(`${season.startsAt}T12:00:00`).getTime()) / 86400000) + 1) / seasonDayCount(season.startsAt, season.endsAt)) * 100))
   return <button type="button" onClick={onOpen} className={`${surface} w-full overflow-hidden p-4 text-left transition-transform active:scale-[.99]`}>
-    <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-[.1em] text-accent">{seasonDayLabel(season.startsAt, season.endsAt, today)}</p><h3 className="serif mt-1 truncate text-[23px] leading-7">{season.name}</h3><p className="mt-1 text-xs text-muted">{rangeLabel(season)}</p></div><span className="grid size-10 shrink-0 place-items-center rounded-[14px] bg-tint text-accent"><Icon name="calendar" /></span></div>
+    <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-[.1em] text-accent">{seasonDayLabel(season.startsAt, season.endsAt, today)}</p><h3 className="serif mt-1 line-clamp-2 text-[23px] leading-7">{season.name}</h3><p className="mt-1 text-xs text-muted">{rangeLabel(season)}</p></div><span className="grid size-10 shrink-0 place-items-center rounded-[14px] bg-tint text-accent"><Icon name="calendar" /></span></div>
     {season.intention && <p className="mt-3 line-clamp-2 text-sm text-muted">{season.intention}</p>}
     <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-tint"><div className="h-full rounded-full bg-accent" style={{ width: `${percent}%` }} /></div>
     <div className="mt-2 flex items-center justify-between text-xs text-muted"><span>{attached} {attached === 1 ? 'habit' : 'habits'}</span><span>{progress.scheduled ? `${progress.done}/${progress.scheduled} completions` : 'No scheduled activity yet'}</span></div>
@@ -419,9 +419,11 @@ function clock12(t: string) {
   return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
 }
 
-export function HabitsScreen({ onCreate, onEdit, store, onCreateTemporary, progress, todayLabel }: {
+export function HabitsScreen({ onCreate, onEdit, store, onCreateTemporary, progress, todayLabel, onSubpage }: {
   onCreate: () => void; onEdit: (habit: Habit) => void; store: Store; onCreateTemporary: (seasonId: string) => void
   progress?: HeaderProgress; todayLabel?: string
+  /** Tells the shell when a detail screen is open, so the floating Add button can step aside. */
+  onSubpage?: (open: boolean) => void
 }) {
   const { data } = useStore(store)
   const toast = useToast()
@@ -451,6 +453,8 @@ export function HabitsScreen({ onCreate, onEdit, store, onCreateTemporary, progr
   const openHabit = (id: string) => id === '__archived__' ? setPage({ kind: 'archived' }) : setPage({ kind: 'habit', id })
   const openSeasonEditor = (season: Season | null) => { setEditingSeason(season); setSeasonEditorOpen(true) }
   const showToast = (message: string) => toast({ message })
+  const inSubpage = page.kind !== 'list'
+  useEffect(() => { onSubpage?.(inSubpage); return () => onSubpage?.(false) }, [inSubpage, onSubpage])
   useEffect(() => { if (page.kind === 'habit' && !selectedHabit) setPage({ kind: 'list' }) }, [page, selectedHabit])
   useEffect(() => { if (page.kind === 'season' && !selectedSeason) setPage({ kind: 'list' }) }, [page, selectedSeason])
 
@@ -467,6 +471,7 @@ export function HabitsScreen({ onCreate, onEdit, store, onCreateTemporary, progr
         <AnimatePresence mode="wait" initial={false}><m.div key={segment} role="tabpanel" id={`habits-tabpanel-${segment}`} aria-labelledby={`habits-tab-${segment}`} tabIndex={0} initial={reduced ? { opacity: 0 } : { opacity: 0, y: 5 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -3 }} transition={{ duration: .2 }}>
           {segment === 'habits' ? <HabitList data={data} store={store} onOpen={openHabit} onEdit={onEdit} onCreate={onCreate} /> : <SeasonsList data={data} onCreate={() => openSeasonEditor(null)} onOpen={(id) => setPage({ kind: 'season', id })} />}
         </m.div></AnimatePresence>
+        <div aria-hidden="true" className="h-28" />
       </m.div>}
       {page.kind === 'habit' && selectedHabit && <m.div key={`habit-${selectedHabit.id}`} initial={reduced ? { opacity: 0 } : { opacity: 0, x: 22 }} animate={{ opacity: 1, x: 0 }} exit={reduced ? { opacity: 0 } : { opacity: 0, x: -16 }} transition={{ duration: .28 }}>
         <HabitDetail habit={selectedHabit} data={data} store={store} onBack={closePage} onEdit={onEdit} onToast={showToast} />

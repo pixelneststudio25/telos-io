@@ -15,6 +15,8 @@ const blockName = { morning: 'Morning', afternoon: 'Afternoon', evening: 'Evenin
 interface Props {
   view: DayView; date: string; today: string; access: Access; nowBlock: Block; nowMs: number
   timer: TimerState | null; data: Data; api: RowApi; shieldsLeft: number
+  /** Habit count of the whole day, so pulling one row out into the next-up card never changes the layout. */
+  fullCount?: number
   openRow: { id: string; side: Side } | null; setOpenRow: (o: { id: string; side: Side } | null) => void
 }
 
@@ -41,7 +43,7 @@ export function DayList(p: Props) {
 
   const isSettled = (r: Row) => settled.has(r.habit.id)
   const isToday = p.date === p.today
-  const flat = !isToday || view.rows.length <= FLAT_LIMIT
+  const flat = !isToday || (p.fullCount ?? view.rows.length) <= FLAT_LIMIT
 
   const renderRow = (r: Row) => {
     const t = p.timer
@@ -89,7 +91,7 @@ export function DayList(p: Props) {
         </section>
       )}
       {g.done.length > 0 && (
-        <section aria-label="Done" className="mt-2">
+        <section aria-label="Done" className="mt-2 opacity-80">
           <Heading title="Done" count={g.done.length} open={doneOpen} onToggle={() => setDoneOpen((o) => !o)} />
           <Collapsible open={doneOpen}><ul className="m-0 p-0">{g.done.map(renderRow)}</ul></Collapsible>
         </section>
@@ -101,8 +103,8 @@ export function DayList(p: Props) {
 function Heading({ title, count, open, onToggle }: { title: string; count?: number; open?: boolean; onToggle?: () => void }) {
   const inner = (
     <>
-      <span className="text-[19px] font-semibold">{title}</span>
-      {count !== undefined && <span className="ml-2 text-[15px] text-muted">{count}</span>}
+      <span className="text-[15px] font-semibold uppercase tracking-[0.06em] text-muted">{title}</span>
+      {count !== undefined && <span className="ml-2 text-[15px] tabular-nums text-muted">{count}</span>}
     </>
   )
   return (

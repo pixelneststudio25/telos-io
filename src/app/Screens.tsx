@@ -27,8 +27,8 @@ export function Greeting({ name, onAvatar }: { name: string; onAvatar: () => voi
   const [words] = useState(() => { try { return localStorage.getItem(GREETED) !== new Date().toDateString() } catch { return true } })
   useEffect(() => { try { localStorage.setItem(GREETED, new Date().toDateString()) } catch { /* private mode */ } }, [])
   return (
-    <div className="flex items-center gap-3 pt-4">
-      <button onClick={onAvatar} aria-label="Open You" className="grid size-10 place-items-center rounded-full bg-ink font-medium text-on-ink">{(name[0] ?? 'T').toUpperCase()}</button>
+    <div className="flex items-center gap-2.5">
+      <button onClick={onAvatar} aria-label="Open You" className="grid size-8 place-items-center rounded-full bg-ink text-sm font-medium text-on-ink">{(name[0] ?? 'T').toUpperCase()}</button>
       {words && <p className="text-sm text-muted">{name ? `${hello}, ${name}` : hello}</p>}
     </div>
   )

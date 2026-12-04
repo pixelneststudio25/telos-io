@@ -29,6 +29,26 @@ function openHabit(name: string) {
 }
 
 describe('Pass 5 Habits experience', () => {
+  it('tells the shell when a detail screen is open, so the Add button can step aside', async () => {
+    const db = new TelosDB(`habits-ui-sub-${sequence++}`)
+    const data = { ...emptyData(), habits: [habit({ id: 'read', name: 'Read' })] }
+    await replaceAll(db, data)
+    const store = new Store(db, data)
+    const onSubpage = vi.fn()
+    render(<ToastProvider><HabitsScreen store={store} onCreate={() => {}} onEdit={() => {}} onCreateTemporary={() => {}} onSubpage={onSubpage} /></ToastProvider>)
+    fireEvent.click(screen.getByText('Read').closest('button')!)
+    await waitFor(() => expect(onSubpage).toHaveBeenLastCalledWith(true))
+    fireEvent.click(await screen.findByRole('button', { name: 'Back' }))
+    await waitFor(() => expect(onSubpage).toHaveBeenLastCalledWith(false))
+  })
+
+  it('shows a long habit name in full on the list instead of cutting it off', async () => {
+    await mount([habit({ id: 'long', name: 'Read ten pages of a book before bed' })])
+    const title = screen.getByText('Read ten pages of a book before bed')
+    expect(title.className).toContain('line-clamp-2')
+    expect(title.className).not.toContain('truncate')
+  })
+
   it('opens the habit detail, creates a habit journal entry, and preserves it in the Store', async () => {
     const { store } = await mount()
     openHabit('Read')
