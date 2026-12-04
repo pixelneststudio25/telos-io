@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, Reorder, m, useDragControls, useReducedMotion } from 'motion/react'
 import { Sheet } from '../../components/Sheet'
 import { Icon, HABIT_ICON_NAMES, type HabitIconName, type IconName } from '../../icons'
@@ -498,11 +498,100 @@ function WhenStep({ draft, updateDraft }: { draft: Draft; updateDraft: (u: (d: D
     <div className="grid grid-cols-2 gap-2">{TIMES.map((t) => <button key={t.value} type="button" aria-pressed={draft.timeOfDay === t.value} onClick={() => updateDraft((d) => ({ ...d, timeOfDay: t.value }))}
       className={`min-h-[76px] rounded-card px-3 py-3 text-left ${draft.timeOfDay === t.value ? 'bg-[color-mix(in_srgb,var(--accent)_12%,var(--surface))] ring-2 ring-accent' : 'bg-surface'}`}><span className="block font-semibold">{t.title}</span><span className="text-xs text-muted">{t.subtitle}</span></button>)}</div>
     <div className="mt-6 rounded-card bg-tint p-4">
-      <div className="flex items-center justify-between gap-3"><div><p className="font-semibold">Reminder</p><p className="text-xs text-muted">A nudge at a time you choose</p></div><button type="button" role="switch" aria-checked={draft.reminderEnabled} aria-label="Enable reminder" onClick={() => updateDraft((d) => ({ ...d, reminderEnabled: !d.reminderEnabled }))}
-        className="grid size-12 shrink-0 place-items-center"><span className={`relative block h-7 w-12 rounded-full transition-colors ${draft.reminderEnabled ? 'bg-accent' : 'bg-[color-mix(in_srgb,var(--ink)_20%,transparent)]'}`}><span className={`absolute top-1 size-5 rounded-full bg-white transition-transform ${draft.reminderEnabled ? 'translate-x-6' : 'translate-x-1'}`} /></span></button></div>
+      <div className="flex items-center justify-between gap-3"><div><p className="font-semibold">Reminder</p><p className="text-xs text-muted">A nudge at a time you choose</p></div><ToggleSwitch label="Enable reminder" checked={draft.reminderEnabled} onChange={() => updateDraft((d) => ({ ...d, reminderEnabled: !d.reminderEnabled }))} /></div>
       {draft.reminderEnabled && <div className="mt-5"><p className="mb-3 text-sm font-medium">Choose a time</p><div className="flex gap-2"><WheelColumn label="Hour" values={Array.from({ length: 12 }, (_, i) => i + 1)} value={draft.reminderHour} onChange={(v) => updateDraft((d) => ({ ...d, reminderHour: v }))} /><WheelColumn label="Minute" values={Array.from({ length: 12 }, (_, i) => i * 5)} value={draft.reminderMinute} onChange={(v) => updateDraft((d) => ({ ...d, reminderMinute: v }))} format={(v) => String(v).padStart(2, '0')} /><WheelColumn label="Period" values={['AM', 'PM']} value={draft.reminderMeridiem} onChange={(v) => updateDraft((d) => ({ ...d, reminderMeridiem: v as 'AM' | 'PM' }))} /></div><p className="mt-2 text-center text-xs text-muted">Scroll each column or tap a value.</p></div>}
     </div>
   </>
+}
+
+/** A fully app-rendered switch. The thumb is explicitly anchored to the track so
+ * Android's absolute-position static-position rules cannot push it outside. */
+function ToggleSwitch({ checked, label, onChange }: { checked: boolean; label: string; onChange: () => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} aria-label={label} onClick={onChange}
+      className="inline-flex h-12 w-14 shrink-0 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+      <span aria-hidden="true" className={`relative block h-7 w-12 rounded-full transition-colors duration-200 ${checked ? 'bg-accent' : 'bg-[color-mix(in_srgb,var(--ink)_22%,transparent)]'}`}>
+        <span className={`absolute left-1 top-1 size-5 rounded-full bg-white shadow-[0_1px_3px_rgb(0_0_0/0.22)] transition-transform duration-200 ease-out ${checked ? 'translate-x-5' : 'translate-x-0'}`} />
+      </span>
+    </button>
+  )
+}
+
+/** Custom season picker; deliberately avoids the platform-native browser picker. */
+function SeasonPicker({ seasons, value, onChange }: { seasons: Season[]; value: string; onChange: (value: string) => void }) {
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const optionRefs = useRef<Array<HTMLButtonElement | null>>([])
+  const listboxId = useId()
+  const options = [{ id: '', name: 'No season' }, ...seasons.map((season) => ({ id: season.id, name: season.name }))]
+  const selectedIndex = Math.max(0, options.findIndex((option) => option.id === value))
+  const selected = options[selectedIndex]
+
+  useEffect(() => {
+    if (!open) return
+    const onPointerDown = (event: PointerEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => document.removeEventListener('pointerdown', onPointerDown)
+  }, [open])
+
+  useEffect(() => {
+    if (open) optionRefs.current[selectedIndex]?.focus()
+  }, [open, selectedIndex])
+
+  const moveFocus = (current: number, delta: number) => {
+    const next = (current + delta + options.length) % options.length
+    optionRefs.current[next]?.focus()
+  }
+
+  return (
+    <div ref={rootRef} className="min-w-0">
+      <button ref={triggerRef} type="button" aria-haspopup="listbox" aria-expanded={open} aria-controls={listboxId}
+        onClick={() => setOpen((isOpen) => !isOpen)}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault()
+            setOpen(true)
+          }
+        }}
+        className="flex h-14 w-full items-center justify-between gap-3 rounded-control border border-[color-mix(in_srgb,var(--accent)_72%,transparent)] bg-surface px-4 text-left shadow-[inset_0_1px_0_rgb(255_255_255/0.025)] transition-colors hover:border-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+        <span className="min-w-0 truncate text-[15px] font-medium">{selected.name}</span>
+        <m.span aria-hidden="true" animate={{ rotate: open ? 180 : 0 }} transition={spring.snappy} className="grid size-6 shrink-0 place-items-center text-muted">
+          <Icon name="chevronDown" size={18} />
+        </m.span>
+      </button>
+      <AnimatePresence initial={false}>
+        {open && (
+          <m.div id={listboxId} role="listbox" aria-label="Season" initial={{ opacity: 0, height: 0, y: -4 }}
+            animate={{ opacity: 1, height: 'auto', y: 0 }} exit={{ opacity: 0, height: 0, y: -4 }} transition={spring.snappy}
+            className="mt-2 max-h-56 overflow-y-auto rounded-card border border-[var(--line)] bg-surface p-1.5 shadow-[0_12px_28px_rgb(0_0_0/0.18)]">
+            {options.map((option, index) => {
+              const isSelected = option.id === value
+              return (
+                <button key={option.id || 'no-season'} ref={(node) => { optionRefs.current[index] = node }} type="button" role="option"
+                  aria-selected={isSelected} data-season-option="true" onClick={() => { onChange(option.id); setOpen(false); triggerRef.current?.focus() }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'ArrowDown') { event.preventDefault(); moveFocus(index, 1) }
+                    else if (event.key === 'ArrowUp') { event.preventDefault(); moveFocus(index, -1) }
+                    else if (event.key === 'Home') { event.preventDefault(); optionRefs.current[0]?.focus() }
+                    else if (event.key === 'End') { event.preventDefault(); optionRefs.current[options.length - 1]?.focus() }
+                    else if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); setOpen(false); triggerRef.current?.focus() }
+                  }}
+                  className={`flex min-h-12 w-full items-center justify-between gap-3 rounded-control px-3 text-left text-sm transition-colors ${isSelected ? 'bg-[color-mix(in_srgb,var(--accent)_13%,var(--surface))] font-semibold text-ink' : 'text-muted hover:bg-tint hover:text-ink'}`}>
+                  <span className="min-w-0 truncate">{option.name}</span>
+                  <span className={`grid size-5 shrink-0 place-items-center rounded-full border ${isSelected ? 'border-accent bg-accent text-white' : 'border-[color-mix(in_srgb,var(--muted)_55%,transparent)]'}`}>
+                    {isSelected && <Icon name="check" size={13} />}
+                  </span>
+                </button>
+              )
+            })}
+          </m.div>
+        )}
+      </AnimatePresence>
+    </div>
+  )
 }
 
 function MakeItYoursStep({ draft, updateDraft, seasons, moreOpen, setMoreOpen }: {
@@ -517,11 +606,11 @@ function MakeItYoursStep({ draft, updateDraft, seasons, moreOpen, setMoreOpen }:
     <button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen(!moreOpen)} className="mt-7 flex min-h-14 w-full items-center justify-between border-t border-[var(--line)] pt-4 text-left"><span><span className="block font-semibold">More options</span><span className="text-xs text-muted">Season, intention and flexibility</span></span><m.span animate={{ rotate: moreOpen ? 180 : 0 }} transition={spring.snappy}><Icon name="chevronDown" /></m.span></button>
     <AnimatePresence initial={false}>{moreOpen && <m.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={spring.soft} className="overflow-hidden">
       <div className="space-y-5 pb-2 pt-3">
-        <div><FieldLabel>Season</FieldLabel><select value={draft.seasonId} onChange={(e) => updateDraft((d) => ({ ...d, seasonId: e.target.value }))} className="h-12 w-full rounded-control bg-surface px-3 text-sm outline-none"><option value="">No season</option>{seasons.map((s) => <option value={s.id} key={s.id}>{s.name}</option>)}</select></div>
+        <div><FieldLabel>Season</FieldLabel><SeasonPicker seasons={seasons} value={draft.seasonId} onChange={(seasonId) => updateDraft((d) => ({ ...d, seasonId }))} /></div>
         <div><FieldLabel>Allowed misses</FieldLabel><div className="grid grid-cols-3 gap-2">{([0, 1, 2] as const).map((n) => <button key={n} type="button" aria-pressed={draft.allowedMisses === n} onClick={() => updateDraft((d) => ({ ...d, allowedMisses: n }))} className={`h-12 rounded-control text-sm font-semibold ${draft.allowedMisses === n ? 'bg-ink text-on-ink' : 'bg-surface text-muted'}`}>{n === 0 ? 'None' : `${n} a month`}</button>)}</div></div>
         <div><FieldLabel>Intention <span className="font-normal text-muted">(optional)</span></FieldLabel><textarea value={draft.intention} maxLength={140} onChange={(e) => updateDraft((d) => ({ ...d, intention: e.target.value }))} placeholder="Why does this matter to you?" rows={2} className="w-full resize-none rounded-control bg-surface p-3 text-sm outline-none placeholder:text-muted" /></div>
         <div><FieldLabel>After I… <span className="font-normal text-muted">(optional cue)</span></FieldLabel><input value={draft.cue} maxLength={100} onChange={(e) => updateDraft((d) => ({ ...d, cue: e.target.value }))} placeholder="e.g. After breakfast" className="h-12 w-full rounded-control bg-surface px-3 text-sm outline-none placeholder:text-muted" /></div>
-        <div className="flex items-center justify-between gap-3"><div><p className="text-sm font-semibold">Track streak</p><p className="text-xs text-muted">Count consecutive completions</p></div><button type="button" role="switch" aria-checked={draft.trackStreak} aria-label="Track streak" onClick={() => updateDraft((d) => ({ ...d, trackStreak: !d.trackStreak }))} className="grid size-12 shrink-0 place-items-center"><span className={`relative block h-7 w-12 rounded-full ${draft.trackStreak ? 'bg-accent' : 'bg-[color-mix(in_srgb,var(--ink)_20%,transparent)]'}`}><span className={`absolute top-1 size-5 rounded-full bg-white transition-transform ${draft.trackStreak ? 'translate-x-6' : 'translate-x-1'}`} /></span></button></div>
+        <div className="flex items-center justify-between gap-3"><div><p className="text-sm font-semibold">Track streak</p><p className="text-xs text-muted">Count consecutive completions</p></div><ToggleSwitch label="Track streak" checked={draft.trackStreak} onChange={() => updateDraft((d) => ({ ...d, trackStreak: !d.trackStreak }))} /></div>
       </div>
     </m.div>}</AnimatePresence>
   </>
