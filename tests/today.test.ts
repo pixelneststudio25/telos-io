@@ -143,6 +143,7 @@ describe('sample data', () => {
   it('the short set has four habits and no season', () => {
     const d = sampleData('short', D.fri)
     expect(d.habits).toHaveLength(4)
+    expect(d.habitNotes).toEqual([])
     expect(d.seasons).toHaveLength(0)
   })
 })

@@ -223,26 +223,27 @@ export class Store {
       return next
     })
     if (!changed) return false
-    let timer = this.snap.timer
+    const runningTimer = this.snap.timer
+    let timer = runningTimer
     let logs = d.logs
-    const timerHabit = timer ? d.habits.find((h) => h.id === timer!.habitId) : undefined
-    if (timer && timerHabit && nextHabits.find((h) => h.id === timer!.habitId)?.archivedAt) {
+    const timerHabit = runningTimer ? d.habits.find((h) => h.id === runningTimer.habitId) : undefined
+    if (runningTimer && timerHabit && nextHabits.find((h) => h.id === runningTimer.habitId)?.archivedAt) {
       const end = timerHabit.seasonId ? d.seasons.find((s) => s.id === timerHabit.seasonId)?.endsAt : undefined
       const boundary = end ? new Date(Number(end.slice(0, 4)), Number(end.slice(5, 7)) - 1, Number(end.slice(8, 10)) + 1).getTime() : nowMs
       const cappedNow = Math.min(nowMs, boundary)
-      if (timer.date <= (end ?? today) && cappedNow > timer.startedAt) {
-        const seconds = timerSeconds(this.logOf(timer.habitId, timer.date), timer, timer.habitId, timer.date, cappedNow)
-        const log = finalize(timerHabit, { ...(this.logOf(timer.habitId, timer.date) ?? { habitId: timer.habitId, date: timer.date, done: false }), seconds, skipped: false }, timer.date)
-        logs = [...d.logs.filter((l) => !(l.habitId === timer.habitId && l.date === timer.date)), ...(isEmptyLog(log) ? [] : [log])]
+      if (runningTimer.date <= (end ?? today) && cappedNow > runningTimer.startedAt) {
+        const seconds = timerSeconds(this.logOf(runningTimer.habitId, runningTimer.date), runningTimer, runningTimer.habitId, runningTimer.date, cappedNow)
+        const log = finalize(timerHabit, { ...(this.logOf(runningTimer.habitId, runningTimer.date) ?? { habitId: runningTimer.habitId, date: runningTimer.date, done: false }), seconds, skipped: false }, runningTimer.date)
+        logs = [...d.logs.filter((l) => !(l.habitId === runningTimer.habitId && l.date === runningTimer.date)), ...(isEmptyLog(log) ? [] : [log])]
       }
       timer = null
     }
     await this.db.transaction('rw', [this.db.habits, this.db.logs, this.db.kv], async () => {
       await this.db.habits.bulkPut(nextHabits.filter((h, i) => h !== d.habits[i]))
       if (logs !== d.logs) {
-        const changedLog = logs.find((l) => l.habitId === this.snap.timer?.habitId && l.date === this.snap.timer?.date)
+        const changedLog = runningTimer && logs.find((l) => l.habitId === runningTimer.habitId && l.date === runningTimer.date)
         if (changedLog) await this.db.logs.put(changedLog)
-        else if (this.snap.timer) await this.db.logs.delete([this.snap.timer.habitId, this.snap.timer.date])
+        else if (runningTimer) await this.db.logs.delete([runningTimer.habitId, runningTimer.date])
       }
       if (!timer) await this.db.kv.delete('timer')
     })
