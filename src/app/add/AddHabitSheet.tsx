@@ -417,7 +417,7 @@ function summaryForStep(draft: Draft, step: number) {
 
 function NameStep({ draft, updateDraft, duplicate, onViewHabits }: { draft: Draft; updateDraft: (u: (d: Draft) => Draft) => void; duplicate?: Habit; onViewHabits: () => void }) {
   return <>
-    <input autoFocus value={draft.name} onChange={(e) => updateDraft((d) => ({ ...d, name: e.target.value.slice(0, 60), icon: d.icon === 'sparkles' ? suggestedIcon(e.target.value) : d.icon }))}
+    <input value={draft.name} onChange={(e) => updateDraft((d) => ({ ...d, name: e.target.value.slice(0, 60), icon: d.icon === 'sparkles' ? suggestedIcon(e.target.value) : d.icon }))}
       onKeyDown={(e) => { if (e.key === 'Enter') (e.currentTarget as HTMLInputElement).blur() }} maxLength={60} placeholder="e.g. Read 10 pages"
       aria-label="Habit name" className="h-[68px] w-full rounded-card bg-surface px-4 text-[20px] font-medium outline-none placeholder:text-muted/60 focus-visible:ring-2 focus-visible:ring-accent" />
     {draft.name.length >= 50 && <p className={`mt-2 text-right text-xs tabular-nums ${draft.name.length >= 58 ? 'text-accent' : 'text-muted'}`}>{draft.name.length}/60</p>}

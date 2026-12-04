@@ -6,6 +6,7 @@ import { Nav, type TabId } from '../components/Nav'
 import { Splash } from '../components/Splash'
 import { ToastProvider, useToast } from '../components/Toast'
 import { useScrollDirection } from '../hooks/useScroll'
+import { useViewportGap } from '../hooks/useViewportGap'
 import { useOnline } from '../hooks/useLoadingPhase'
 import { useNow } from '../hooks/useNow'
 import { useBoot } from '../state/boot'
@@ -65,6 +66,7 @@ function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState
   const [editing, setEditing] = useState<string | null>(null)
   const [temporarySeasonId, setTemporarySeasonId] = useState('')
   const dir = useScrollDirection()
+  useViewportGap()
   const settings = live.settings
   const minute = useNow(30_000)
   const todayKey = toKey(new Date(minute))
