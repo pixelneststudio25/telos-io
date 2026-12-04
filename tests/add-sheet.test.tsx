@@ -99,11 +99,12 @@ it('keeps existing Season membership separate from habit editing', async () => {
 
 it('uses a custom season picker instead of the native browser select', async () => {
   await setup()
+  fireEvent.change(screen.getByRole('textbox', { name: 'Habit name' }), { target: { value: 'Read every day' } })
   fireEvent.click(screen.getByRole('button', { name: /Customize/ }))
-  fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
-  fireEvent.click(screen.getByRole('button', { name: /More options/ }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
+  fireEvent.click(await screen.findByRole('button', { name: /More options/ }))
 
   expect(screen.queryByRole('combobox')).toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'No season' }))
@@ -113,11 +114,12 @@ it('uses a custom season picker instead of the native browser select', async () 
 
 it('keeps both custom switches anchored within their tracks', async () => {
   await setup()
+  fireEvent.change(screen.getByRole('textbox', { name: 'Habit name' }), { target: { value: 'Read every day' } })
   fireEvent.click(screen.getByRole('button', { name: /Customize/ }))
-  fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
 
-  const reminder = screen.getByRole('switch', { name: 'Enable reminder' })
+  const reminder = await screen.findByRole('switch', { name: 'Enable reminder' })
   expect(reminder.getAttribute('aria-checked')).toBe('false')
   fireEvent.click(reminder)
   expect(reminder.getAttribute('aria-checked')).toBe('true')
@@ -125,9 +127,9 @@ it('keeps both custom switches anchored within their tracks', async () => {
   expect(reminder.querySelector('span span')?.classList.contains('top-1')).toBe(true)
   expect(reminder.querySelector('span span')?.classList.contains('translate-x-5')).toBe(true)
 
-  fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
-  fireEvent.click(screen.getByRole('button', { name: /More options/ }))
-  const streak = screen.getByRole('switch', { name: 'Track streak' })
+  fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
+  fireEvent.click(await screen.findByRole('button', { name: /More options/ }))
+  const streak = await screen.findByRole('switch', { name: 'Track streak' })
   expect(streak.getAttribute('aria-checked')).toBe('true')
   expect(streak.querySelector('span span')?.classList.contains('left-1')).toBe(true)
   expect(streak.querySelector('span span')?.classList.contains('top-1')).toBe(true)

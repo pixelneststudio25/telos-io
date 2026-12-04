@@ -34,3 +34,10 @@ Pass 5 remains in progress. Pass 6 should not begin until the current commit pas
 ## Follow-up for Vercel commit 14f8db8
 
 The Vercel TypeScript errors reported for `src/app/habits/HabitsScreen.tsx` and `tests/habits-ui.test.tsx` are fixed in this package. Push this corrected source to the existing `main` branch and let Vercel run the configured build. No local build command is required from the project owner. A successful prior deployment does not verify this new revision; confirm the new Vercel deployment log is green before treating this checkpoint as passed.
+
+
+## Full test-failure audit — commit `21f29b0`
+
+The last Vercel run passed strict TypeScript compilation but failed at Vitest: 9 of 161 tests failed. This package corrects the corresponding test fixtures/assertions and standardizes the Store one-Season error message. See `P5.2-P5.4-IMPLEMENTATION-NOTES.md` for the exact root cause of every failure and for the distinction between functional defects and incorrect test setup/timing.
+
+**Do not treat these corrections as verified until the next Vercel build runs the complete test suite and Vite build, and GitHub Actions reports the Playwright checks passing.** The user does not need to build locally; the supported workflow remains push to `main`, then inspect both Vercel and GitHub Actions for the same commit.

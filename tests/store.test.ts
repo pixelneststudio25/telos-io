@@ -271,21 +271,21 @@ describe('store: Pass 5 data foundations', () => {
     const temporary = habit({ id: 'temp', seasonId: 's1', archiveAtSeasonEnd: true })
     const season = { id: 's1', name: 'Sprint', startsAt: D.mon, endsAt: D.wed, habitIds: ['temp'] }
     const { db, store } = await make([temporary])
-    await store.updateSeason(season)
+    await store.createSeason(season, ['temp'])
     // Global Pause overlaps the Season; it does not change the Season end date.
     await store.updateSettings({ pause: { from: D.mon, to: D.sun } })
     expect(await store.reconcileSeasonLifecycle('2026-12-04')).toBe(true)
-    expect(store.getSnapshot().data.habits[0]).toMatchObject({ archivedAt: '2026-12-04', seasonAutoArchive: { seasonId: 's1', date: '2026-12-04' } })
+    expect(store.getSnapshot().data.habits[0]).toMatchObject({ archivedAt: D.thu, seasonAutoArchive: { seasonId: 's1', date: D.thu } })
     expect(await store.reconcileSeasonLifecycle('2026-12-04')).toBe(false)
     await flush()
-    expect((await loadAll(db)).habits[0].archivedAt).toBe('2026-12-04')
+    expect((await loadAll(db)).habits[0].archivedAt).toBe(D.thu)
   })
 
   it('caps a running timer at the inclusive Season boundary and clears the timer', async () => {
     const temporary = habit({ id: 'temp', seasonId: 's1', archiveAtSeasonEnd: true, type: 'timer', minutes: 30 })
     const { db, store } = await make([temporary])
     const season = { id: 's1', name: 'Sprint', startsAt: D.mon, endsAt: D.wed, habitIds: ['temp'] }
-    store.updateSeason(season)
+    await store.createSeason(season, ['temp'])
     await flush()
     const startedAt = new Date(2026, 11, 2, 9, 0, 0).getTime()
     store.startTimer(store.getSnapshot().data.habits[0], D.wed, startedAt)
@@ -319,7 +319,7 @@ describe('store: Pass 5 data foundations', () => {
     const temporary = habit({ id: 'temp', seasonId: 's1', archiveAtSeasonEnd: true, archivedAt: '2026-12-04', seasonAutoArchive: { seasonId: 's1', date: '2026-12-04' } })
     const season = { id: 's1', name: 'Sprint', startsAt: D.mon, endsAt: D.wed, habitIds: ['temp'] }
     const { store } = await make([temporary])
-    await store.updateSeason(season)
+    await store.createSeason(season, ['temp'])
     await store.updateSeasonAndReconcile({ ...season, endsAt: '2026-12-10' }, '2026-12-05')
     expect(store.getSnapshot().data.habits[0].archivedAt).toBeUndefined()
     expect(store.getSnapshot().data.habits[0].seasonAutoArchive).toBeUndefined()

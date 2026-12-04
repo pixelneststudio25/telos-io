@@ -120,7 +120,7 @@ export class Store {
     const h = d.habits.find((x) => x.id === habitId)
     const target = d.seasons.find((x) => x.id === seasonId)
     if (!h || h.archivedAt || !target) throw new Error('Choose an existing active habit and Season.')
-    if (h.seasonId && h.seasonId !== seasonId) throw new Error('This habit already belongs to another Season. Unassign it first.')
+    if (h.seasonId && h.seasonId !== seasonId) throw new Error('A habit can belong to only one Season. Unassign it first.')
     const nextHabit = { ...h, seasonId }
     const nextSeasons = d.seasons.map((s) => s.id === seasonId ? { ...s, habitIds: [...new Set([...s.habitIds, habitId])] } : s)
     await this.db.transaction('rw', [this.db.habits, this.db.seasons], async () => {

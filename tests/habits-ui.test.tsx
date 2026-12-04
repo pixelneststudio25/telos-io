@@ -40,7 +40,9 @@ describe('Pass 5 Habits experience', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save entry' }))
 
     await waitFor(() => expect(store.getSnapshot().data.habitNotes).toHaveLength(1))
-    expect(screen.getByText('A small start felt easier today.')).toBeTruthy()
+    // During the sheet's exit animation the editor can briefly contain the same text.
+    // Assert the saved journal paragraph, not the textarea value.
+    expect(screen.getByText('A small start felt easier today.', { selector: 'p' })).toBeTruthy()
   })
 
   it('archives from detail and offers Undo without losing the habit', async () => {
@@ -109,7 +111,7 @@ describe('Pass 5 Habits experience', () => {
   it('creates a user-defined Season and attaches an existing habit', async () => {
     const { store } = await mount()
     fireEvent.click(screen.getByRole('tab', { name: 'seasons' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Create Season' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Create Season' }))
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Focused week' } })
     fireEvent.click(screen.getByRole('checkbox'))
     const saveButtons = screen.getAllByRole('button', { name: 'Create Season' })
@@ -119,15 +121,15 @@ describe('Pass 5 Habits experience', () => {
     expect(store.getSnapshot().data.seasons[0].name).toBe('Focused week')
     expect(store.getSnapshot().data.seasons[0].habitIds).toEqual(['read'])
     expect(store.getSnapshot().data.habits[0].seasonId).toBe(store.getSnapshot().data.seasons[0].id)
-    expect(screen.getByText('Day 1 of 7')).toBeTruthy()
+    expect(await screen.findByText('Day 1 of 7')).toBeTruthy()
   })
 
   it('switches to Seasons and offers temporary-habit creation with the selected Season id', async () => {
     const { store, onCreateTemporary } = await mount()
     await store.saveSeasonWithHabits({ id: 's1', name: 'Sprint', startsAt: D.fri, endsAt: D.sun, habitIds: [] }, [], D.fri)
     fireEvent.click(screen.getByRole('tab', { name: 'seasons' }))
-    fireEvent.click(screen.getByRole('button', { name: /Sprint/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Create a temporary habit' }))
+    fireEvent.click(await screen.findByRole('button', { name: /Sprint/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Create a temporary habit' }))
     expect(onCreateTemporary).toHaveBeenCalledWith('s1')
   })
 
