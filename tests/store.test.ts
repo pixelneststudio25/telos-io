@@ -316,10 +316,13 @@ describe('store: Pass 5 data foundations', () => {
   })
 
   it('reverses only its own automatic archive when the Season is extended', async () => {
-    const temporary = habit({ id: 'temp', seasonId: 's1', archiveAtSeasonEnd: true, archivedAt: '2026-12-04', seasonAutoArchive: { seasonId: 's1', date: '2026-12-04' } })
+    const temporary = habit({ id: 'temp', seasonId: 's1', archiveAtSeasonEnd: true })
     const season = { id: 's1', name: 'Sprint', startsAt: D.mon, endsAt: D.wed, habitIds: ['temp'] }
     const { store } = await make([temporary])
     await store.createSeason(season, ['temp'])
+    // Let the Season lifecycle archive it naturally, so the marker is exactly what production writes.
+    expect(await store.reconcileSeasonLifecycle('2026-12-04')).toBe(true)
+    expect(store.getSnapshot().data.habits[0]).toMatchObject({ archivedAt: D.thu, seasonAutoArchive: { seasonId: 's1', date: D.thu } })
     await store.updateSeasonAndReconcile({ ...season, endsAt: '2026-12-10' }, '2026-12-05')
     expect(store.getSnapshot().data.habits[0].archivedAt).toBeUndefined()
     expect(store.getSnapshot().data.habits[0].seasonAutoArchive).toBeUndefined()
