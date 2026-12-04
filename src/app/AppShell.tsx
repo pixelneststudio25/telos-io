@@ -6,7 +6,6 @@ import { Nav, type TabId } from '../components/Nav'
 import { Splash } from '../components/Splash'
 import { ToastProvider, useToast } from '../components/Toast'
 import { useScrollDirection } from '../hooks/useScroll'
-import { useViewportGap } from '../hooks/useViewportGap'
 import { useOnline } from '../hooks/useLoadingPhase'
 import { useNow } from '../hooks/useNow'
 import { useBoot } from '../state/boot'
@@ -66,7 +65,6 @@ function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState
   const [editing, setEditing] = useState<string | null>(null)
   const [temporarySeasonId, setTemporarySeasonId] = useState('')
   const dir = useScrollDirection()
-  useViewportGap()
   const settings = live.settings
   const minute = useNow(30_000)
   const todayKey = toKey(new Date(minute))
@@ -91,12 +89,14 @@ function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState
 
   return (
     <>
+      <div id="scroller">
       <div id="page" className="mx-auto max-w-[480px] px-5">
         <OfflinePill />
         {tab === 'today' && <TodayScreen store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} showTestTools={import.meta.env.DEV} onTestTools={() => setTestToolsOpen(true)} />}
         {tab === 'habits' && <HabitsScreen store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} progress={progress} todayLabel={todayLabel} onSubpage={setHabitsSub} />}
         {tab === 'progress' && <ProgressScreen goTo={setTab} progress={progress} todayLabel={todayLabel} />}
         {tab === 'you' && <YouScreen goTo={setTab} name={settings.name} progress={progress} />}
+      </div>
       </div>
       <Nav active={tab} onChange={setTab} />
       <Fab hidden={dir === 'down' || tab === 'progress' || tab === 'you' || (tab === 'habits' && habitsSub)} open={adding} side={settings.addSide} onClick={adding ? closeAdd : openAdd} />

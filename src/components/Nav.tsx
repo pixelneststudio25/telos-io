@@ -13,7 +13,7 @@ export const tabs: { id: TabId; label: string; icon: IconName }[] = [
 /** Docked bar, four labeled tabs. The indicator is one shared element that slides between tabs. */
 export function Nav({ active, onChange }: { active: TabId; onChange: (t: TabId) => void }) {
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-[calc(0px-var(--vp-gap,0px))] z-30 bg-surface pb-[var(--safe-b)] shadow-[0_-10px_30px_-18px_rgb(15_27_51/0.3)]">
+    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 bg-surface pb-[var(--safe-b)] shadow-[0_-10px_30px_-18px_rgb(15_27_51/0.3)]">
       <ul className="relative mx-auto grid h-16 max-w-[480px] grid-cols-4">
         {tabs.map((t) => {
           const on = t.id === active
