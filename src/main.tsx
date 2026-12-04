@@ -3,6 +3,11 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/figtree'
 import '@fontsource-variable/newsreader/opsz.css'
 import './styles/app.css'
-import { App } from './App'
+import { LazyMotion } from 'motion/react'
+import { AppShell } from './app/AppShell'
 
-createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)
+createRoot(document.getElementById('root')!).render(<StrictMode>
+    <LazyMotion features={() => import('./motion/features').then((r) => r.default)} strict>
+      <AppShell />
+    </LazyMotion>
+  </StrictMode>)

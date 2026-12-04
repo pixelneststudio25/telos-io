@@ -14,6 +14,22 @@ const PATHS = {
   bolt: 'M13 3L5 14h6l-1 7 8-11h-6z',
   list: 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
   timer: 'M12 6a7 7 0 100 14 7 7 0 000-14zM12 10v4l2 2M9 2h6',
+  close: 'M6 6l12 12M18 6L6 18',
+  calendar: 'M5 6h14a1 1 0 011 1v12a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1zM4 10h16M8 3v4M16 3v4',
+  search: 'M11 4a7 7 0 100 14 7 7 0 000-14zM20 20l-4-4',
+  bell: 'M6 17v-6a6 6 0 1112 0v6l1.5 2h-15zM10 21h4',
+  moon: 'M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z',
+  heart: 'M12 20s-8-4.7-8-10.2A4.3 4.3 0 0112 7.5a4.3 4.3 0 018 2.3C20 15.3 12 20 12 20z',
+  pencil: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',
+  star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',
+  shield: 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z',
+  pause: 'M8 5v14M16 5v14',
+  archive: 'M4 5h16v4H4zM6 9v10h12V9M10 13h4',
+  download: 'M12 4v11M7 11l5 5 5-5M5 20h14',
+  upload: 'M12 16V5M7 9l5-5 5 5M5 20h14',
+  dumbbell: 'M3 9v6M6 7v10M18 7v10M21 9v6M6 12h12',
+  sparkles: 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16v4M17 18h4',
+  info: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 8h.01M11 12h1v5h1',
 } as const
 
 export type IconName = keyof typeof PATHS
