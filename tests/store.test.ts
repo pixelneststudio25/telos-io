@@ -13,6 +13,22 @@ async function make(habits = [habit()], onError = () => {}) {
 const flush = () => new Promise((r) => setTimeout(r, 20))
 const logs = (s: Store) => s.getSnapshot().data.logs
 
+describe('store: habit editing', () => {
+  it('adds and updates a habit in memory and IndexedDB', async () => {
+    const { db, store } = await make([])
+    const created = habit({ id: 'new', name: 'Read', type: 'count', goal: 12 })
+    store.addHabit(created)
+    expect(store.getSnapshot().data.habits).toEqual([created])
+    await flush()
+    expect((await loadAll(db)).habits).toEqual([created])
+    const changed = { ...created, name: 'Read 20 pages', goal: 20 }
+    store.updateHabit(changed)
+    expect(store.getSnapshot().data.habits).toEqual([changed])
+    await flush()
+    expect((await loadAll(db)).habits).toEqual([changed])
+  })
+})
+
 describe('store: logging', () => {
   it('toggles a done habit, saves it, and removes the log when it is undone', async () => {
     const { db, store } = await make()
@@ -109,6 +125,17 @@ describe('store: timer', () => {
     expect(done?.id).toBe('t')
     expect(logs(store)[0]).toMatchObject({ seconds: 120, done: true })
     expect(store.getSnapshot().timer).toBeNull()
+  })
+  it('lets a stopwatch run past its target until the user marks it done', async () => {
+    const stopwatch = { ...timerHabit, timerMode: 'stopwatch' as const }
+    const { store } = await make([stopwatch])
+    store.startTimer(stopwatch, D.fri, 0)
+    expect(store.tickTimer(180_000)).toBeNull()
+    expect(store.getSnapshot().timer?.habitId).toBe('t')
+    expect(logs(store)).toEqual([])
+    store.finishTimer(stopwatch, D.fri, 180_000)
+    expect(store.getSnapshot().timer).toBeNull()
+    expect(logs(store)[0]).toMatchObject({ seconds: 180, done: true })
   })
   it('accumulates across sessions and counts added minutes', async () => {
     const { store } = await make([timerHabit])

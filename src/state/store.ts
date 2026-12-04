@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import type { Data, DateKey, Habit, Log, Settings, TimerState } from '../domain/types'
+import type { Data, DateKey, Habit, Log, Season, Settings, TimerState } from '../domain/types'
 import { finalize, isEmptyLog, shieldsLeft, timerSeconds } from '../domain/today'
 import { TelosDB, replaceAll } from './db'
 
@@ -34,6 +34,28 @@ export class Store {
       this.save(() => this.db.logs.put(next))
     }
     return next
+  }
+
+  addHabit(habit: Habit) {
+    const habits = [...this.snap.data.habits, habit].sort((a, b) => a.order - b.order)
+    this.commit({ data: { ...this.snap.data, habits } })
+    this.save(() => this.db.habits.put(habit))
+  }
+
+  updateHabit(habit: Habit) {
+    const exists = this.snap.data.habits.some((h) => h.id === habit.id)
+    if (!exists) return
+    const habits = this.snap.data.habits.map((h) => h.id === habit.id ? habit : h).sort((a, b) => a.order - b.order)
+    this.commit({ data: { ...this.snap.data, habits } })
+    this.save(() => this.db.habits.put(habit))
+  }
+
+  updateSeason(season: Season) {
+    const exists = this.snap.data.seasons.some((s) => s.id === season.id)
+    if (!exists) return
+    const seasons = this.snap.data.seasons.map((s) => s.id === season.id ? season : s)
+    this.commit({ data: { ...this.snap.data, seasons } })
+    this.save(() => this.db.seasons.put(season))
   }
 
   /** Done or not habits. Marking done clears a skip. Returns the new state. */
@@ -87,6 +109,11 @@ export class Store {
     }
     this.setTimer(null)
   }
+
+  finishTimer(h: Habit, key: DateKey, nowMs: number) {
+    if (this.snap.timer?.habitId === h.id && this.snap.timer.date === key) this.pauseTimer(nowMs)
+    this.writeLog(h, key, (l) => ({ ...l, done: true, skipped: false }))
+  }
   addMinutes(h: Habit, key: DateKey, minutes: number) {
     this.writeLog(h, key, (l) => ({ ...l, seconds: Math.max(0, (l.seconds ?? 0) + Math.round(minutes * 60)), skipped: false }))
   }
@@ -100,7 +127,7 @@ export class Store {
     if (!t) return null
     const h = this.snap.data.habits.find((x) => x.id === t.habitId)
     if (!h || h.archivedAt) { this.setTimer(null); return null }
-    if (timerSeconds(this.logOf(h.id, t.date), t, h.id, t.date, nowMs) < h.minutes * 60) return null
+    if (h.timerMode === 'stopwatch' || timerSeconds(this.logOf(h.id, t.date), t, h.id, t.date, nowMs) < h.minutes * 60) return null
     this.writeLog(h, t.date, (l) => ({ ...l, seconds: Math.max(l.seconds ?? 0, h.minutes * 60), skipped: false }))
     this.setTimer(null)
     return h

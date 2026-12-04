@@ -3,11 +3,11 @@ import { migrateLegacy } from './migrate'
 import type { Data, DateKey } from '../domain/types'
 
 const key = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
-const item = z.object({ id: z.string(), name: z.string(), days: z.union([z.literal('all'), z.array(z.number().int().min(0).max(6))]), createdAt: key, archivedAt: key.optional(), order: z.number() })
+const item = z.object({ id: z.string(), name: z.string(), days: z.union([z.literal('all'), z.array(z.number().int().min(0).max(6))]), createdAt: key, archivedAt: key.optional(), scheduleHistory: z.array(z.object({ from: key, until: key, days: z.union([z.literal('all'), z.array(z.number().int().min(0).max(6))]) })).optional(), scheduleUpdatedAt: key.optional(), order: z.number() })
 const habit = z.object({
   id: z.string(), name: z.string(), type: z.enum(['done', 'count', 'timer', 'checklist']),
   days: z.array(z.number().int().min(0).max(6)), daysMode: z.enum(['set', 'derived']),
-  weeklyTarget: z.number().int().min(1).max(7).optional(), goal: z.number(), minutes: z.number(), items: z.array(item),
+  weeklyTarget: z.number().int().min(1).max(7).optional(), goal: z.number(), minutes: z.number(), timerMode: z.enum(['countdown', 'stopwatch']).optional(), items: z.array(item),
   timeOfDay: z.enum(['morning', 'afternoon', 'evening', 'anytime']), reminder: z.string().optional(),
   icon: z.string(), hue: z.number(), createdAt: key, archivedAt: key.optional(), endsAt: key.optional(),
   allowedMisses: z.union([z.literal(0), z.literal(1), z.literal(2)]), trackStreak: z.boolean(),

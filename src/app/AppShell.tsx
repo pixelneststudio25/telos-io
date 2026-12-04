@@ -1,22 +1,22 @@
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { AnimatePresence, m } from 'motion/react'
 import { Fab } from '../components/Fab'
-import { Nav, type TabId } from '../components/Nav'
 import { Sheet } from '../components/Sheet'
+import { Nav, type TabId } from '../components/Nav'
 import { Splash } from '../components/Splash'
 import { ToastProvider, useToast } from '../components/Toast'
 import { useScrollDirection } from '../hooks/useScroll'
 import { useOnline } from '../hooks/useLoadingPhase'
 import { useBoot } from '../state/boot'
+import { sampleData } from '../state/samples'
+import { emptyData, type Data, type TimerState } from '../domain/types'
+import { toKey } from '../domain/dates'
 import { HabitsScreen, ProgressScreen, YouScreen } from './Screens'
 import { TodayScreen } from './today/TodayScreen'
 import { Store, useStore } from '../state/store'
-import { sampleData } from '../state/samples'
-import { emptyData } from '../domain/types'
-import { toKey } from '../domain/dates'
 import type { TelosDB } from '../state/db'
-import type { Data, TimerState } from '../domain/types'
 import { spring } from '../motion/tokens'
+const AddHabitSheet = lazy(() => import('./add/AddHabitSheet').then((module) => ({ default: module.AddHabitSheet })))
 
 /** A designed brand beat on a cold start. Longer loads keep the splash until data and fonts are ready. */
 const SPLASH_MIN_MS = 700
@@ -35,20 +35,18 @@ function OfflinePill() {
   )
 }
 
-/** Temporary test tools so Today can be felt before the Add flow exists. Removed in Pass 4. */
+/** Development-only sample data remains available until Pass 4 is fully verified. */
 function TestTools({ store, onDone }: { store: Store; onDone: () => void }) {
   const today = toKey(new Date())
   const settings = store.getSnapshot().data.settings
   const load = (kind: 'short' | 'full') => { void store.replaceData(sampleData(kind, today, settings)); onDone() }
-  const btn = 'h-14 w-full rounded-control bg-tint text-left font-semibold px-4 active:scale-[0.98]'
-  return (
-    <div className="grid gap-3 pb-4">
-      <p className="text-muted">The step-by-step Add flow arrives in Pass 4. Until then, load sample habits to try Today. These tools go away in Pass 4.</p>
-      <button className={btn} onClick={() => load('short')}>Load 4 sample habits<span className="block text-sm font-normal text-muted">One calm list, no headings</span></button>
-      <button className={`${btn} h-[72px]`} onClick={() => load('full')}>Load 7 sample habits<span className="block text-sm font-normal text-muted">Now, Later today and Done, plus a Season card</span></button>
-      <button className={btn} onClick={() => { void store.replaceData({ ...emptyData(), settings }); onDone() }}>Clear all habits</button>
-    </div>
-  )
+  const btn = 'min-h-14 w-full rounded-control bg-tint px-4 text-left font-semibold active:scale-[0.98]'
+  return <div className="grid gap-3 p-5">
+    <p className="text-sm leading-6 text-muted">Temporary fixtures for checking Today while Pass 4 is being verified. The seven-habit set includes history and a Season card.</p>
+    <button type="button" className={btn} onClick={() => load('short')}>Load 4 sample habits<span className="block text-sm font-normal text-muted">One calm list, no section headings</span></button>
+    <button type="button" className={btn} onClick={() => load('full')}>Load 7 sample habits<span className="block text-sm font-normal text-muted">Now, Later today and Done, plus a Season card</span></button>
+    <button type="button" className={btn} onClick={() => { void store.replaceData({ ...emptyData(), settings }); onDone() }}>Clear all habits</button>
+  </div>
 }
 
 function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState | null }) {
@@ -57,6 +55,8 @@ function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState
   const { data: live } = useStore(store)
   const [tab, setTab] = useState<TabId>('today')
   const [adding, setAdding] = useState(false)
+  const [hasOpenedAdd, setHasOpenedAdd] = useState(false)
+  const [testToolsOpen, setTestToolsOpen] = useState(false)
   const [editing, setEditing] = useState<string | null>(null)
   const dir = useScrollDirection()
   const settings = live.settings
@@ -68,25 +68,22 @@ function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState
   }, [settings.theme])
 
   const closeAdd = useCallback(() => { setAdding(false); setEditing(null) }, [])
-  const openAdd = useCallback(() => setAdding(true), [])
-  const edit = useCallback((id: string) => { setEditing(id); setAdding(true) }, [])
-  const editName = editing ? live.habits.find((h) => h.id === editing)?.name : undefined
+  const openAdd = useCallback(() => { setEditing(null); setHasOpenedAdd(true); setAdding(true) }, [])
+  const edit = useCallback((id: string) => { setEditing(id); setHasOpenedAdd(true); setAdding(true) }, [])
 
   return (
     <>
       <div id="page" className="mx-auto max-w-[480px] px-5">
         <OfflinePill />
-        {tab === 'today' && <TodayScreen store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} />}
+        {tab === 'today' && <TodayScreen store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} showTestTools={import.meta.env.DEV} onTestTools={() => setTestToolsOpen(true)} />}
         {tab === 'habits' && <HabitsScreen onCreate={openAdd} count={live.habits.filter((h) => !h.archivedAt).length} />}
         {tab === 'progress' && <ProgressScreen goTo={setTab} />}
         {tab === 'you' && <YouScreen goTo={setTab} />}
       </div>
       <Nav active={tab} onChange={setTab} />
       <Fab hidden={dir === 'down' || tab === 'progress' || tab === 'you'} open={adding} side={settings.addSide} onClick={adding ? closeAdd : openAdd} />
-      <Sheet open={adding} onClose={closeAdd} title={editing ? 'Edit habit' : 'New habit'}
-        footer={<button onClick={closeAdd} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink">Close</button>}>
-        {editing ? <p className="text-muted">Editing {editName ? `“${editName}”` : 'this habit'} arrives in Pass 4, with the step-by-step flow.</p> : <TestTools store={store} onDone={closeAdd} />}
-      </Sheet>
+      {import.meta.env.DEV && <Sheet open={testToolsOpen} onClose={() => setTestToolsOpen(false)} title="Test data" footer={<button type="button" onClick={() => setTestToolsOpen(false)} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink">Close</button>}><TestTools store={store} onDone={() => setTestToolsOpen(false)} /></Sheet>}
+      {hasOpenedAdd && <Suspense fallback={null}><AddHabitSheet open={adding} onClose={closeAdd} store={store} habit={editing ? live.habits.find((h) => h.id === editing) ?? null : null} onViewHabits={() => setTab('today')} /></Suspense>}
     </>
   )
 }

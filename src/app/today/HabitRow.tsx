@@ -15,6 +15,7 @@ export interface RowApi {
   toggleItem: (h: Habit, itemId: string) => void
   start: (h: Habit) => void
   pause: () => void
+  finishTimer: (h: Habit) => void
   resetTimer: (h: Habit) => void
   skip: (h: Habit, on: boolean) => void
   shield: (h: Habit, on: boolean) => void
@@ -60,6 +61,8 @@ export function HabitRow({ row, date, access, open, onOpen, api, seconds, runnin
   const dim = row.state !== 'open'
   const target = h.minutes * 60
   const remaining = Math.max(0, target - seconds)
+  const timerDisplay = h.timerMode === 'stopwatch' ? seconds : remaining
+  const timerLabel = h.timerMode === 'stopwatch' ? `${clock(seconds)} elapsed` : `${clock(remaining)} left`
 
   return (
     <m.li layout="position" layoutId={`${date}-${h.id}`} transition={{ layout: spring.soft }} className="mb-2 list-none" data-state={row.state}>
@@ -92,15 +95,21 @@ export function HabitRow({ row, date, access, open, onOpen, api, seconds, runnin
             {h.type === 'timer' && (done ? (
               <CheckCircle checked disabled={locked} label={`${h.name}, done. Reset timer`} onToggle={() => api.resetTimer(h)} />
             ) : running ? (
-              <button type="button" onClick={api.pause} aria-label={`Pause ${h.name}, ${clock(remaining)} left`}
-                className="flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-accent px-3.5 text-[15px] font-semibold text-on-ink">
-                <Icon name="pause" size={16} /><span className="tabular-nums">{clock(remaining)}</span>
-              </button>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button type="button" onClick={api.pause} aria-label={`Pause ${h.name}, ${timerLabel}`}
+                  className="flex h-11 items-center gap-1.5 rounded-full bg-accent px-3.5 text-[15px] font-semibold text-on-ink">
+                  <Icon name="pause" size={16} /><span className="tabular-nums">{clock(timerDisplay)}</span>
+                </button>
+                {h.timerMode === 'stopwatch' && <button type="button" onClick={() => api.finishTimer(h)} className="h-11 rounded-full bg-ink px-3 text-sm font-semibold text-on-ink">Done</button>}
+              </div>
             ) : (
-              <button type="button" onClick={() => api.start(h)} disabled={locked || !isToday} aria-label={`Start ${h.name}`}
-                className="flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-tint px-3.5 text-[15px] font-semibold disabled:opacity-40">
-                <Icon name="play" size={16} />{seconds > 0 ? `${Math.ceil(remaining / 60)} min left` : `${h.minutes} min`}
-              </button>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <button type="button" onClick={() => api.start(h)} disabled={locked || !isToday} aria-label={`Start ${h.name}`}
+                  className="flex h-11 items-center gap-1.5 rounded-full bg-tint px-3.5 text-[15px] font-semibold disabled:opacity-40">
+                  <Icon name="play" size={16} />{seconds > 0 ? (h.timerMode === 'stopwatch' ? `${Math.floor(seconds / 60)} min elapsed` : `${Math.ceil(remaining / 60)} min left`) : `${h.minutes} min`}
+                </button>
+                {h.timerMode === 'stopwatch' && seconds > 0 && <button type="button" onClick={() => api.finishTimer(h)} disabled={locked} className="h-11 rounded-full bg-ink px-3 text-sm font-semibold text-on-ink disabled:opacity-40">Done</button>}
+              </div>
             ))}
 
             {h.type === 'checklist' && (

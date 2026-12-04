@@ -5,7 +5,7 @@ Pass 1 foundations, Pass 2 shell and motion layer, Pass 3 Today. Vite, React, Ty
 ```
 npm install
 npm run dev        # the app shell (add ?skeleton to the URL to see the loading states)
-npm test           # 107 tests: domain, store, migration, backup, db, nav, sheet, toast, hooks, Today UI
+npm test           # Vitest unit and component suite
 npm run build      # typecheck + production build
 npm run e2e        # Playwright layout checks (needs: npx playwright install chromium)
 ```
@@ -34,4 +34,17 @@ npm run e2e        # Playwright layout checks (needs: npx playwright install chr
 - `src/state/store.ts` live store: every action updates memory first, saves to IndexedDB behind it; timer is a start timestamp
 - `src/app/today/` TodayScreen, DayList, HabitRow (four types), LiveStrip, Cards (carousel), MonthSheet
 - `src/components/` DigitRoll, GoalLine, CheckCircle, SwipeRow, Collapsible, DayCompleteSweep
-- `src/state/samples.ts` and the Add sheet's test tools are temporary (removed in Pass 4)
+- `src/state/samples.ts` provides deterministic fixtures for the test suite. The temporary **Test data** control remains visible only during `npm run dev` until Pass 4 is verified; it loads the 4- or 7-habit fixture or clears habits.
+
+
+## Pass 4 map (Add and edit)
+- `src/app/add/AddHabitSheet.tsx` is the five-step Add flow and the edit summary with direct step navigation.
+- The live row preview stays pinned above the sheet, with the keyboard-step exception from the plan. Save is available immediately with sensible defaults.
+- The curated icon picker contains 80 outline icons. The editor also includes a color palette, Season assignment, allowed misses, intention, cue and streak setting.
+- Count, countdown timer, stopwatch and checklist settings are editable. Weekly targets and a scroll-wheel reminder time picker are included.
+- Checklist items support per-weekday schedules, preview days, “Same as Monday”, drag/keyboard reorder, and schedule history so edits do not rewrite past days.
+- Timer stopwatch sessions count up and are completed manually; countdown sessions still finish silently at the target.
+- Add/edit is lazy-loaded so it does not increase the first screen's initial JavaScript chunk.
+- The temporary sample-data tool remains development-only while Pass 4 is awaiting verification.
+
+Pass 4 implementation is staged. Run `npm ci`, `npm run typecheck`, `npm test` and `npm run build` locally to complete verification; this packaging environment could not install the locked dependencies, so no successful full typecheck, test or production build is claimed here.

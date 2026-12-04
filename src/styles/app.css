@@ -9,7 +9,7 @@
   --shadow-float: 0 10px 30px -14px rgb(15 27 51 / 0.22);
   --r-control: 16px; --r-card: 24px; --r-sheet: 32px;
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px;
-  --nav-h: 64px; --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px);
+  --nav-h: 64px; --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px); --keyboard-inset: 0px;
   --bottom-space: calc(var(--nav-h) + var(--safe-b));
   color-scheme: light;
 }

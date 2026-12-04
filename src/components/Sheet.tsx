@@ -10,7 +10,7 @@ const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:n
  * Bottom sheet. Rises on a soft spring, drag down to dismiss (follows the finger, closes on distance or velocity),
  * traps focus, closes on Escape, locks page scroll, restores focus on close.
  */
-export function Sheet({ open, onClose, title, footer, children, size = 'full' }: { open: boolean; onClose: () => void; title: string; footer?: ReactNode; children: ReactNode; size?: 'full' | 'auto' }) {
+export function Sheet({ open, onClose, title, footer, pinned, children, size = 'full' }: { open: boolean; onClose: () => void; title: string; footer?: ReactNode; pinned?: ReactNode; children: ReactNode; size?: 'full' | 'auto' }) {
   const ref = useRef<HTMLDivElement>(null)
   const reduced = useReducedMotion()
   const controls = useDragControls()
@@ -33,9 +33,20 @@ export function Sheet({ open, onClose, title, footer, children, size = 'full' }:
     document.addEventListener('keydown', onKey)
     document.documentElement.style.overflow = 'hidden'
     document.documentElement.dataset.sheetOpen = ''
+    const viewport = window.visualViewport
+    const syncKeyboard = () => {
+      const inset = viewport ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0
+      document.documentElement.style.setProperty('--keyboard-inset', `${inset}px`)
+    }
+    syncKeyboard()
+    viewport?.addEventListener('resize', syncKeyboard)
+    viewport?.addEventListener('scroll', syncKeyboard)
     return () => {
       document.removeEventListener('keydown', onKey)
+      viewport?.removeEventListener('resize', syncKeyboard)
+      viewport?.removeEventListener('scroll', syncKeyboard)
       document.documentElement.style.overflow = ''
+      document.documentElement.style.removeProperty('--keyboard-inset')
       delete document.documentElement.dataset.sheetOpen
       previous?.focus?.()
     }
@@ -48,20 +59,21 @@ export function Sheet({ open, onClose, title, footer, children, size = 'full' }:
           <m.div key="scrim" data-testid="scrim" onClick={onClose} className="fixed inset-0 z-40 bg-[rgb(10_18_34/0.45)]"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: duration.move }} />
           <m.div key="sheet" ref={ref} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}
-            className={`fixed inset-x-0 bottom-0 z-50 mx-auto flex ${size === 'full' ? 'h-[90dvh]' : 'max-h-[90dvh]'} max-w-[480px] flex-col rounded-t-sheet bg-bg px-5 pb-[var(--safe-b)] outline-none`}
+            className={`fixed inset-x-0 bottom-[var(--keyboard-inset,0px)] z-50 mx-auto flex ${size === 'full' ? 'h-[min(90dvh,calc(100dvh-var(--keyboard-inset,0px)))]' : 'max-h-[min(90dvh,calc(100dvh-var(--keyboard-inset,0px)))]'} max-w-[480px] flex-col rounded-t-sheet bg-bg pb-[var(--safe-b)] outline-none`}
             initial={reduced ? { opacity: 0 } : { y: '105%' }} animate={reduced ? { opacity: 1 } : { y: 0 }} exit={reduced ? { opacity: 0 } : { y: '105%' }}
             transition={reduced ? { duration: duration.feedback } : spring.sheet}
             drag={reduced ? false : 'y'} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.7 }} dragListener={false} dragControls={controls}
             onDragEnd={(_, info) => { if (info.offset.y > 140 || info.velocity.y > 600) onClose() }}>
             <div className="shrink-0 touch-none" onPointerDown={(e) => controls.start(e)} data-testid="sheet-grip">
             <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-[var(--muted)] opacity-40" aria-hidden="true" />
-            <div className="flex h-12 items-center justify-between">
+            <div className="flex h-12 items-center justify-between px-5">
               <h2 className="serif text-[22px] leading-7">{title}</h2>
               <button onClick={onClose} aria-label="Close" className="-mr-3 grid size-12 place-items-center text-muted"><Icon name="close" /></button>
             </div>
             </div>
+            {pinned && <div className="shrink-0">{pinned}</div>}
             <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
-            {footer && <div className="shrink-0 pb-2 pt-3">{footer}</div>}
+            {footer && <div className="shrink-0 px-5 pb-2 pt-3">{footer}</div>}
           </m.div>
         </>
       )}

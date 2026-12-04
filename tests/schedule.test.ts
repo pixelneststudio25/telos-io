@@ -18,6 +18,11 @@ describe('isScheduled', () => {
   it('weekly-target habits run every day', () => {
     expect(isScheduled(habit({ weeklyTarget: 3, days: [] }), D.sat, ctx())).toBe(true)
   })
+  it('weekly-target checklists only appear on days when an item applies', () => {
+    const h = habit({ type: 'checklist', weeklyTarget: 3, daysMode: 'derived', items: [item('mon', [1])] })
+    expect(isScheduled(h, D.mon, ctx())).toBe(true)
+    expect(isScheduled(h, D.tue, ctx())).toBe(false)
+  })
 })
 
 describe('checklist items by weekday', () => {
@@ -38,6 +43,16 @@ describe('checklist items by weekday', () => {
   it('ignores items created after the day', () => {
     const a = habit({ type: 'checklist', items: [item('late', 'all', { createdAt: D.thu })] })
     expect(itemsForDay(a, D.wed)).toEqual([])
+  })
+  it('keeps an item’s previous weekday schedule after it is edited', () => {
+    const a = habit({ type: 'checklist', daysMode: 'derived', items: [item('stretch', [5], {
+      createdAt: D.mon, scheduleUpdatedAt: D.thu,
+      scheduleHistory: [{ from: D.mon, until: D.thu, days: [2, 4] }],
+    })] })
+    expect(itemsForDay(a, D.mon).map((x) => x.id)).toEqual([])
+    expect(itemsForDay(a, D.tue).map((x) => x.id)).toEqual(['stretch']) // The previous Tuesday schedule remains visible.
+    expect(itemsForDay(a, D.thu).map((x) => x.id)).toEqual([])
+    expect(itemsForDay(a, D.fri).map((x) => x.id)).toEqual(['stretch']) // The new Friday schedule begins on Thursday.
   })
   it('derived days run only when an item applies', () => {
     const a = habit({ type: 'checklist', daysMode: 'derived', items: [item('x', [2])] })

@@ -2,6 +2,8 @@ export type DateKey = string // YYYY-MM-DD, local time
 export type HabitType = 'done' | 'count' | 'timer' | 'checklist'
 export type TimeOfDay = 'morning' | 'afternoon' | 'evening' | 'anytime'
 
+export interface ChecklistSchedulePeriod { from: DateKey; until: DateKey; days: 'all' | number[] }
+
 export interface ChecklistItem {
   id: string
   name: string
@@ -10,6 +12,9 @@ export interface ChecklistItem {
   createdAt: DateKey
   /** Archiving keeps history: days before this date still include the item. */
   archivedAt?: DateKey
+  /** Historical schedules keep past checklist days stable when an item is rescheduled. */
+  scheduleHistory?: ChecklistSchedulePeriod[]
+  scheduleUpdatedAt?: DateKey
   order: number
 }
 
@@ -25,6 +30,8 @@ export interface Habit {
   weeklyTarget?: number
   goal: number
   minutes: number
+  /** Count up or down while a timer session is active. Defaults to countdown for older data. */
+  timerMode?: 'countdown' | 'stopwatch'
   items: ChecklistItem[]
   timeOfDay: TimeOfDay
   reminder?: string

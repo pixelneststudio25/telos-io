@@ -25,7 +25,7 @@ import { MonthSheet } from './MonthSheet'
 const relative = (key: string, today: string) =>
   key === today ? 'Today' : key === addDays(today, -1) ? 'Yesterday' : key === addDays(today, 1) ? 'Tomorrow' : fromKey(key).toLocaleDateString('en-US', { weekday: 'long' })
 
-export function TodayScreen({ store, goTo, onCreate, onEdit }: { store: Store; goTo: (t: TabId) => void; onCreate: () => void; onEdit: (id: string) => void }) {
+export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = false, onTestTools }: { store: Store; goTo: (t: TabId) => void; onCreate: () => void; onEdit: (id: string) => void; showTestTools?: boolean; onTestTools?: () => void }) {
   const { data, timer } = useStore(store)
   const settings = data.settings
   const toast = useToast()
@@ -81,6 +81,7 @@ export function TodayScreen({ store, goTo, onCreate, onEdit }: { store: Store; g
     toggleItem: (h, id) => { store.toggleItem(h, date, id); haptic(settings.haptics, 'tick') },
     start: (h) => { store.startTimer(h, date, Date.now()); haptic(settings.haptics, 'tick') },
     pause: () => { store.pauseTimer(Date.now()); haptic(settings.haptics, 'tick') },
+    finishTimer: (h) => { store.finishTimer(h, date, Date.now()); toast({ message: `${h.name} complete` }); haptic(settings.haptics, 'success') },
     resetTimer: (h) => {
       const before = ctx.log(h.id, date)?.seconds ?? 0
       store.resetTimerLog(h, date)
@@ -106,7 +107,10 @@ export function TodayScreen({ store, goTo, onCreate, onEdit }: { store: Store; g
 
   return (
     <Screen id="today">
-      <Greeting name={settings.name} onAvatar={() => goTo('you')} />
+      <div className="flex items-center justify-between gap-2">
+        <Greeting name={settings.name} onAvatar={() => goTo('you')} />
+        {showTestTools && onTestTools && <button type="button" onClick={onTestTools} className="min-h-12 shrink-0 rounded-full bg-tint px-3 text-xs font-semibold text-muted">Test data</button>}
+      </div>
       <ScreenTitle onTitle={() => setMonthOpen(true)}
         title={fromKey(date).toLocaleDateString('en-US', { weekday: 'long' })}
         caption={`${isToday ? '' : `${pieces.label} · `}${fromKey(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}`}
@@ -142,7 +146,7 @@ export function TodayScreen({ store, goTo, onCreate, onEdit }: { store: Store; g
           <AnimatePresence>
             {timerHabit && timer && (
               <div className="mt-4"><LiveStrip key="live" habit={timerHabit} seconds={timerSeconds(ctx.log(timerHabit.id, timer.date), timer, timerHabit.id, timer.date, nowMs)}
-                onPause={api.pause} onAdd={() => store.addMinutes(timerHabit, timer.date, 5)} /></div>
+                onPause={api.pause} onAdd={() => store.addMinutes(timerHabit, timer.date, 5)} onFinish={() => { store.finishTimer(timerHabit, timer.date, Date.now()); toast({ message: `${timerHabit.name} complete` }); haptic(settings.haptics, 'success') }} /></div>
             )}
           </AnimatePresence>
 

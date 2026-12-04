@@ -116,7 +116,7 @@ export const shieldsLeft = (data: Data, key: DateKey): number =>
 export function finalize(h: Habit, log: Log, key: DateKey): Log {
   let done = log.done
   if (h.type === 'count') done = (log.value ?? 0) >= h.goal
-  else if (h.type === 'timer') done = (log.seconds ?? 0) >= h.minutes * 60
+  else if (h.type === 'timer') done = h.timerMode === 'stopwatch' ? log.done : (log.seconds ?? 0) >= h.minutes * 60
   else if (h.type === 'checklist') {
     const items = itemsForDay(h, key)
     done = items.length > 0 && items.every((i) => log.items?.includes(i.id))

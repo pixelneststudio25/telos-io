@@ -8,10 +8,20 @@ export interface Ctx {
 }
 
 /** Items that apply on a day. History-safe: computed from item dates and weekdays, no snapshots. */
+export function itemDaysOn(item: ChecklistItem, key: DateKey): 'all' | number[] {
+  const historic = item.scheduleHistory?.find((period) => period.from <= key && key < period.until)
+  if (historic) return historic.days
+  return item.days
+}
+
 export function itemsForDay(h: Habit, key: DateKey): ChecklistItem[] {
   const d = dow(key)
   return h.items
-    .filter((i) => i.createdAt <= key && (!i.archivedAt || key < i.archivedAt) && (i.days === 'all' || i.days.includes(d)))
+    .filter((i) => {
+      if (i.createdAt > key || (i.archivedAt && key >= i.archivedAt)) return false
+      const days = itemDaysOn(i, key)
+      return days === 'all' || days.includes(d)
+    })
     .sort((a, b) => a.order - b.order)
 }
 
@@ -20,7 +30,7 @@ export function isScheduled(h: Habit, key: DateKey, ctx: Pick<Ctx, 'paused'>): b
   if (h.endsAt && key > h.endsAt) return false
   if (h.archivedAt && key >= h.archivedAt) return false
   if (ctx.paused(key)) return false
-  if (h.weeklyTarget) return true
+  if (h.weeklyTarget) return h.type === 'checklist' ? itemsForDay(h, key).length > 0 : true
   if (h.type === 'checklist' && h.daysMode === 'derived') return itemsForDay(h, key).length > 0
   if (!h.days.includes(dow(key))) return false
   if (h.type === 'checklist') return itemsForDay(h, key).length > 0
@@ -38,7 +48,7 @@ export function isDone(h: Habit, log: Log | undefined, key: DateKey): boolean {
   switch (h.type) {
     case 'done': return log.done
     case 'count': return (log.value ?? 0) >= h.goal
-    case 'timer': return log.done || (log.seconds ?? 0) >= h.minutes * 60
+    case 'timer': return h.timerMode === 'stopwatch' ? log.done : log.done || (log.seconds ?? 0) >= h.minutes * 60
     case 'checklist': {
       const today = itemsForDay(h, key)
       return today.length > 0 && today.every((i) => log.items?.includes(i.id))
