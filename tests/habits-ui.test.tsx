@@ -108,6 +108,21 @@ describe('Pass 5 Habits experience', () => {
     expect(store.getSnapshot().data.seasons.find((season) => season.id === 'new')?.habitIds).toEqual(['temp'])
   })
 
+  it('picks Season dates with a wheel sheet instead of a native date input', async () => {
+    await mount()
+    fireEvent.click(screen.getByRole('tab', { name: 'seasons' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Create Season' }))
+    expect(document.querySelector('input[type="date"]')).toBeNull()
+    const start = screen.getByLabelText('Starts')
+    expect(start.textContent).toContain('4 Dec 2026')
+    fireEvent.click(start)
+    const dayWheel = await screen.findByRole('listbox', { name: 'Day' })
+    fireEvent.click(Array.from(dayWheel.querySelectorAll('button')).find((b) => b.textContent === '9')!)
+    fireEvent.click(screen.getByRole('button', { name: 'Done' }))
+    await waitFor(() => expect(screen.getByLabelText('Starts').textContent).toContain('9 Dec 2026'))
+    expect(screen.getByLabelText('Ends (inclusive)').textContent).toContain('10 Dec 2026')
+  })
+
   it('creates a user-defined Season and attaches an existing habit', async () => {
     const { store } = await mount()
     fireEvent.click(screen.getByRole('tab', { name: 'seasons' }))

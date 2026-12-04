@@ -1,3 +1,4 @@
+import { WheelColumn } from '../../components/Wheel'
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, Reorder, m, useDragControls, useReducedMotion } from 'motion/react'
 import { Sheet } from '../../components/Sheet'
@@ -164,35 +165,6 @@ function itemScheduleLabel(days: DaySet) {
   return days.length ? days.map((d) => DAY_NAMES[d].slice(0, 3)).join(', ') : 'No days'
 }
 
-function WheelColumn<T extends string | number>({ label, values, value, onChange, format = String }: {
-  label: string; values: T[]; value: T; onChange: (v: T) => void; format?: (v: T) => string
-}) {
-  const ref = useRef<HTMLDivElement>(null)
-  const last = useRef<T | null>(null)
-  useEffect(() => {
-    const index = values.indexOf(value)
-    if (ref.current && index >= 0 && last.current !== value) {
-      const top = index * 48
-      if (typeof ref.current.scrollTo === 'function') ref.current.scrollTo({ top, behavior: last.current === null ? 'auto' : 'smooth' })
-      else ref.current.scrollTop = top
-    }
-    last.current = value
-  }, [value, values])
-  return (
-    <div className="min-w-0 flex-1">
-      <p className="mb-2 text-center text-xs font-medium text-muted">{label}</p>
-      <div ref={ref} role="listbox" aria-label={label} onScroll={(event) => {
-        const index = Math.max(0, Math.min(values.length - 1, Math.round(event.currentTarget.scrollTop / 48)))
-        if (values[index] !== value) onChange(values[index])
-      }} className="h-36 snap-y snap-mandatory overflow-y-auto rounded-control bg-tint py-12 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {values.map((v) => (
-          <button type="button" role="option" aria-selected={v === value} key={String(v)} onClick={() => onChange(v)}
-            className={`flex h-12 w-full snap-center items-center justify-center text-[17px] tabular-nums ${v === value ? 'font-semibold text-ink' : 'text-muted'}`}>{format(v)}</button>
-        ))}
-      </div>
-    </div>
-  )
-}
 
 function ChecklistEditor({ draft, setDraft, today }: { draft: Draft; setDraft: (update: (d: Draft) => Draft) => void; today: string }) {
   const [newItem, setNewItem] = useState('')
@@ -388,7 +360,7 @@ export function AddHabitSheet({ open, onClose, store, habit, onViewHabits, initi
       <div className="flex gap-2"><button type="button" onClick={backStep} className="h-14 flex-1 rounded-control bg-tint font-semibold">Back to summary</button><button type="button" onClick={save} className="h-14 flex-1 rounded-control bg-ink font-semibold text-on-ink">Save changes</button></div>
     )
   ) : step === 1 ? (
-    <div className="flex items-center gap-4"><button type="button" onClick={save} className="h-14 flex-1 rounded-control bg-ink font-semibold text-on-ink">Save habit</button><button type="button" onClick={nextStep} className="shrink-0 px-3 py-3 text-sm font-semibold text-accent">Customize <Icon name="chevronRight" size={15} /></button></div>
+    <div className="flex items-center gap-3"><button type="button" onClick={save} className="h-14 shrink-0 whitespace-nowrap rounded-control px-4 text-sm font-semibold text-accent">Save habit</button><button type="button" onClick={nextStep} className="inline-flex h-14 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-control bg-ink font-semibold text-on-ink">Proceed <Icon name="chevronRight" size={16} /></button></div>
   ) : (
     <div className="flex gap-2"><button type="button" onClick={() => setStep((s) => Math.max(1, s - 1))} className="h-14 w-24 rounded-control bg-tint font-semibold">Back</button><button type="button" onClick={step === 5 ? save : nextStep} className="h-14 flex-1 rounded-control bg-ink font-semibold text-on-ink">{step === 5 ? 'Add habit' : 'Continue'}</button></div>
   )

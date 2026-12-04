@@ -41,7 +41,7 @@ it('saves a habit from step one with sensible defaults', async () => {
 it('builds a stopwatch habit with a weekly target and reminder', async () => {
   const { store } = await setup()
   fireEvent.change(screen.getByRole('textbox', { name: 'Habit name' }), { target: { value: 'Deep work' } })
-  fireEvent.click(screen.getByRole('button', { name: /Customize/ }))
+  fireEvent.click(screen.getByRole('button', { name: /Proceed/ }))
   fireEvent.click(screen.getByRole('button', { name: /Timer/ }))
   fireEvent.click(screen.getByRole('button', { name: 'Stopwatch' }))
   fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
@@ -100,7 +100,7 @@ it('keeps existing Season membership separate from habit editing', async () => {
 it('uses a custom season picker instead of the native browser select', async () => {
   await setup()
   fireEvent.change(screen.getByRole('textbox', { name: 'Habit name' }), { target: { value: 'Read every day' } })
-  fireEvent.click(screen.getByRole('button', { name: /Customize/ }))
+  fireEvent.click(screen.getByRole('button', { name: /Proceed/ }))
   fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
@@ -115,7 +115,7 @@ it('uses a custom season picker instead of the native browser select', async () 
 it('keeps both custom switches anchored within their tracks', async () => {
   await setup()
   fireEvent.change(screen.getByRole('textbox', { name: 'Habit name' }), { target: { value: 'Read every day' } })
-  fireEvent.click(screen.getByRole('button', { name: /Customize/ }))
+  fireEvent.click(screen.getByRole('button', { name: /Proceed/ }))
   fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
 

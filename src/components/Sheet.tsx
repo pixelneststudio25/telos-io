@@ -72,7 +72,7 @@ export function Sheet({ open, onClose, title, footer, pinned, children, size = '
             </div>
             </div>
             {pinned && <div className="shrink-0">{pinned}</div>}
-            <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+            <div className="min-h-0 flex-1 overflow-y-auto [mask-image:linear-gradient(to_bottom,transparent,#000_14px)]">{children}</div>
             {footer && <div className="shrink-0 px-5 pb-2 pt-3">{footer}</div>}
           </m.div>
         </>
