@@ -52,17 +52,21 @@ export function HabitsSkeleton() {
   )
 }
 
+/** Same heights as the loaded Progress: range control 56, hero 188, two rows of tiles. Nothing shifts on arrival. */
 export function ProgressSkeleton() {
   return (
     <Wrap>
       <Skel w={130} h={40} className="mt-5" />
       <Skel w={150} h={16} className="mt-2" />
       <Skel w={80} h={3} r={2} className="mt-3" />
-      <Skel h={152} r={24} className="mt-5" />
-      <div className="mt-3 grid grid-cols-3 gap-2">{[0, 1, 2].map((i) => <Skel key={i} h={84} r={20} />)}</div>
-      <div className="mt-6 grid gap-1" style={{ gridTemplateColumns: 'repeat(12, 16px)' }}>
-        {Array.from({ length: 84 }, (_, i) => <Skel key={i} w={16} h={16} r={4} />)}
+      <Skel h={56} r={28} className="mt-5" />
+      <div className="mt-7" style={{ minHeight: 188 }}>
+        <Skel w={170} h={14} />
+        <Skel w={150} h={96} className="mt-3" />
+        <Skel w="60%" h={16} className="mt-3" />
+        <Skel w={112} h={4} r={2} className="mt-5" />
       </div>
+      <div className="mt-6 grid grid-cols-2 gap-3">{[0, 1, 2, 3].map((i) => <Skel key={i} h={112} r={24} />)}</div>
     </Wrap>
   )
 }

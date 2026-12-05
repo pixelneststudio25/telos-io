@@ -1,7 +1,6 @@
 import { m, useReducedMotion } from 'motion/react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { EmptyState } from '../components/EmptyState'
-import { ProgressSkeleton } from '../components/Skeleton'
 import { ScreenHeader, type HeaderProgress } from '../components/ScreenHeader'
 import { duration, ease } from '../motion/tokens'
 import type { TabId } from '../components/Nav'
@@ -31,19 +30,6 @@ export function Greeting({ name, onAvatar }: { name: string; onAvatar: () => voi
       <button onClick={onAvatar} aria-label="Open You" className="grid size-8 place-items-center rounded-full bg-ink text-sm font-medium text-on-ink">{(name[0] ?? 'T').toUpperCase()}</button>
       {words && <p className="text-sm text-muted">{name ? `${hello}, ${name}` : hello}</p>}
     </div>
-  )
-}
-
-export function ProgressScreen({ goTo, progress, todayLabel }: { goTo: (t: TabId) => void; progress?: HeaderProgress; todayLabel?: string }) {
-  return (
-    <Screen id="progress">
-      {forceSkeleton() ? <ProgressSkeleton /> : (
-        <>
-          <ScreenHeader title="Progress" subline={todayLabel ?? 'Your weeks, at a glance'} progress={progress} />
-          <EmptyState title="Progress starts with day one" body="Complete a habit and your first week builds here." action="Go to Today" onAction={() => goTo('today')} />
-        </>
-      )}
-    </Screen>
   )
 }
 

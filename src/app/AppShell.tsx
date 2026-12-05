@@ -14,7 +14,8 @@ import { emptyData, type Data, type TimerState } from '../domain/types'
 import { toKey } from '../domain/dates'
 import { buildDay, makeCtx } from '../domain/today'
 import { doneLabel, headerProgress } from './dayProgress'
-import { ProgressScreen, YouScreen } from './Screens'
+import { YouScreen } from './Screens'
+import { ProgressScreen } from './progress/ProgressScreen'
 import { HabitsScreen } from './habits/HabitsScreen'
 import { TodayScreen } from './today/TodayScreen'
 import { Store, useStore } from '../state/store'
@@ -94,7 +95,7 @@ function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState
         <OfflinePill />
         {tab === 'today' && <TodayScreen store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} showTestTools={import.meta.env.DEV} onTestTools={() => setTestToolsOpen(true)} />}
         {tab === 'habits' && <HabitsScreen store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} progress={progress} todayLabel={todayLabel} onSubpage={setHabitsSub} />}
-        {tab === 'progress' && <ProgressScreen goTo={setTab} progress={progress} todayLabel={todayLabel} />}
+        {tab === 'progress' && <ProgressScreen goTo={setTab} progress={progress} todayLabel={todayLabel} data={live} today={todayKey} />}
         {tab === 'you' && <YouScreen goTo={setTab} name={settings.name} progress={progress} />}
       </div>
       </div>
