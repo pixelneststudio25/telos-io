@@ -4,6 +4,7 @@ import { Fab } from '../components/Fab'
 import { Sheet } from '../components/Sheet'
 import { Nav, type TabId } from '../components/Nav'
 import { Splash } from '../components/Splash'
+import { applyTheme } from '../lib/theme'
 import { ToastProvider, useToast } from '../components/Toast'
 import { useScrollDirection } from '../hooks/useScroll'
 import { useOnline } from '../hooks/useLoadingPhase'
@@ -70,6 +71,8 @@ function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState
   /** Set when the Today card or the close-out sheet asks to open a challenge; Progress reads it once on arrival. */
   const [challengeToOpen, setChallengeToOpen] = useState<string | null>(null)
   const openChallenge = useCallback((id: string) => { setChallengeToOpen(id); setTab('progress') }, [])
+  /** Set when You asks for Seasons; Habits opens on its Seasons list once. */
+  const [seasonsFirst, setSeasonsFirst] = useState(false)
   const [temporarySeasonId, setTemporarySeasonId] = useState('')
   const dir = useScrollDirection()
   const settings = live.settings
@@ -89,9 +92,7 @@ function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState
   }, [store, todayKey])
 
   useEffect(() => {
-    const root = document.documentElement
-    if (settings.theme === 'device') delete root.dataset.theme
-    else root.dataset.theme = settings.theme
+    applyTheme(settings.theme)
   }, [settings.theme])
 
   const closeAdd = useCallback(() => { setAdding(false); setEditing(null); setTemporarySeasonId('') }, [])
@@ -105,9 +106,9 @@ function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState
       <div id="page" className="mx-auto max-w-[480px] px-5">
         <OfflinePill />
         {tab === 'today' && <TodayScreen store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} showTestTools={import.meta.env.DEV} onTestTools={() => setTestToolsOpen(true)} onOpenChallenge={openChallenge} />}
-        {tab === 'habits' && <HabitsScreen store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} progress={progress} todayLabel={todayLabel} onSubpage={setHabitsSub} openHabitId={habitToOpen} onOpenedHabit={() => setHabitToOpen(null)} />}
+        {tab === 'habits' && <HabitsScreen store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} progress={progress} todayLabel={todayLabel} onSubpage={setHabitsSub} openHabitId={habitToOpen} onOpenedHabit={() => setHabitToOpen(null)} startOnSeasons={seasonsFirst} onOpenedSeasons={() => setSeasonsFirst(false)} />}
         {tab === 'progress' && <ProgressScreen goTo={setTab} progress={progress} todayLabel={todayLabel} data={live} today={todayKey} onOpenHabit={(id) => { setHabitToOpen(id); setTab('habits') }} store={store} openChallengeId={challengeToOpen} onOpenedChallenge={() => setChallengeToOpen(null)} />}
-        {tab === 'you' && <YouScreen store={store} progress={progress} />}
+        {tab === 'you' && <YouScreen store={store} progress={progress} onOpenSeasons={() => { setSeasonsFirst(true); setTab('habits') }} />}
       </div>
       </div>
       <Nav active={tab} onChange={setTab} />

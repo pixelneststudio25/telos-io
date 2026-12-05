@@ -9,13 +9,18 @@ import { duration, ease } from '../../motion/tokens'
 import { useStore, type Store } from '../../state/store'
 import { Screen } from '../Screens'
 import { PAGE_TITLES, rowValue, type YouPageId } from './pages'
+import { AddSidePage, AppearancePage, HapticsPage, RewardPage, WeekStartPage } from './ExperiencePages'
+import { HowPage, WhatsNewPage } from './AboutPages'
+import { PausePage } from './PausePage'
+import { SeasonsPage } from './SeasonsPage'
+import { APP_VERSION } from '../../lib/version'
 
 /** Until a batch builds the real page, a pushed page says so plainly. Replace one id at a time. */
 function Placeholder({ onBack }: { onBack: () => void }) {
   return <EmptyState title="Coming in the next batch" body="This page is being built. Nothing is lost in the meantime." action="Back to You" onAction={onBack} />
 }
 
-export function YouScreen({ store, progress }: { store: Store; progress?: HeaderProgress }) {
+export function YouScreen({ store, progress, onOpenSeasons }: { store: Store; progress?: HeaderProgress; onOpenSeasons?: () => void }) {
   const { data } = useStore(store)
   const reduced = useReducedMotion()
   const [page, setPage] = useState<YouPageId | null>(null)
@@ -25,7 +30,22 @@ export function YouScreen({ store, progress }: { store: Store; progress?: Header
 
   if (page) {
     const back = () => setPage(null)
-    return <Screen id="you"><PushPage key={page} title={PAGE_TITLES[page]} onBack={back}><Placeholder onBack={back} /></PushPage></Screen>
+    const s = data.settings
+    const body = (() => {
+      switch (page) {
+        case 'appearance': return <AppearancePage store={store} theme={s.theme} />
+        case 'reward': return <RewardPage store={store} reward={s.reward} />
+        case 'weekstart': return <WeekStartPage store={store} weekStart={s.weekStart} />
+        case 'haptics': return <HapticsPage store={store} haptics={s.haptics} />
+        case 'addside': return <AddSidePage store={store} addSide={s.addSide} />
+        case 'pause': return <PausePage store={store} pause={s.pause} today={today} />
+        case 'seasons': return <SeasonsPage data={data} today={today} onOpen={() => onOpenSeasons?.()} />
+        case 'how': return <HowPage />
+        case 'whatsnew': return <WhatsNewPage />
+        default: return <Placeholder onBack={back} />
+      }
+    })()
+    return <Screen id="you"><PushPage key={page} title={PAGE_TITLES[page]} onBack={back}>{body}</PushPage></Screen>
   }
 
   const row = (id: YouPageId) => <SettingsRow key={id} label={PAGE_TITLES[id]} value={rowValue(id, data, today)} onClick={() => setPage(id)} />
@@ -37,7 +57,7 @@ export function YouScreen({ store, progress }: { store: Store; progress?: Header
         <SettingsGroup title="Reminders">{row('reminders')}</SettingsGroup>
         <SettingsGroup title="Data">{(['backup', 'restore', 'csv', 'archived', 'storage'] as const).map(row)}</SettingsGroup>
         <SettingsGroup title="Seasons and Pause">{(['seasons', 'pause'] as const).map(row)}</SettingsGroup>
-        <SettingsGroup title="About">{(['how', 'whatsnew'] as const).map(row)}</SettingsGroup>
+        <SettingsGroup title="About">{(['how', 'whatsnew'] as const).map(row)}<SettingsRow label="Version" value={APP_VERSION} /></SettingsGroup>
         <div className="mt-12"><SettingsGroup><SettingsRow label={PAGE_TITLES.erase} danger onClick={() => setPage('erase')} /></SettingsGroup></div>
       </m.div>
     </Screen>

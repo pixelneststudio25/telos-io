@@ -62,3 +62,9 @@ html[data-sheet-open] #page { transform: scale(.96); opacity: .85; }
 .live-dot { animation: live 1.6s ease-in-out infinite; }
 @keyframes live { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
 @media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+
+/* Theme change: colors cross-fade for 300 ms. The attribute is set only while fading (src/lib/theme.ts). */
+:root[data-fading], :root[data-fading] *, :root[data-fading] *::before, :root[data-fading] *::after {
+  transition: background-color .3s ease, color .3s ease, border-color .3s ease, fill .3s ease, stroke .3s ease, box-shadow .3s ease !important;
+}
+@media (prefers-reduced-motion: reduce) { :root[data-fading], :root[data-fading] * { transition: none !important; } }
