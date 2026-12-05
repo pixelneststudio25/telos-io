@@ -15,7 +15,7 @@ export function ProgressRing({ value, complete = false, label }: { value: number
   const offset = C * (1 - clamped)
   return (
     <svg
-      viewBox={`0 0 ${SIZE} ${SIZE}`} width={SIZE} height={SIZE} role="img" aria-label={label}
+      viewBox={`0 0 ${SIZE} ${SIZE}`} width={SIZE} height={SIZE} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(clamped * 100)}
       style={{ transform: 'rotate(-90deg)' }}>
       <circle cx={SIZE / 2} cy={SIZE / 2} r={R} fill="none" stroke="var(--tint)" strokeWidth={STROKE} />
       <m.circle

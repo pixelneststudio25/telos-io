@@ -20,7 +20,7 @@ export function CountdownBorder({ cardRef, active, playing, held, complete, redu
 
   useEffect(() => {
     const el = cardRef.current
-    if (!el) return
+    if (!el || typeof ResizeObserver === 'undefined') return
     const ro = new ResizeObserver(([entry]) => {
       const box = entry.contentRect
       setSize({ w: box.width, h: box.height })
