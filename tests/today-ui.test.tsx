@@ -277,3 +277,20 @@ it('a day more than a week back is read-only', async () => {
   await waitFor(() => expect(screen.getAllByRole('checkbox').length).toBeGreaterThan(0))
   expect((screen.getAllByRole('checkbox')[0] as HTMLButtonElement).disabled).toBe(true)
 })
+
+it('a finished habit flies to the Done header and the header pulses', async () => {
+  const animate = vi.fn((..._a: unknown[]) => ({} as Animation))
+  Object.defineProperty(HTMLElement.prototype, 'animate', { configurable: true, writable: true, value: animate })
+  try {
+    await mountToday('full')
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Mark Workout done' }))
+    await waitFor(() => expect(animate.mock.calls.some((c) => (c[0] as unknown[] | undefined)?.length === 3)).toBe(true), { timeout: 2000 })
+    expect(animate.mock.calls.length).toBeGreaterThan(0)
+  } finally { delete (HTMLElement.prototype as unknown as Record<string, unknown>).animate }
+})
+
+it('after 6 pm the Today card says how many are left to keep the streak', async () => {
+  vi.setSystemTime(new Date('2026-12-04T19:00:00'))
+  await mountToday('full')
+  expect(screen.queryByText(/finish \d+ more to keep it/)).toBeTruthy()
+})

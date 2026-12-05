@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen, fireEvent, cleanup, act, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { TOAST_MS, ToastProvider, useToast } from '../src/components/Toast'
+import { TOAST_MS, TOAST_UNDO_MS, ToastProvider, useToast } from '../src/components/Toast'
 
 beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }))
 afterEach(() => { cleanup(); vi.useRealTimers() })
@@ -33,4 +33,13 @@ it('runs Undo and dismisses', async () => {
 it('announces politely', () => {
   render(<ToastProvider><Trigger /></ToastProvider>)
   expect(screen.getByRole('status').getAttribute('aria-live')).toBe('polite')
+})
+
+it('stays 4.5 seconds when it carries Undo', async () => {
+  render(<ToastProvider><Trigger undo={() => {}} /></ToastProvider>)
+  fireEvent.click(screen.getByText('go'))
+  act(() => { vi.advanceTimersByTime(TOAST_MS + 500) })
+  expect(screen.queryByText('Habit added')).not.toBeNull()
+  act(() => { vi.advanceTimersByTime(TOAST_UNDO_MS - TOAST_MS) })
+  await waitFor(() => expect(screen.queryByText('Habit added')).toBeNull())
 })
