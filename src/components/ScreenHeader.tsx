@@ -18,7 +18,8 @@ const GOLD_TRACK = 'color-mix(in srgb, var(--gold) 22%, transparent)'
 export function ScreenHeader({ title, subline, progress, action, onTitle, eyebrow }: {
   title: string; subline?: string; progress?: HeaderProgress; action?: React.ReactNode; onTitle?: () => void; eyebrow?: React.ReactNode
 }) {
-  const scrolled = useScrolled(48)
+  // 150px matches the prototype's compact-bar threshold (was 48px); the large title now fades on the same trigger.
+  const scrolled = useScrolled(150)
   const reduced = useReducedMotion()
   const body = (
     <m.div key={`${title}|${subline}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: duration.feedback + 0.05 }}>
@@ -32,10 +33,11 @@ export function ScreenHeader({ title, subline, progress, action, onTitle, eyebro
     <>
       {createPortal(<m.div
         aria-hidden={!scrolled} data-testid="title-bar"
-        className="pointer-events-none fixed inset-x-0 top-0 z-20 flex h-12 items-center justify-center bg-[color-mix(in_srgb,var(--bg)_82%,transparent)] pt-[var(--safe-t)] backdrop-blur-xl"
-        style={{ boxSizing: 'content-box' }}
+        className="pointer-events-none fixed inset-x-0 top-0 z-20 flex h-[46px] items-center justify-between bg-[color-mix(in_srgb,var(--bg)_78%,transparent)] px-5 pt-[var(--safe-t)]"
+        style={{ boxSizing: 'content-box', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' }}
         initial={false} animate={{ opacity: scrolled ? 1 : 0, y: scrolled || reduced ? 0 : -6 }} transition={{ duration: duration.move, ease: ease.out }}>
-        <span className="serif text-[18px]">{title}</span>
+        <span className="font-medium text-[15px]">{title}</span>
+        {progress && <span className="tabular-nums text-[14px] text-muted">{Math.round(progress.value * 100)}%</span>}
         {progress && <div aria-hidden="true" className="absolute inset-x-0 bottom-0"><GoalLine value={progress.value} complete={progress.complete} sweep={false} fill={GOLD_FILL} track="transparent" label="Day progress" className="!h-[2px] !rounded-none" /></div>}
       </m.div>, document.body)}
       {eyebrow && onTitle && <div className="mt-4">{eyebrow}</div>}
