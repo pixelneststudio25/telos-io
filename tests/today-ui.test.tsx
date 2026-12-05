@@ -294,3 +294,17 @@ it('after 6 pm the Today card says how many are left to keep the streak', async 
   await mountToday('full')
   expect(screen.queryByText(/finish \d+ more to keep it/)).toBeTruthy()
 })
+
+it('the Up next border is drawn on the rounded outer box, so its corners are not clipped', () => {
+  render(<ul><HabitRow row={rowOf(habit({ name: 'Read' }))} date={D.fri} access="editable" api={api()} seconds={0} running={false} isToday shieldsLeft={2} variant="hero" /></ul>)
+  const outer = screen.getByText('Read').closest('[style*="touch-action"]') as HTMLElement
+  expect(outer.className).toContain('rounded-[20px]')
+  expect(outer.className).toContain('box-shadow:inset')
+  expect(outer.firstElementChild!.innerHTML).not.toContain('box-shadow')
+})
+
+it('each habit tile uses the habit’s own colour', () => {
+  render(<ul><HabitRow row={rowOf(habit({ name: 'Read', hue: 330 }))} date={D.fri} access="editable" api={api()} seconds={0} running={false} isToday shieldsLeft={2} /></ul>)
+  const tile = screen.getByText('Read').closest('li')!.querySelector('span[aria-hidden="true"]') as HTMLElement
+  expect(tile.getAttribute('style')).toContain('330')
+})
