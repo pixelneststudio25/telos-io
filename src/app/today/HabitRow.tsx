@@ -96,9 +96,13 @@ export const HabitRow = memo(function HabitRow({ row, date, access, api, seconds
   const canSnooze = open && isToday && snoozeHour(row, nowHour) > (effectiveHour(row) ?? -1)
   const act = (fn: () => void) => () => { setMenu(false); fn() }
 
-  const tile = hero ? 'size-[52px] rounded-[18px] bg-accent text-on-ink' : `size-10 rounded-[14px] bg-tint ${dim ? 'text-muted' : 'text-accent'}`
+  const tile = hero ? 'size-[52px] rounded-[18px] text-white' : 'size-10 rounded-[14px]'
+  // Each habit shows its own colour, so Today is not one flat blue. Done and skipped rows fade to grey.
+  const tileStyle = hero
+    ? { background: `hsl(${h.hue} 62% 44%)` }
+    : { background: dim ? 'var(--tint)' : `hsl(${h.hue} 68% 52% / 0.14)`, color: dim ? 'var(--muted)' : `hsl(${h.hue} 60% var(--lightness))` }
   const shell = hero
-    ? 'min-h-[88px] gap-3 py-3.5 pl-4 pr-2 bg-[color-mix(in_srgb,var(--accent)_9%,var(--surface))] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--accent)_30%,transparent)]'
+    ? 'min-h-[88px] gap-3 py-3.5 pl-4 pr-2'
     : compact ? 'min-h-[52px] gap-2 py-1 pl-4 pr-1.5' : 'min-h-16 gap-3 py-2.5 pl-3.5 pr-2'
   const nameCls = hero ? 'text-lg leading-6' : compact ? 'text-[15px] leading-6' : 'text-[17px] leading-6'
 
@@ -125,11 +129,12 @@ export const HabitRow = memo(function HabitRow({ row, date, access, api, seconds
       variants={rise ? { hidden: reduced ? { opacity: 0 } : { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } } : undefined}>
       <GestureRow enabled={!locked} canComplete={open && !locked} canSnooze={canSnooze && !locked}
         onComplete={() => api.complete(h)} onSnooze={() => api.snooze(h, snoozeHour(row, nowHour))} onMenu={() => setMenu(true)}
-        className="relative overflow-hidden rounded-[20px] bg-surface">
+        className={`relative overflow-hidden rounded-[20px] ${hero ? 'bg-[color-mix(in_srgb,var(--hc)_9%,var(--surface))] [box-shadow:inset_0_0_0_1px_color-mix(in_srgb,var(--hc)_32%,transparent)]' : 'bg-surface'}`}
+        style={{ '--hc': `hsl(${h.hue} 62% 46%)` } as React.CSSProperties}>
         <div className="has-[.cc:active]:scale-[0.98] transition-transform duration-150">
           <div className={`flex items-center ${shell}`}>
             {!compact && (
-              <span aria-hidden="true" className={`grid shrink-0 place-items-center ${tile}`}>
+              <span aria-hidden="true" className={`grid shrink-0 place-items-center ${tile}`} style={tileStyle}>
                 <Icon name={habitIcon(h.icon)} size={hero ? 26 : 22} />
               </span>
             )}

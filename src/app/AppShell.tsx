@@ -1,4 +1,6 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { startTabHistory } from '../lib/backstack'
+import { recolouredDefaults } from '../domain/palette'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, m } from 'motion/react'
 import { Fab } from '../components/Fab'
 import { Sheet } from '../components/Sheet'
@@ -61,7 +63,17 @@ function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState
   const toast = useToast()
   const [store] = useState(() => new Store(db, data, timer, () => toast({ message: 'Couldn’t save that. Try again.' })))
   const { data: live } = useStore(store)
-  const [tab, setTab] = useState<TabId>('today')
+  const [tab, setTabRaw] = useState<TabId>('today')
+  const tabRef = useRef<TabId>('today')
+  tabRef.current = tab
+  const history_ = useRef<ReturnType<typeof startTabHistory> | null>(null)
+  /** Every deliberate tab change is a history entry, so Back returns to the tab you came from. */
+  const setTab = useCallback((t: TabId) => {
+    if (t === tabRef.current) return
+    history_.current?.record(t)
+    tabRef.current = t
+    setTabRaw(t)
+  }, [])
   const [adding, setAdding] = useState(false)
   const [habitsSub, setHabitsSub] = useState(false)
   const [hasOpenedAdd, setHasOpenedAdd] = useState(false)
@@ -92,6 +104,30 @@ function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState
   useEffect(() => {
     void store.reconcileChallenges(todayKey).catch(() => {})
   }, [store, todayKey])
+
+  useEffect(() => {
+    const h = startTabHistory({
+      first: 'today',
+      onTab: (t) => { tabRef.current = t as TabId; setTabRaw(t as TabId) },
+      onArm: () => toast({ message: 'Press back again to exit' }),
+    })
+    history_.current = h
+    return () => { h.stop(); history_.current = null }
+  }, [toast])
+
+  // One-time: habits that all still share the old default blue are spread over the colour palette.
+  useEffect(() => {
+    try { if (localStorage.getItem('telos.recoloured1')) return; localStorage.setItem('telos.recoloured1', '1') } catch { return }
+    for (const h of recolouredDefaults(live.habits)) store.updateHabit(h)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Load the Add habit sheet quietly once the app is idle, so the first tap opens it at once.
+  useEffect(() => {
+    const warm = () => { void import('./add/AddHabitSheet').then(() => setHasOpenedAdd(true)) }
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void }
+    if (w.requestIdleCallback) { const id = w.requestIdleCallback(warm, { timeout: 3000 }); return () => w.cancelIdleCallback?.(id) }
+    const t = setTimeout(warm, 1500); return () => clearTimeout(t)
+  }, [])
 
   useEffect(() => {
     applyTheme(settings.theme)

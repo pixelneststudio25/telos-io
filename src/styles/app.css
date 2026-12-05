@@ -38,6 +38,8 @@
 /* App shell: the document itself never scrolls, only #scroller does. That keeps the bottom bar and Add button
    truly fixed and stops phone browsers from resizing the screen as their own bars hide and show. */
 html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+/* Pin the page itself so a phone's bars or keyboard can never slide the bottom bar. */
+body { position: fixed; inset: 0; width: 100%; }
 #scroller { position: fixed; inset: var(--safe-t) 0 0 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scroll-padding-top: 56px; }
 html[data-sheet-open] #scroller { overflow-y: hidden; }
 /* No visible scrollbars anywhere: pages and sheets still scroll, the bar just isn't drawn. */

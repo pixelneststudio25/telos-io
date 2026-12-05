@@ -7,13 +7,14 @@ import { dow, toKey } from '../../domain/dates'
 import type { ChecklistItem, DateKey, Habit, HabitType, Season, TimeOfDay } from '../../domain/types'
 import { useToast } from '../../components/Toast'
 import { useStore, type Store } from '../../state/store'
+import { HABIT_PALETTE, nextHue } from '../../domain/palette'
 import { spring } from '../../motion/tokens'
 
 const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0]
 const DAY_LABELS = ['M', 'T', 'W', 'T', 'F', 'S', 'S']
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const SUGGESTIONS = ['Read 10 pages', 'Drink water', 'Walk 20 minutes', 'Journal']
-const HUES = [205, 174, 148, 34, 12, 270, 330, 48, 220, 95]
+const HUES = [...HABIT_PALETTE, 220, 95]
 type ScheduleMode = 'derived' | 'every' | 'weekdays' | 'custom' | 'weekly'
 type DaySet = 'all' | number[]
 type DraftItem = Pick<ChecklistItem, 'id' | 'name' | 'createdAt' | 'order'> & {
@@ -90,7 +91,7 @@ function scheduleModeFrom(habit: Habit | null | undefined): ScheduleMode {
   return 'custom'
 }
 
-function makeDraft(habit: Habit | null): Draft {
+function makeDraft(habit: Habit | null, habits: Habit[] = []): Draft {
   const reminder = parseTime(habit?.reminder)
   return {
     name: habit?.name ?? '', type: habit?.type ?? 'done', goal: habit?.goal ?? 8,
@@ -100,7 +101,7 @@ function makeDraft(habit: Habit | null): Draft {
     weeklyTarget: habit?.weeklyTarget ?? 3, timeOfDay: habit?.timeOfDay ?? 'anytime', reminderEnabled: !!habit?.reminder,
     reminderHour: reminder.hour, reminderMinute: reminder.minute, reminderMeridiem: reminder.meridiem,
     icon: (HABIT_ICON_NAMES as readonly string[]).includes(habit?.icon ?? '') ? habit!.icon as HabitIconName : suggestedIcon(habit?.name ?? ''),
-    hue: habit?.hue ?? 205, allowedMisses: habit?.allowedMisses ?? 0, trackStreak: habit?.trackStreak ?? true,
+    hue: habit?.hue ?? nextHue(habits), allowedMisses: habit?.allowedMisses ?? 0, trackStreak: habit?.trackStreak ?? true,
     intention: habit?.intention ?? '', cue: habit?.cue ?? '', seasonId: habit?.seasonId ?? '',
     archiveAtSeasonEnd: habit?.archiveAtSeasonEnd ?? false,
   }
@@ -284,7 +285,7 @@ export function AddHabitSheet({ open, onClose, store, habit, onViewHabits, initi
   const reduced = useReducedMotion()
   const { data } = useStore(store)
   const today = toKey(new Date())
-  const [draft, setDraft] = useState<Draft>(() => makeDraft(habit))
+  const [draft, setDraft] = useState<Draft>(() => makeDraft(habit, data.habits))
   const [step, setStep] = useState(1)
   const [editOverview, setEditOverview] = useState(!!habit)
   const [moreOpen, setMoreOpen] = useState(false)
@@ -293,7 +294,7 @@ export function AddHabitSheet({ open, onClose, store, habit, onViewHabits, initi
 
   useEffect(() => {
     if (!open) return
-    const nextDraft = makeDraft(habit)
+    const nextDraft = makeDraft(habit, data.habits)
     if (!habit && initialSeasonId) { nextDraft.seasonId = initialSeasonId; nextDraft.archiveAtSeasonEnd = true }
     setDraft(nextDraft)
     setStep(1)

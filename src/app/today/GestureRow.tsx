@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 
 /** Drag past this many px to commit a swipe. */
 export const SWIPE_COMMIT = 90
@@ -14,7 +14,7 @@ const EASE = 'cubic-bezier(.2,.8,.2,1)'
  * finger at 0.6x and tints blue (complete) or gold (snooze). Releasing past 90px commits; otherwise it springs back.
  * Anything marked `data-no-swipe` (the count stepper, checklist items) never starts a gesture.
  */
-export function GestureRow({ enabled, canComplete, canSnooze, onComplete, onSnooze, onMenu, className = '', children }: {
+export function GestureRow({ enabled, canComplete, canSnooze, onComplete, onSnooze, onMenu, className = '', style, children }: {
   /** Menu and gestures at all (false on locked days). */
   enabled: boolean
   /** Swipe right completes (open rows only). */
@@ -25,6 +25,7 @@ export function GestureRow({ enabled, canComplete, canSnooze, onComplete, onSnoo
   onSnooze: () => void
   onMenu: () => void
   className?: string
+  style?: CSSProperties
   children: ReactNode
 }) {
   const el = useRef<HTMLDivElement>(null)
@@ -100,7 +101,7 @@ export function GestureRow({ enabled, canComplete, canSnooze, onComplete, onSnoo
   const cancel = () => { clearTimeout(hold.current); st.current.id = -1; if (st.current.active) { st.current.active = false; reset(true) } }
 
   return (
-    <div ref={el} className={className} style={{ touchAction: 'pan-y', userSelect: 'none', WebkitUserSelect: 'none' }}
+    <div ref={el} className={className} style={{ ...style, touchAction: 'pan-y', userSelect: 'none', WebkitUserSelect: 'none' }}
       onPointerDown={down} onPointerMove={move} onPointerUp={release} onPointerCancel={cancel}
       onContextMenu={(e) => { if (enabled) { e.preventDefault(); onMenu() } }}
       onKeyDown={(e) => { if (enabled && (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10'))) { e.preventDefault(); onMenu() } }}

@@ -1,3 +1,4 @@
+import { useBackLayer } from '../../lib/backstack'
 import { Checkbox, DateField } from '../../components/Wheel'
 import { AnimatePresence, m, Reorder, useDragControls, useReducedMotion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
@@ -467,6 +468,7 @@ export function HabitsScreen({ onCreate, onEdit, store, onCreateTemporary, progr
   const showToast = (message: string) => toast({ message })
   const inSubpage = page.kind !== 'list'
   useEffect(() => { onSubpage?.(inSubpage); return () => onSubpage?.(false) }, [inSubpage, onSubpage])
+  useBackLayer(inSubpage, closePage)
   useEffect(() => { if (page.kind === 'habit' && !selectedHabit) setPage({ kind: 'list' }) }, [page, selectedHabit])
   useEffect(() => { if (page.kind === 'season' && !selectedSeason) setPage({ kind: 'list' }) }, [page, selectedSeason])
 

@@ -1,3 +1,4 @@
+import { pushLayer } from '../lib/backstack'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { AnimatePresence, m, useDragControls, useReducedMotion } from 'motion/react'
@@ -14,6 +15,10 @@ export function Sheet({ open, onClose, title, footer, pinned, children, size = '
   const ref = useRef<HTMLDivElement>(null)
   const reduced = useReducedMotion()
   const controls = useDragControls()
+  // Callers often pass a fresh onClose on every render. Keep it in a ref so the focus setup below runs once per open,
+  // not on every keystroke (which used to pull focus out of text fields and drop the keyboard).
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
 
   useEffect(() => {
     if (!open) return
@@ -22,7 +27,7 @@ export function Sheet({ open, onClose, title, footer, pinned, children, size = '
     const items = () => (el ? Array.from(el.querySelectorAll<HTMLElement>(FOCUSABLE)) : [])
     ;(items()[0] ?? el)?.focus()
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') { e.stopPropagation(); onClose(); return }
+      if (e.key === 'Escape') { e.stopPropagation(); closeRef.current(); return }
       if (e.key !== 'Tab') return
       const f = items()
       if (!f.length) { e.preventDefault(); return }
@@ -31,6 +36,7 @@ export function Sheet({ open, onClose, title, footer, pinned, children, size = '
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus() }
     }
     document.addEventListener('keydown', onKey)
+    const releaseBack = pushLayer(() => closeRef.current()) // the phone's Back button closes the sheet
     document.documentElement.style.overflow = 'hidden'
     document.documentElement.dataset.sheetOpen = ''
     const viewport = window.visualViewport
@@ -43,6 +49,7 @@ export function Sheet({ open, onClose, title, footer, pinned, children, size = '
     viewport?.addEventListener('scroll', syncKeyboard)
     return () => {
       document.removeEventListener('keydown', onKey)
+      releaseBack()
       viewport?.removeEventListener('resize', syncKeyboard)
       viewport?.removeEventListener('scroll', syncKeyboard)
       document.documentElement.style.overflow = ''
@@ -50,7 +57,7 @@ export function Sheet({ open, onClose, title, footer, pinned, children, size = '
       delete document.documentElement.dataset.sheetOpen
       previous?.focus?.()
     }
-  }, [open, onClose])
+  }, [open])
 
   return createPortal(
     <AnimatePresence>

@@ -18,3 +18,7 @@ export function applyTheme(theme: Settings['theme'], root: HTMLElement = documen
   if (theme === 'device') delete root.dataset.theme
   else root.dataset.theme = theme
 }
+
+/** Whether the page is showing the dark theme right now (a "device" setting follows the phone). */
+export const isDark = (theme: 'device' | 'light' | 'dark'): boolean =>
+  theme === 'dark' || (theme === 'device' && typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches)

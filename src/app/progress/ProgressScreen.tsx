@@ -1,3 +1,4 @@
+import { useBackLayer } from '../../lib/backstack'
 import { m, useReducedMotion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
 import { DigitRoll } from '../../components/DigitRoll'
@@ -81,6 +82,7 @@ export function ProgressScreen({ goTo, progress, todayLabel, data, today, onOpen
   const [page, setPage] = useState<Page>(() => openChallengeId ? { kind: 'challenge', id: openChallengeId } : { kind: 'list' })
   const [starting, setStarting] = useState<{ prefill: StartPrefill | null } | null>(null)
   useEffect(() => { if (openChallengeId) onOpenedChallenge?.() }, [openChallengeId, onOpenedChallenge])
+  useBackLayer(page.kind !== 'list', () => setPage({ kind: 'list' }))
   const selected = page.kind === 'challenge' ? data.challenges.find((c) => c.id === page.id) : undefined
   useEffect(() => { if (page.kind === 'challenge' && !selected) setPage({ kind: 'list' }) }, [page, selected])
   // A new page starts at the top, like a pushed screen.
