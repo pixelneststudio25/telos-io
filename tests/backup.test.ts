@@ -32,7 +32,7 @@ describe('backup', () => {
   })
   it('exports the v4 envelope and preserves HabitNotes and temporary Season fields', () => {
     const raw = JSON.parse(serializeBackup({ ...full(), habits: [{ ...full().habits[0], archiveAtSeasonEnd: true, seasonAutoArchive: { seasonId: 's1', date: '2026-12-31' } }, full().habits[1]] }))
-    expect(raw.version).toBe(5)
+    expect(raw.version).toBe(6)
     const back = parseBackup(JSON.stringify(raw), '2026-12-03')
     expect(back.habitNotes).toEqual(full().habitNotes)
     expect(back.habits[0]).toMatchObject({ archiveAtSeasonEnd: true, seasonAutoArchive: { seasonId: 's1', date: '2026-12-31' } })
@@ -100,7 +100,7 @@ describe('backup', () => {
     it('fills the new settings with defaults when an older backup is restored', () => {
       const v4 = { app: 'telos', version: 4, exportedAt: '2026-12-03T00:00:00.000Z', data: { ...full(), settings: { name: 'Old', weekStart: 1, theme: 'device', reward: 'balanced', addSide: 'right', haptics: true, sound: false } } }
       const back = parseBackup(JSON.stringify(v4), '2026-12-05')
-      expect(back.settings).toEqual({ ...defaultSettings(), name: 'Old' })
+      expect(back.settings).toEqual({ ...defaultSettings(), name: 'Old', onboarded: true })
     })
 
     it('rejects a malformed clock time or recap day', () => {
@@ -109,5 +109,33 @@ describe('backup', () => {
         expect(() => parseBackup(bad(patch), '2026-12-05')).toThrow(BackupError)
       }
     })
+  })
+})
+
+describe('v6 settings (Pass 8)', () => {
+  const withSetup = (): Data => ({ ...full(), settings: { ...defaultSettings(), name: 'Ada', onboarded: true, intention: 'Be steady' } })
+  const envelope = (version: number, d: Data) => JSON.stringify({ app: 'telos', version, exportedAt: '2026-12-06T00:00:00.000Z', data: d })
+
+  it('writes v6 and keeps onboarded and intention through a round trip', () => {
+    expect(JSON.parse(serializeBackup(withSetup())).version).toBe(6)
+    expect(parseBackup(serializeBackup(withSetup()), '2026-12-06').settings).toEqual(withSetup().settings)
+  })
+  it('keeps onboarded false and an absent flag exactly as saved in v6', () => {
+    const notYet: Data = { ...full(), settings: { ...defaultSettings(), onboarded: false } }
+    expect(parseBackup(serializeBackup(notYet), '2026-12-06').settings.onboarded).toBe(false)
+    expect(parseBackup(serializeBackup(full()), '2026-12-06').settings.onboarded).toBeUndefined()
+  })
+  it('treats a v4 or v5 file as someone already set up', () => {
+    for (const v of [4, 5]) expect(parseBackup(envelope(v, full()), '2026-12-06').settings.onboarded).toBe(true)
+  })
+  it('treats v3, v2 and pre-redesign files as already set up', () => {
+    const { challenges: _c, ...v3 } = full()
+    expect(parseBackup(envelope(3, v3 as unknown as Data), '2026-12-06').settings.onboarded).toBe(true)
+    const { challenges: _c2, habitNotes: _h, ...v2 } = full()
+    expect(parseBackup(envelope(2, v2 as unknown as Data), '2026-12-06').settings.onboarded).toBe(true)
+  })
+  it('rejects an over-long intention', () => {
+    const bad: Data = { ...full(), settings: { ...defaultSettings(), intention: 'x'.repeat(201) } }
+    expect(() => parseBackup(serializeBackup(bad), '2026-12-06')).toThrow(BackupError)
   })
 })

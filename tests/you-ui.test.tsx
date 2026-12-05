@@ -22,10 +22,10 @@ async function mount(patch: Parameters<typeof dataWith>[0] = {}) {
 }
 
 describe('You hub', () => {
-  it('shows the five groups in order, with Erase last and on its own', async () => {
+  it('shows the six groups in order, with Erase last and on its own', async () => {
     await mount()
     const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
-    expect(titles).toEqual(['Experience', 'Reminders', 'Data', 'Seasons and Pause', 'About'])
+    expect(titles).toEqual(['Profile', 'Experience', 'Reminders', 'Data', 'Seasons and Pause', 'About'])
     const all = screen.getAllByRole('button').map((b) => b.textContent ?? '')
     expect(all[all.length - 1]).toContain('Erase all data')
   })
