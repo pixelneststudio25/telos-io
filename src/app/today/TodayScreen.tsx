@@ -9,11 +9,10 @@ import { useToast } from '../../components/Toast'
 import { useNow, useWakeLock } from '../../hooks/useNow'
 import { haptic } from '../../lib/haptics'
 import { addDays, fromKey, toKey } from '../../domain/dates'
-import { accessOf, blockOfHour, bestStreak, buildDay, makeCtx, shieldsLeft, timerSeconds, MAX_DAYS_BACK } from '../../domain/today'
+import { accessOf, bestStreak, buildDay, makeCtx, shieldsLeft, timerSeconds, MAX_DAYS_BACK } from '../../domain/today'
 import { daySlide, spring } from '../../motion/tokens'
 import { useStore, type Store } from '../../state/store'
 import type { Habit } from '../../domain/types'
-import type { Side } from '../../components/SwipeRow'
 import type { TabId } from '../../components/Nav'
 import { Screen, Greeting, forceSkeleton } from '../Screens'
 import { TodaySkeleton } from '../../components/Skeleton'
@@ -25,7 +24,7 @@ import { DayList } from './DayList'
 import type { RowApi } from './HabitRow'
 import { LiveStrip } from './LiveStrip'
 import { MonthSheet } from './MonthSheet'
-import { NextUpCard, pickNextUp } from './NextUp'
+import { hourLabel } from './HabitRow'
 
 const relative = (key: string, today: string) =>
   key === today ? 'Today' : key === addDays(today, -1) ? 'Yesterday' : key === addDays(today, 1) ? 'Tomorrow' : fromKey(key).toLocaleDateString('en-US', { weekday: 'long' })
@@ -48,7 +47,6 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
   const [date, setDate] = useState(today)
   const [dir, setDir] = useState<1 | -1>(1)
   const [monthOpen, setMonthOpen] = useState(false)
-  const [openRow, setOpenRow] = useState<{ id: string; side: Side } | null>(null)
 
   // When midnight passes while viewing today, follow it.
   const prevToday = useRef(today)
@@ -74,8 +72,6 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
   const season = activeSeason(data.seasons, date)
   const insight = useInsight(data, today)
   const challengeNow = useMemo(() => todayChallenge(data, today), [data, today])
-  const nextUp = isToday && access === 'editable' && !view.paused ? pickNextUp(view.rows, timer?.habitId) : undefined
-  const listView = useMemo(() => (nextUp ? { ...view, rows: view.rows.filter((r) => r.habit.id !== nextUp.habit.id) } : view), [view, nextUp])
   const timerHabit = timer ? data.habits.find((h) => h.id === timer.habitId) : undefined
 
   // Day complete: the goal line sweeps gold once (not in Quiet reward style).
@@ -90,7 +86,7 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
     prev.current = { date, complete }
   }, [date, complete, settings.reward, settings.haptics])
 
-  const go = (key: string) => { setDir(key > date ? 1 : -1); setDate(key); setOpenRow(null); haptic(settings.haptics, 'tick') }
+  const go = (key: string) => { setDir(key > date ? 1 : -1); setDate(key); haptic(settings.haptics, 'tick') }
 
   // Past-day tint (spec 5.2): the page's top wash gradient turns a soft gold while viewing an earlier day.
   // The gradient lives on `body` globally, so this is a data attribute on the root rather than local CSS.
@@ -101,7 +97,24 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
   }, [isToday])
 
   const api: RowApi = {
-    toggle: (h) => { store.toggleDone(h, date); haptic(settings.haptics, 'tick') },
+    toggle: (h) => {
+      const before = store.snapshotLog(h, date)
+      const on = store.toggleDone(h, date)
+      haptic(settings.haptics, 'tick')
+      if (on) toast({ message: `${h.name} done`, action: { label: 'Undo', onClick: () => store.restoreLog(h, date, before) } })
+    },
+    complete: (h) => {
+      const before = store.snapshotLog(h, date)
+      store.completeHabit(h, date, Date.now())
+      haptic(settings.haptics, 'success')
+      toast({ message: `${h.name} done`, action: { label: 'Undo', onClick: () => store.restoreLog(h, date, before) } })
+    },
+    snooze: (h, hour) => {
+      const before = store.snapshotLog(h, date)
+      store.setSnooze(h, date, hour)
+      haptic(settings.haptics, 'tick')
+      toast({ message: `Snoozed to ${hourLabel(hour)}`, action: { label: 'Undo', onClick: () => store.restoreLog(h, date, before) } })
+    },
     setCount: (h, v) => { store.setCount(h, date, v); haptic(settings.haptics, v === h.goal ? 'success' : 'tick') },
     toggleItem: (h, id) => { store.toggleItem(h, date, id); haptic(settings.haptics, 'tick') },
     start: (h) => { store.startTimer(h, date, Date.now()); haptic(settings.haptics, 'tick') },
@@ -113,8 +126,9 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
       toast({ message: `${h.name} reset`, action: { label: 'Undo', onClick: () => store.addMinutes(h, date, before / 60) } })
     },
     skip: (h, on) => {
+      const before = store.snapshotLog(h, date)
       store.setSkipped(h, date, on)
-      if (on) toast({ message: `Skipped ${h.name}`, action: { label: 'Undo', onClick: () => store.setSkipped(h, date, false) } })
+      if (on) toast({ message: `Skipped ${h.name}`, action: { label: 'Undo', onClick: () => store.restoreLog(h, date, before) } })
     },
     shield: (h, on) => {
       if (!store.setShield(h, date, on)) { toast({ message: 'No shields left this month' }); return }
@@ -173,8 +187,6 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
             ]}
           </Carousel>
 
-          {nextUp && <NextUpCard row={nextUp} api={api} />}
-
           <AnimatePresence>
             {isToday && yOpen > 0 && (
               <m.button key="yesterday" type="button" onClick={() => go(yesterday)} layout="position"
@@ -204,8 +216,8 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
                 ) : view.rows.length === 0 ? (
                   <EmptyState title="A free day" body="Nothing is scheduled. Enjoy the space, or add a habit." action="Add habit" onAction={onCreate} />
                 ) : (
-                  <DayList view={listView} fullCount={view.rows.length} date={date} today={today} access={access} nowBlock={blockOfHour(new Date(minute).getHours())} nowMs={nowMs}
-                    timer={timer} data={data} api={api} shieldsLeft={shieldsLeft(data, date)} openRow={openRow} setOpenRow={setOpenRow} />
+                  <DayList view={view} date={date} today={today} access={access} nowHour={new Date(minute).getHours()} nowMs={nowMs}
+                    timer={timer} api={api} shieldsLeft={shieldsLeft(data, date)} />
                 )}
               </m.div>
             </AnimatePresence>

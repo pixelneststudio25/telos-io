@@ -7,12 +7,6 @@ export const BACKFILL_DAYS = 7
 /** How far back day navigation (arrows and the calendar sheet) will go. Editing still stops at BACKFILL_DAYS. */
 export const MAX_DAYS_BACK = 30
 export const SHIELDS_PER_MONTH = 2
-/** Flat list (no section headings) up to this many habits. */
-export const FLAT_LIMIT = 6
-
-export type Block = Exclude<TimeOfDay, 'anytime'>
-const BLOCKS: Block[] = ['morning', 'afternoon', 'evening']
-export const blockOfHour = (h: number): Block => (h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening')
 
 export function makeCtx(data: Data): Ctx {
   const logs = new Map(data.logs.map((l) => [`${l.habitId}|${l.date}`, l]))
@@ -75,33 +69,9 @@ export function buildDay(data: Data, key: DateKey, today: DateKey, ctx: Ctx): Da
 /** Longest running daily streak across habits, shown as plain text in the Today hero. */
 export const bestStreak = (rows: Row[]): number => rows.reduce((n, r) => (r.streakUnit === 'day' ? Math.max(n, r.streak) : n), 0)
 
-const BLOCK_MINUTES: Record<TimeOfDay, number> = { morning: 8 * 60, afternoon: 14 * 60, evening: 19 * 60, anytime: 23 * 60 }
 const reminderMinutes = (hhmm?: string): number | undefined => {
   const m = /^(\d{1,2}):(\d{2})/.exec(hhmm ?? '')
   return m ? Number(m[1]) * 60 + Number(m[2]) : undefined
-}
-/** Next-up ordering: reminder time first, otherwise the middle of its time block, then the user's own order. */
-export const sortKey = (h: Habit): number => reminderMinutes(h.reminder) ?? BLOCK_MINUTES[h.timeOfDay]
-export const orderRows = (rows: Row[]): Row[] => [...rows].sort((a, b) => sortKey(a.habit) - sortKey(b.habit) || a.habit.order - b.habit.order)
-
-export interface Groups { now: Row[]; later: { block: Block; rows: Row[] }[]; done: Row[] }
-
-/**
- * Now = the current time block, anything anytime, and anything overdue from an earlier block.
- * Later = remaining blocks. Done = everything that is not open. `settled` lets a just-finished row stay put while its check draws.
- */
-export function groupRows(rows: Row[], nowBlock: Block, settled?: (r: Row) => boolean): Groups {
-  const ordered = orderRows(rows)
-  const nowIdx = BLOCKS.indexOf(nowBlock)
-  const now: Row[] = [], done: Row[] = []
-  const later = new Map<Block, Row[]>()
-  for (const r of ordered) {
-    if (r.state !== 'open' && (!settled || settled(r))) { done.push(r); continue }
-    const t = r.habit.timeOfDay
-    if (r.state !== 'open' || t === 'anytime' || BLOCKS.indexOf(t) <= nowIdx) now.push(r)
-    else later.set(t, [...(later.get(t) ?? []), r])
-  }
-  return { now, done, later: BLOCKS.filter((b) => later.has(b)).map((block) => ({ block, rows: later.get(block)! })) }
 }
 
 /** Fraction of scheduled habits finished on a day, or null when nothing was scheduled. Drives the month sheet tint. */
@@ -125,7 +95,7 @@ export function finalize(h: Habit, log: Log, key: DateKey): Log {
   }
   return { ...log, done }
 }
-export const isEmptyLog = (l: Log): boolean => !l.done && !l.skipped && !l.value && !l.seconds && !l.items?.length
+export const isEmptyLog = (l: Log): boolean => !l.done && !l.skipped && !l.value && !l.seconds && !l.items?.length && l.snoozedTo === undefined
 
 export function timerSeconds(log: Log | undefined, timer: TimerState | null, habitId: string, key: DateKey, nowMs: number): number {
   const base = log?.seconds ?? 0
@@ -142,4 +112,51 @@ export const formatReminder = (hhmm?: string): string | undefined => {
   if (mins === undefined) return undefined
   const h = Math.floor(mins / 60), m = mins % 60
   return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
+}
+
+// ---- Sections by the clock (Today redesign) ----
+/** A habit is "Now" when it is due within this many hours. */
+export const NOW_WINDOW_HOURS = 2
+/** Shown as "Earlier today" when it was due more than this many hours ago. */
+export const OVERDUE_AFTER_HOURS = 1
+/** Snoozing pushes a habit this many hours later. */
+export const SNOOZE_HOURS = 3
+const BLOCK_HOUR: Record<TimeOfDay, number | null> = { morning: 8, afternoon: 14, evening: 19, anytime: null }
+
+/** The hour a habit is scheduled for: its reminder, otherwise the start of its time block. null = anytime. */
+export function scheduledHour(h: Habit): number | null {
+  const mins = reminderMinutes(h.reminder)
+  return mins !== undefined ? Math.floor(mins / 60) : BLOCK_HOUR[h.timeOfDay]
+}
+/** Scheduled hour after a snooze. */
+export const effectiveHour = (r: Row): number | null => r.log?.snoozedTo ?? scheduledHour(r.habit)
+/** Ordering inside a section: timed habits first, anytime last, then the user's own order. */
+export const hourKey = (r: Row): number => (effectiveHour(r) ?? 50) * 60 + (r.log?.snoozedTo === undefined ? (reminderMinutes(r.habit.reminder) ?? 0) % 60 : 0)
+const byClock = (a: Row, b: Row) => hourKey(a) - hourKey(b) || a.habit.order - b.habit.order
+
+export type SectionId = 'now' | 'later' | 'done'
+export function sectionOf(r: Row, nowHour: number, isToday: boolean, settled = true): SectionId {
+  if (r.state !== 'open' && settled) return 'done'
+  if (!isToday) return 'now'
+  const at = effectiveHour(r)
+  return at === null || at <= nowHour + NOW_WINDOW_HOURS ? 'now' : 'later'
+}
+export const isOverdue = (r: Row, nowHour: number, isToday: boolean): boolean => {
+  const at = effectiveHour(r)
+  return isToday && r.state === 'open' && at !== null && at < nowHour - OVERDUE_AFTER_HOURS
+}
+/** Hour a snooze would land on: three hours past the later of now and the current schedule, capped at 23. */
+export const snoozeHour = (r: Row, nowHour: number): number => Math.min(23, Math.max(nowHour, effectiveHour(r) ?? nowHour) + SNOOZE_HOURS)
+
+export interface Sections { now: Row[]; later: Row[]; done: Row[]; hero?: Row }
+/** Now / Later today / Done. `settled` lets a just-finished row stay put while its check draws. The hero is the first open Now row. */
+export function sectionRows(rows: Row[], nowHour: number, isToday: boolean, settled?: (r: Row) => boolean): Sections {
+  const now: Row[] = [], later: Row[] = [], done: Row[] = []
+  for (const r of [...rows].sort(byClock)) {
+    const s = sectionOf(r, nowHour, isToday, settled ? settled(r) : true)
+    if (s === 'done') done.push(r)
+    else if (s === 'later') later.push(r)
+    else now.push(r)
+  }
+  return { now, later, done, hero: isToday ? now.find((r) => r.state === 'open') : undefined }
 }

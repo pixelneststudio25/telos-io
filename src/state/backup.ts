@@ -15,7 +15,7 @@ const habit = z.object({
   seasonId: z.string().optional(), intention: z.string().optional(), cue: z.string().optional(),
   archiveAtSeasonEnd: z.boolean().optional(), seasonAutoArchive: z.object({ seasonId: z.string(), date: key }).optional(), order: z.number(),
 })
-const log = z.object({ habitId: z.string(), date: key, done: z.boolean(), value: z.number().optional(), seconds: z.number().optional(), skipped: z.boolean().optional(), items: z.array(z.string()).optional() })
+const log = z.object({ habitId: z.string(), date: key, done: z.boolean(), value: z.number().optional(), seconds: z.number().optional(), skipped: z.boolean().optional(), items: z.array(z.string()).optional(), snoozedTo: z.number().int().min(0).max(23).optional() })
 const settings = z.object({
   name: z.string(), weekStart: z.union([z.literal(0), z.literal(1)]), theme: z.enum(['device', 'light', 'dark']),
   reward: z.enum(['quiet', 'balanced', 'full']), addSide: z.enum(['left', 'right']), haptics: z.boolean(), sound: z.boolean(),

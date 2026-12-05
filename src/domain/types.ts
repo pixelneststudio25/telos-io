@@ -61,6 +61,8 @@ export interface Log {
   skipped?: boolean
   /** Checked checklist item ids. */
   items?: string[]
+  /** Hour (0-23) a habit was snoozed to today. Moves it later in the day; cleared by Undo. */
+  snoozedTo?: number
 }
 
 export interface Season {

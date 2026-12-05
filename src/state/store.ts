@@ -3,6 +3,7 @@ import type { Challenge, ChallengeEndReason, Data, DateKey, Habit, HabitNote, Lo
 import { CHALLENGE_LENGTHS, evaluateChallenge, habitProblem, isChallengeOpen } from '../domain/challenge'
 import { finalize, isEmptyLog, shieldsLeft, timerSeconds } from '../domain/today'
 import { addDays, toKey } from '../domain/dates'
+import { itemsForDay } from '../domain/schedule'
 import { emptyData } from '../domain/types'
 import { TelosDB, replaceAll } from './db'
 
@@ -460,6 +461,40 @@ export class Store {
       if (set.has(itemId)) set.delete(itemId); else set.add(itemId)
       return { ...l, items: [...set], skipped: false }
     })
+  }
+  /** Exact copy of a day's log, for Undo. */
+  snapshotLog(h: Habit, key: DateKey): Log | undefined {
+    const l = this.logOf(h.id, key)
+    return l ? { ...l, items: l.items ? [...l.items] : undefined } : undefined
+  }
+  /** Put a day's log back exactly as it was (undefined = there was none). */
+  restoreLog(h: Habit, key: DateKey, prev: Log | undefined) {
+    const logs = this.snap.data.logs.filter((l) => !(l.habitId === h.id && l.date === key))
+    if (!prev || isEmptyLog(prev)) {
+      this.commit({ data: { ...this.snap.data, logs } })
+      this.save(() => this.db.logs.delete([h.id, key]))
+    } else {
+      this.commit({ data: { ...this.snap.data, logs: [...logs, prev] } })
+      this.save(() => this.db.logs.put(prev))
+    }
+  }
+  /** Finish a habit in one move, whatever its kind (used by swipe-to-complete). */
+  completeHabit(h: Habit, key: DateKey, nowMs: number) {
+    if (h.type === 'timer') {
+      if (this.snap.timer?.habitId === h.id && this.snap.timer.date === key) this.pauseTimer(nowMs)
+      // A countdown only counts as done once its target time is logged, so credit the full target.
+      this.writeLog(h, key, (l) => ({ ...l, done: true, seconds: Math.max(l.seconds ?? 0, h.timerMode === 'stopwatch' ? 0 : h.minutes * 60), skipped: false }))
+      return
+    }
+    this.writeLog(h, key, (l) => {
+      if (h.type === 'count') return { ...l, value: Math.max(l.value ?? 0, h.goal), skipped: false }
+      if (h.type === 'checklist') return { ...l, items: itemsForDay(h, key).map((i) => i.id), skipped: false }
+      return { ...l, done: true, skipped: false }
+    })
+  }
+  /** Push a habit later today. `hour` undefined clears the snooze. */
+  setSnooze(h: Habit, key: DateKey, hour: number | undefined) {
+    this.writeLog(h, key, (l) => ({ ...l, snoozedTo: hour }))
   }
   setSkipped(h: Habit, key: DateKey, on: boolean) {
     this.writeLog(h, key, (l) => ({ ...l, skipped: on || undefined }))
