@@ -22,7 +22,7 @@ export { dow }
 
 // ---- Pass 6 shared seeding helpers (Seasons and Challenges tests reuse these) ----
 import { addDays } from '../src/domain/dates'
-import { emptyData, type Data, type Season } from '../src/domain/types'
+import { emptyData, type Challenge, type Data, type Season } from '../src/domain/types'
 
 /** Full Data with sensible defaults. Pass a habit list, logs, and any overrides. */
 export const dataWith = (p: Partial<Data> = {}): Data => ({ ...emptyData(), ...p, settings: { ...emptyData().settings, ...(p.settings ?? {}) } })
@@ -32,3 +32,4 @@ export const doneLogs = (habitId: string, ...keys: string[]): Log[] => keys.map(
 export const skipLogs = (habitId: string, ...keys: string[]): Log[] => keys.map((date) => ({ habitId, date, done: false, skipped: true }))
 /** Every date from `from` to `to` inclusive. */
 export const span = (from: string, to: string): string[] => { const out: string[] = []; for (let k = from; k <= to; k = addDays(k, 1)) out.push(k); return out }
+export const challenge = (p: Partial<Challenge> = {}): Challenge => ({ id: 'c1', name: 'Thirty days', length: 30, habitIds: ['h1'], startsAt: '2026-11-01', ...p })

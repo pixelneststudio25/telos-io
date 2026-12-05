@@ -1,8 +1,11 @@
 import { useSyncExternalStore } from 'react'
-import type { Data, DateKey, Habit, HabitNote, Log, Season, Settings, TimerState } from '../domain/types'
+import type { Challenge, ChallengeEndReason, Data, DateKey, Habit, HabitNote, Log, Season, Settings, TimerState } from '../domain/types'
+import { CHALLENGE_LENGTHS, evaluateChallenge, habitProblem, isChallengeOpen } from '../domain/challenge'
 import { finalize, isEmptyLog, shieldsLeft, timerSeconds } from '../domain/today'
 import { addDays, toKey } from '../domain/dates'
 import { TelosDB, replaceAll } from './db'
+
+const newChallengeId = () => typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `c-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 
 export interface Snapshot { data: Data; timer: TimerState | null }
 
@@ -183,6 +186,8 @@ export class Store {
     })
     const archived = d.habits.filter((item) => !!item.archivedAt && item.id !== habitId)
     this.commit({ data: { ...d, habits: [...activeAfterArchive, nextHabit, ...archived], logs }, timer })
+    // An archived habit drops out of any running challenge; the challenge ends quietly if it was the last one.
+    await this.reconcileChallenges(today)
   }
 
   async restoreHabit(habitId: string, today: DateKey = toKey(new Date())) {
@@ -253,6 +258,93 @@ export class Store {
   async deleteHabitNote(noteId: string) {
     await this.db.habitNotes.delete(noteId)
     this.commit({ data: { ...this.snap.data, habitNotes: this.snap.data.habitNotes.filter((n) => n.id !== noteId) } })
+  }
+
+  // ---- Challenges ----------------------------------------------------------------------------------------
+
+  /** Create a challenge. Enforces: one open challenge, active daily habits only, no habit in two challenges. */
+  async createChallenge(challenge: Challenge, today: DateKey): Promise<Challenge> {
+    await this.reconcileChallenges(today)
+    const d = this.snap.data
+    const name = challenge.name.trim()
+    const ids = [...new Set(challenge.habitIds)]
+    if (!name) throw new Error('Give the challenge a name.')
+    if (!(CHALLENGE_LENGTHS as readonly number[]).includes(challenge.length)) throw new Error('A challenge runs 7, 30 or 66 days.')
+    if (challenge.startsAt < today || challenge.startsAt > addDays(today, 1)) throw new Error('A challenge can start today or tomorrow.')
+    if (d.challenges.some((c) => c.id === challenge.id)) throw new Error('That challenge already exists.')
+    if (!ids.length) throw new Error('Choose at least one habit.')
+    for (const id of ids) {
+      const problem = habitProblem(d.habits.find((h) => h.id === id))
+      if (problem === 'weekly-target') throw new Error('Habits with a weekly target can’t join a challenge.')
+      if (problem) throw new Error('Choose habits that exist and are active.')
+    }
+    if (d.challenges.some(isChallengeOpen)) throw new Error('Finish or stop your current challenge before starting another.')
+    const intention = challenge.intention?.trim()
+    const next: Challenge = { id: challenge.id, name, length: challenge.length, habitIds: ids, startsAt: challenge.startsAt, ...(intention ? { intention } : {}) }
+    await this.db.challenges.add(next)
+    this.commit({ data: { ...this.snap.data, challenges: [...this.snap.data.challenges, next] } })
+    return next
+  }
+
+  /** Stop an open challenge. The attempt stays in history. */
+  async endChallenge(id: string, reason: ChallengeEndReason, today: DateKey) {
+    const d = this.snap.data
+    const c = d.challenges.find((x) => x.id === id)
+    if (!c || !isChallengeOpen(c)) return
+    const next: Challenge = { ...c, endedAt: today < c.startsAt ? c.startsAt : today, endReason: reason }
+    await this.db.challenges.put(next)
+    this.commit({ data: { ...d, challenges: d.challenges.map((x) => x.id === id ? next : x) } })
+  }
+
+  /** Start again with the same set. The finished attempt is kept; habits that left are dropped from the new set. */
+  async restartChallenge(id: string, today: DateKey, newId: string = newChallengeId()): Promise<Challenge> {
+    await this.reconcileChallenges(today)
+    const d = this.snap.data
+    const old = d.challenges.find((x) => x.id === id)
+    if (!old) throw new Error('That challenge no longer exists.')
+    if (isChallengeOpen(old)) throw new Error('This challenge is still running.')
+    const habitIds = old.habitIds.filter((hid) => !habitProblem(d.habits.find((h) => h.id === hid)))
+    if (!habitIds.length) throw new Error('None of these habits are available any more. Choose new ones.')
+    return this.createChallenge({ id: newId, name: old.name, length: old.length, habitIds, startsAt: today, ...(old.intention ? { intention: old.intention } : {}) }, today)
+  }
+
+  /**
+   * Idempotent. For each open challenge: records the first missed day as the end, records completion on the
+   * final day, drops archived habits from the set, and ends quietly when none remain. Returns true when it changed anything.
+   * Finished attempts are never touched, so a backfilled day cannot reopen one.
+   */
+  async reconcileChallenges(today: DateKey): Promise<boolean> {
+    const d = this.snap.data
+    if (!d.challenges.some(isChallengeOpen)) return false
+    const habits = new Map(d.habits.map((h) => [h.id, h]))
+    const changed: Challenge[] = []
+    const next = d.challenges.map((c) => {
+      if (!isChallengeOpen(c)) return c
+      const s = evaluateChallenge(c, d, today)
+      let out = c
+      if (s.status === 'ended') out = { ...c, endedAt: s.date, endReason: s.reason }
+      else if (s.status === 'completed') out = { ...c, completedAt: s.date }
+      else {
+        const kept = c.habitIds.filter((id) => !habits.get(id)?.archivedAt)
+        if (kept.length > 0 && kept.length !== c.habitIds.length) out = { ...c, habitIds: kept }
+      }
+      if (out !== c) changed.push(out)
+      return out
+    })
+    if (!changed.length) return false
+    await this.db.transaction('rw', [this.db.challenges], async () => { await this.db.challenges.bulkPut(changed) })
+    this.commit({ data: { ...this.snap.data, challenges: next } })
+    return true
+  }
+
+  /** Mark the close-out of a completed challenge as seen, so it shows once. */
+  async acknowledgeChallengeCloseout(id: string, today: DateKey) {
+    const d = this.snap.data
+    const c = d.challenges.find((x) => x.id === id)
+    if (!c || !c.completedAt || c.closeoutSeenAt) return
+    const next: Challenge = { ...c, closeoutSeenAt: today }
+    await this.db.challenges.put(next)
+    this.commit({ data: { ...d, challenges: d.challenges.map((x) => x.id === id ? next : x) } })
   }
 
   /** Idempotent end-of-Season reconciliation. Season dates never move for global Pause mode. */

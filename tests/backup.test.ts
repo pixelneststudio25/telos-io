@@ -1,6 +1,6 @@
 import { BackupError, NOT_A_BACKUP, parseBackup, serializeBackup, summarize } from '../src/state/backup'
 import { defaultSettings, type Data } from '../src/domain/types'
-import { habit, item } from './helpers'
+import { challenge, habit, item } from './helpers'
 
 const full = (): Data => ({
   habits: [
@@ -11,6 +11,11 @@ const full = (): Data => ({
   notes: [{ date: '2026-12-02', text: 'Good day' }],
   habitNotes: [{ id: 'jn1', habitId: 'a', date: '2026-12-02', text: 'Kept my promise', createdAt: '2026-12-02T08:00:00.000Z', updatedAt: '2026-12-02T08:00:00.000Z' }],
   seasons: [{ id: 's1', name: '30-day sprint', startsAt: '2026-12-01', endsAt: '2026-12-30', habitIds: ['b'] }],
+  challenges: [
+    challenge({ id: 'c-done', name: 'Seven days', length: 7, habitIds: ['a', 'b'], startsAt: '2026-11-01', intention: 'Show up', completedAt: '2026-11-08', closeoutSeenAt: '2026-11-09' }),
+    challenge({ id: 'c-ended', length: 30, habitIds: ['a'], startsAt: '2026-11-10', endedAt: '2026-11-14', endReason: 'missed' }),
+    challenge({ id: 'c-open', length: 66, habitIds: ['b'], startsAt: '2026-12-02' }),
+  ],
   shields: [{ habitId: 'a', date: '2026-12-01' }],
   settings: { ...defaultSettings(), name: 'Daniel', theme: 'dark', pause: { from: '2026-12-10', to: '2026-12-12' } },
 })
@@ -25,12 +30,40 @@ describe('backup', () => {
     }
     expect(() => parseBackup('nope', '2026-12-03')).toThrow(NOT_A_BACKUP)
   })
-  it('exports the v3 envelope and preserves HabitNotes and temporary Season fields', () => {
-    const raw = JSON.parse(serializeBackup({ ...full(), habits: [{ ...full().habits[0], archiveAtSeasonEnd: true, seasonAutoArchive: { seasonId: 's1', date: '2026-12-31' } }] }))
-    expect(raw.version).toBe(3)
+  it('exports the v4 envelope and preserves HabitNotes and temporary Season fields', () => {
+    const raw = JSON.parse(serializeBackup({ ...full(), habits: [{ ...full().habits[0], archiveAtSeasonEnd: true, seasonAutoArchive: { seasonId: 's1', date: '2026-12-31' } }, full().habits[1]] }))
+    expect(raw.version).toBe(4)
     const back = parseBackup(JSON.stringify(raw), '2026-12-03')
     expect(back.habitNotes).toEqual(full().habitNotes)
     expect(back.habits[0]).toMatchObject({ archiveAtSeasonEnd: true, seasonAutoArchive: { seasonId: 's1', date: '2026-12-31' } })
+  })
+  it('imports a v3 backup in the v4 shape with no challenges', () => {
+    const { challenges: _omit, ...v3data } = full()
+    void _omit
+    const back = parseBackup(JSON.stringify({ app: 'telos', version: 3, exportedAt: '2026-12-03T00:00:00.000Z', data: v3data }), '2026-12-03')
+    expect(back.challenges).toEqual([])
+    expect(back.habitNotes).toEqual(full().habitNotes)
+    expect(back.seasons).toEqual(full().seasons)
+    expect(parseBackup(serializeBackup(back), '2026-12-03')).toEqual(back)
+  })
+  it('round-trips every optional challenge field losslessly', () => {
+    const back = parseBackup(serializeBackup(full()), '2026-12-03')
+    expect(back.challenges).toEqual(full().challenges)
+    expect(back.challenges[0]).toMatchObject({ intention: 'Show up', completedAt: '2026-11-08', closeoutSeenAt: '2026-11-09' })
+    expect(back.challenges[1]).toMatchObject({ endedAt: '2026-11-14', endReason: 'missed' })
+  })
+  it('rejects a bad v4 challenge file and gives nothing back', () => {
+    const bad = (mutate: (d: Data) => void) => { const d = full(); mutate(d); return () => parseBackup(serializeBackup(d), '2026-12-03') }
+    expect(bad((d) => { d.challenges[0].length = 10 as 7 })).toThrow(BackupError)
+    expect(bad((d) => { d.challenges[0].startsAt = 'soon' })).toThrow(BackupError)
+    expect(bad((d) => { d.challenges[1].endReason = undefined })).toThrow(BackupError)
+    expect(bad((d) => { d.challenges[0].endedAt = '2026-11-09'; d.challenges[0].endReason = 'stopped' })).toThrow(BackupError)
+    expect(bad((d) => { d.challenges[1].habitIds = ['ghost'] })).toThrow(BackupError)
+    expect(bad((d) => { d.challenges[1].habitIds = [] })).toThrow(BackupError)
+    expect(bad((d) => { d.challenges[1].id = 'c-done' })).toThrow(BackupError)
+    expect(bad((d) => { d.challenges.push(challenge({ id: 'second-open', habitIds: ['a'], startsAt: '2026-12-03' })) })).toThrow(BackupError)
+    const missing = JSON.parse(serializeBackup(full())); delete missing.data.challenges
+    expect(() => parseBackup(JSON.stringify(missing), '2026-12-03')).toThrow(BackupError)
   })
   it('imports v2 backups and defaults HabitNotes to an empty array', () => {
     const v2 = { ...full(), habitNotes: undefined } as unknown as Record<string, unknown>

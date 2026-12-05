@@ -48,5 +48,5 @@ export function sampleData(kind: 'short' | 'full', today: DateKey, keep: Data['s
   const seasons: Season[] = kind === 'full'
     ? [{ id: 's1', name: '30-day sprint', startsAt: addDays(today, -11), endsAt: addDays(today, 18), intention: 'Small steps, every day.', habitIds: ['water', 'read'] }]
     : []
-  return { habits, logs, notes: [], habitNotes: [], seasons, shields: [], settings: keep }
+  return { habits, logs, notes: [], habitNotes: [], seasons, challenges: [], shields: [], settings: keep }
 }

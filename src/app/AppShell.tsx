@@ -79,6 +79,11 @@ function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState
     void store.reconcileSeasonLifecycle(toKey(new Date())).catch(() => toast({ message: 'Couldn’t update an ended Season. Try again.' }))
   }, [store, toast])
 
+  // Challenges settle on open and again when the day rolls over. Idempotent, so a failed run simply retries next time.
+  useEffect(() => {
+    void store.reconcileChallenges(todayKey).catch(() => {})
+  }, [store, todayKey])
+
   useEffect(() => {
     const root = document.documentElement
     if (settings.theme === 'device') delete root.dataset.theme

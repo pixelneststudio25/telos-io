@@ -22,16 +22,23 @@ const settings = z.object({
 })
 const habitNote = z.object({ id: z.string(), habitId: z.string(), date: key, text: z.string(), createdAt: z.string(), updatedAt: z.string() })
 const season = z.object({ id: z.string(), name: z.string(), startsAt: key, endsAt: key, intention: z.string().optional(), habitIds: z.array(z.string()), closeoutSeenAt: key.optional() })
+const challenge = z.object({
+  id: z.string(), name: z.string(), length: z.union([z.literal(7), z.literal(30), z.literal(66)]), habitIds: z.array(z.string()), startsAt: key,
+  intention: z.string().optional(),
+  endedAt: key.optional(), endReason: z.enum(['missed', 'habits-removed', 'stopped']).optional(),
+  completedAt: key.optional(), closeoutSeenAt: key.optional(),
+}).refine((c) => (c.endedAt === undefined) === (c.endReason === undefined) && !(c.endedAt !== undefined && c.completedAt !== undefined))
 const data = z.object({
   habits: z.array(habit), logs: z.array(log), notes: z.array(z.object({ date: key, text: z.string() })),
   habitNotes: z.array(habitNote).default([]),
   seasons: z.array(season),
   shields: z.array(z.object({ habitId: z.string(), date: key })), settings,
 })
-const envelope = z.object({ app: z.literal('telos'), version: z.literal(3), exportedAt: z.string(), data })
+const envelopeV3 = z.object({ app: z.literal('telos'), version: z.literal(3), exportedAt: z.string(), data })
+const envelope = z.object({ app: z.literal('telos'), version: z.literal(4), exportedAt: z.string(), data: data.extend({ challenges: z.array(challenge) }) })
 const envelopeV2 = z.object({ app: z.literal('telos'), version: z.literal(2), exportedAt: z.string(), data: data.omit({ habitNotes: true }).extend({ habitNotes: z.array(habitNote).optional() }) })
 
-export const BACKUP_VERSION = 3
+export const BACKUP_VERSION = 4
 export const NOT_A_BACKUP = "That file isn't a Telos backup"
 
 export class BackupError extends Error {
@@ -41,21 +48,36 @@ export class BackupError extends Error {
 export const exportBackup = (d: Data, now = new Date()) => ({ app: 'telos' as const, version: BACKUP_VERSION, exportedAt: now.toISOString(), data: d })
 export const serializeBackup = (d: Data, now?: Date) => JSON.stringify(exportBackup(d, now), null, 2)
 
-/** Validates a backup file. Accepts v3, v2 and pre-redesign v1 state. Throws BackupError, changes nothing. */
+/** A challenge must point at habits that exist, have a unique id, and at most one may be open. Mirrors the store's invariants. */
+function challengesConsistent(d: Data): boolean {
+  const habitIds = new Set(d.habits.map((h) => h.id))
+  const ids = new Set(d.challenges.map((c) => c.id))
+  const open = d.challenges.filter((c) => !c.endedAt && !c.completedAt)
+  return ids.size === d.challenges.length && open.length <= 1 && d.challenges.every((c) => c.habitIds.length > 0 && new Set(c.habitIds).size === c.habitIds.length && c.habitIds.every((id) => habitIds.has(id)))
+}
+
+/** Validates a backup file. Accepts v4, v3, v2 and pre-redesign v1 state. Throws BackupError, changes nothing. */
 export function parseBackup(text: string, today: DateKey): Data {
   let raw: unknown
   try { raw = JSON.parse(text) } catch { throw new BackupError() }
   if (typeof raw !== 'object' || raw === null) throw new BackupError()
   const o = raw as Record<string, unknown>
-  if (o.app === 'telos' && o.version === 3) {
+  if (o.app === 'telos' && o.version === 4) {
     const r = envelope.safeParse(raw)
     if (!r.success) throw new BackupError()
-    return r.data.data as Data
+    const d = r.data.data as Data
+    if (!challengesConsistent(d)) throw new BackupError()
+    return d
+  }
+  if (o.app === 'telos' && o.version === 3) {
+    const r = envelopeV3.safeParse(raw)
+    if (!r.success) throw new BackupError()
+    return { ...r.data.data, challenges: [] } as Data
   }
   if (o.app === 'telos' && o.version === 2) {
     const r = envelopeV2.safeParse(raw)
     if (!r.success) throw new BackupError()
-    return { ...r.data.data, habitNotes: [] } as Data
+    return { ...r.data.data, habitNotes: [], challenges: [] } as Data
   }
   const legacy = Array.isArray(o.habits) ? o : typeof o.state === 'object' && o.state ? (o.state as Record<string, unknown>) : null
   if (legacy && Array.isArray(legacy.habits)) return migrateLegacy(legacy, today)

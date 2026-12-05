@@ -74,6 +74,25 @@ export interface Season {
   closeoutSeenAt?: DateKey
 }
 
+export type ChallengeLength = 7 | 30 | 66
+export type ChallengeEndReason = 'missed' | 'habits-removed' | 'stopped'
+
+/** A run of consecutive scheduled days in which every habit of the set gets done. */
+export interface Challenge {
+  id: string
+  name: string
+  length: ChallengeLength
+  habitIds: string[]
+  startsAt: DateKey
+  intention?: string
+  /** Set when the attempt ended early. */
+  endedAt?: DateKey
+  endReason?: ChallengeEndReason
+  /** Set when the full length was reached. */
+  completedAt?: DateKey
+  closeoutSeenAt?: DateKey
+}
+
 export interface Settings {
   name: string
   weekStart: 0 | 1
@@ -99,6 +118,7 @@ export interface Data {
   notes: Note[]
   habitNotes: HabitNote[]
   seasons: Season[]
+  challenges: Challenge[]
   shields: Shield[]
   settings: Settings
 }
@@ -106,4 +126,4 @@ export interface Data {
 export const defaultSettings = (): Settings => ({
   name: '', weekStart: 1, theme: 'device', reward: 'balanced', addSide: 'right', haptics: true, sound: false,
 })
-export const emptyData = (): Data => ({ habits: [], logs: [], notes: [], habitNotes: [], seasons: [], shields: [], settings: defaultSettings() })
+export const emptyData = (): Data => ({ habits: [], logs: [], notes: [], habitNotes: [], seasons: [], challenges: [], shields: [], settings: defaultSettings() })

@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie'
-import { defaultSettings, emptyData, type Data, type DateKey, type Habit, type Log, type Note, type HabitNote, type Season, type Settings, type Shield } from '../domain/types'
+import { defaultSettings, emptyData, type Challenge, type Data, type DateKey, type Habit, type Log, type Note, type HabitNote, type Season, type Settings, type Shield } from '../domain/types'
 import { migrateLegacy } from './migrate'
 
 export const LEGACY_KEY = 'telos.v1'
@@ -11,6 +11,7 @@ export class TelosDB extends Dexie {
   seasons!: Table<Season, string>
   habitNotes!: Table<HabitNote, string>
   shields!: Table<Shield, [string, string]>
+  challenges!: Table<Challenge, string>
   kv!: Table<{ key: string; value: unknown }, string>
   constructor(name = 'telos') {
     super(name)
@@ -31,25 +32,29 @@ export class TelosDB extends Dexie {
       habitNotes: 'id,habitId,date,[habitId+date]',
       kv: 'key',
     })
+    // v3 is additive: only the new table is declared, every existing table and row is left untouched.
+    this.version(3).stores({ challenges: 'id,startsAt' })
   }
 }
 
 export async function loadAll(db: TelosDB): Promise<Data> {
-  const [habits, logs, notes, habitNotes, seasons, shields, settings] = await Promise.all([
-    db.habits.toArray(), db.logs.toArray(), db.notes.toArray(), db.habitNotes.toArray(), db.seasons.toArray(), db.shields.toArray(), db.kv.get('settings'),
+  const [habits, logs, notes, habitNotes, seasons, challenges, shields, settings] = await Promise.all([
+    db.habits.toArray(), db.logs.toArray(), db.notes.toArray(), db.habitNotes.toArray(), db.seasons.toArray(), db.challenges.toArray(), db.shields.toArray(), db.kv.get('settings'),
   ])
   habits.sort((a, b) => a.order - b.order)
-  return { habits, logs, notes, habitNotes, seasons, shields, settings: { ...defaultSettings(), ...(settings?.value as Partial<Settings> | undefined) } }
+  challenges.sort((a, b) => a.startsAt.localeCompare(b.startsAt) || a.id.localeCompare(b.id))
+  return { habits, logs, notes, habitNotes, seasons, challenges, shields, settings: { ...defaultSettings(), ...(settings?.value as Partial<Settings> | undefined) } }
 }
 
 export async function replaceAll(db: TelosDB, data: Data): Promise<void> {
-  await db.transaction('rw', [db.habits, db.logs, db.notes, db.habitNotes, db.seasons, db.shields, db.kv], async () => {
-    await Promise.all([db.habits.clear(), db.logs.clear(), db.notes.clear(), db.habitNotes.clear(), db.seasons.clear(), db.shields.clear()])
+  await db.transaction('rw', [db.habits, db.logs, db.notes, db.habitNotes, db.seasons, db.challenges, db.shields, db.kv], async () => {
+    await Promise.all([db.habits.clear(), db.logs.clear(), db.notes.clear(), db.habitNotes.clear(), db.seasons.clear(), db.challenges.clear(), db.shields.clear()])
     await db.habits.bulkAdd(data.habits)
     await db.logs.bulkAdd(data.logs)
     await db.notes.bulkAdd(data.notes)
     await db.habitNotes.bulkAdd(data.habitNotes ?? [])
     await db.seasons.bulkAdd(data.seasons)
+    await db.challenges.bulkAdd(data.challenges ?? [])
     await db.shields.bulkAdd(data.shields)
     await db.kv.put({ key: 'settings', value: data.settings })
   })
