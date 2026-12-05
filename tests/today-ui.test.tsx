@@ -175,13 +175,13 @@ it('the Yesterday pill and the chevrons change the day, and Today brings you bac
   await mountToday('full')
   fireEvent.click(screen.getByRole('button', { name: /Yesterday, 2 open/ }))
   await waitFor(() => expect(screen.getByText(/Yesterday · 3 December/)).toBeTruthy())
-  fireEvent.click(screen.getByRole('button', { name: 'Today' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Back to today' }))
   await waitFor(() => expect(screen.getByRole('button', { name: /Friday, 4 December/ })).toBeTruthy())
 })
 
 it('a day more than a week back is read-only', async () => {
   await mountToday('short')
-  for (let i = 0; i < 9; i++) fireEvent.click(screen.getByRole('button', { name: 'Previous day' }))
+  for (let i = 0; i < 9; i++) fireEvent.click(screen.getByRole('button', { name: /^Previous day/ }))
   await waitFor(() => expect(screen.getByText(/more than 7 days back/)).toBeTruthy())
   expect((screen.getAllByRole('checkbox')[0] as HTMLButtonElement).disabled).toBe(true)
 })
