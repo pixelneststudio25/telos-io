@@ -19,3 +19,16 @@ export const ctx = (logs: Log[] = [], opts: { shields?: string[]; paused?: (k: s
 })
 export const doneOn = (...keys: string[]): Log[] => keys.map((date) => ({ habitId: 'h1', date, done: true }))
 export { dow }
+
+// ---- Pass 6 shared seeding helpers (Seasons and Challenges tests reuse these) ----
+import { addDays } from '../src/domain/dates'
+import { emptyData, type Data, type Season } from '../src/domain/types'
+
+/** Full Data with sensible defaults. Pass a habit list, logs, and any overrides. */
+export const dataWith = (p: Partial<Data> = {}): Data => ({ ...emptyData(), ...p, settings: { ...emptyData().settings, ...(p.settings ?? {}) } })
+export const season = (p: Partial<Season> = {}): Season => ({ id: 's1', name: 'Spring', startsAt: '2026-11-01', endsAt: '2026-12-31', habitIds: [], ...p })
+/** Done logs for any habit id on the given dates. */
+export const doneLogs = (habitId: string, ...keys: string[]): Log[] => keys.map((date) => ({ habitId, date, done: true }))
+export const skipLogs = (habitId: string, ...keys: string[]): Log[] => keys.map((date) => ({ habitId, date, done: false, skipped: true }))
+/** Every date from `from` to `to` inclusive. */
+export const span = (from: string, to: string): string[] => { const out: string[] = []; for (let k = from; k <= to; k = addDays(k, 1)) out.push(k); return out }
