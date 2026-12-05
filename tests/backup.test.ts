@@ -32,7 +32,7 @@ describe('backup', () => {
   })
   it('exports the v4 envelope and preserves HabitNotes and temporary Season fields', () => {
     const raw = JSON.parse(serializeBackup({ ...full(), habits: [{ ...full().habits[0], archiveAtSeasonEnd: true, seasonAutoArchive: { seasonId: 's1', date: '2026-12-31' } }, full().habits[1]] }))
-    expect(raw.version).toBe(4)
+    expect(raw.version).toBe(5)
     const back = parseBackup(JSON.stringify(raw), '2026-12-03')
     expect(back.habitNotes).toEqual(full().habitNotes)
     expect(back.habits[0]).toMatchObject({ archiveAtSeasonEnd: true, seasonAutoArchive: { seasonId: 's1', date: '2026-12-31' } })
@@ -80,5 +80,34 @@ describe('backup', () => {
   })
   it('summarizes for the confirm sheet', () => {
     expect(summarize(full())).toEqual({ habits: 2, days: 1 })
+  })
+
+  describe('v5 settings', () => {
+    const everySetting = (): Data => ({
+      ...full(),
+      settings: {
+        ...defaultSettings(), name: 'Daniel', weekStart: 0, theme: 'light', reward: 'quiet', addSide: 'left', haptics: false, sound: true,
+        pause: { from: '2026-12-10' }, remindersOn: true, summaryTime: '21:30', quiet: { from: '22:00', to: '06:30' }, recapDay: 5, recapTime: '09:15',
+        timerAlert: true, hideNames: true, lastBackupAt: '2026-12-05T08:00:00.000Z',
+      },
+    })
+
+    it('keeps every setting through a round trip', () => {
+      const back = parseBackup(serializeBackup(everySetting()), '2026-12-05')
+      expect(back.settings).toEqual(everySetting().settings)
+    })
+
+    it('fills the new settings with defaults when an older backup is restored', () => {
+      const v4 = { app: 'telos', version: 4, exportedAt: '2026-12-03T00:00:00.000Z', data: { ...full(), settings: { name: 'Old', weekStart: 1, theme: 'device', reward: 'balanced', addSide: 'right', haptics: true, sound: false } } }
+      const back = parseBackup(JSON.stringify(v4), '2026-12-05')
+      expect(back.settings).toEqual({ ...defaultSettings(), name: 'Old' })
+    })
+
+    it('rejects a malformed clock time or recap day', () => {
+      const bad = (patch: object) => JSON.stringify({ ...JSON.parse(serializeBackup(full())), data: { ...full(), settings: { ...full().settings, ...patch } } })
+      for (const patch of [{ summaryTime: '25:00' }, { summaryTime: '8pm' }, { quiet: { from: '22:00', to: '6:30' } }, { recapDay: 7 }]) {
+        expect(() => parseBackup(bad(patch), '2026-12-05')).toThrow(BackupError)
+      }
+    })
   })
 })
