@@ -18,6 +18,8 @@ import type { TabId } from '../../components/Nav'
 import { Screen, Greeting, forceSkeleton } from '../Screens'
 import { TodaySkeleton } from '../../components/Skeleton'
 import { Carousel, SeasonCard, TodayCard, activeSeason } from './Cards'
+import { InsightCard } from '../progress/InsightCard'
+import { useInsight } from '../progress/useInsight'
 import { DayList } from './DayList'
 import type { RowApi } from './HabitRow'
 import { LiveStrip } from './LiveStrip'
@@ -61,6 +63,7 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
   const yesterday = addDays(today, -1)
   const yOpen = useMemo(() => (isToday ? buildDay(data, yesterday, today, ctx).rows.filter((r) => r.state === 'open').length : 0), [isToday, data, yesterday, today, ctx])
   const season = activeSeason(data.seasons, date)
+  const insight = useInsight(data, today)
   const nextUp = isToday && access === 'editable' && !view.paused ? pickNextUp(view.rows, timer?.habitId) : undefined
   const listView = useMemo(() => (nextUp ? { ...view, rows: view.rows.filter((r) => r.habit.id !== nextUp.habit.id) } : view), [view, nextUp])
   const timerHabit = timer ? data.habits.find((h) => h.id === timer.habitId) : undefined
@@ -132,6 +135,7 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
             {[
               <TodayCard key="t" view={view} label={isToday ? 'Today' : relative(date, today)} streak={bestStreak(view.rows)} isToday={isToday} isFuture={access === 'future'} />,
               season ? <SeasonCard key="s" season={season} on={date} /> : null,
+              isToday && insight ? <InsightCard key="i" insight={insight} fill /> : null,
             ]}
           </Carousel>
 

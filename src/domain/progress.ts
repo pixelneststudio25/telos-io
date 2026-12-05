@@ -257,3 +257,66 @@ export function bestWeekday(data: Data, today: DateKey, ctx: Ctx = makeCtx(data)
   const low = rows.reduce((a, b) => (b.rate < a.rate ? b : a))
   return top.rate - low.rate >= 10 ? top : null
 }
+
+// ---------------------------------------------------------------------------
+// P6.2: overall heatmap and day detail
+// ---------------------------------------------------------------------------
+
+export type CellState = 'future' | 'none' | 'some' | 'perfect'
+export const HEATMAP_WEEKS = 12
+
+export interface HeatCell {
+  date: DateKey
+  state: CellState
+  done: number
+  /** Habits with something to score that day: done + missed + still open. */
+  total: number
+  /** 0 = nothing done yet, 1 = under half, 2 = half or more. Only meaningful when state is 'some'. */
+  level: 0 | 1 | 2
+  today: boolean
+}
+
+/**
+ * The last 12 weeks across every daily habit, newest week last, one column per week (7 cells, week start first).
+ * Same truth as the stats above: weekly-target habits are left out, skips are excluded, shields count as done.
+ * Days after today are returned as 'future' so the grid stays rectangular and never reads as performance.
+ */
+export function overallHeatmap(data: Data, today: DateKey, ctx: Ctx = makeCtx(data)): HeatCell[] {
+  const start = addDays(weekStartKey(today, data.settings.weekStart), -(HEATMAP_WEEKS - 1) * 7)
+  const cells: HeatCell[] = []
+  for (let i = 0; i < HEATMAP_WEEKS * 7; i++) {
+    const date = addDays(start, i)
+    if (date > today) { cells.push({ date, state: 'future', done: 0, total: 0, level: 0, today: false }); continue }
+    const t = tallyDay(data.habits, ctx, date, today)
+    const total = t.done + t.missed + t.open
+    const state: CellState = total === 0 ? 'none' : isPerfect(t) ? 'perfect' : 'some'
+    const level = t.done === 0 ? 0 : t.done / total < 0.5 ? 1 : 2
+    cells.push({ date, state, done: t.done, total, level, today: date === today })
+  }
+  return cells
+}
+
+export interface DayNoteLine { label: string | null; text: string }
+export interface DayDetail { date: DateKey; done: number; total: number; open: number; perfect: boolean; today: boolean; notes: DayNoteLine[] }
+
+/** What the heatmap popover shows for one day: the tally and any notes written that day. */
+export function dayDetail(data: Data, date: DateKey, today: DateKey, ctx: Ctx = makeCtx(data)): DayDetail {
+  const t = tallyDay(data.habits, ctx, date, today)
+  const notes: DayNoteLine[] = []
+  for (const n of data.notes) if (n.date === date && n.text.trim()) notes.push({ label: null, text: n.text.trim() })
+  const names = new Map(data.habits.map((h) => [h.id, h.name]))
+  const habitNotes = data.habitNotes.filter((n) => n.date === date && n.text.trim()).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+  for (const n of habitNotes) notes.push({ label: names.get(n.habitId) ?? 'Habit note', text: n.text.trim() })
+  return { date, done: t.done, open: t.open, total: t.done + t.missed + t.open, perfect: date <= today && isPerfect(t), today: date === today, notes }
+}
+
+/** Done and scored days for one daily habit inside a window. Open days and skips are left out, like everywhere else. Weekly-target habits return zeros. */
+export function habitWindow(h: Habit, ctx: Ctx, from: DateKey, to: DateKey, today: DateKey): { done: number; eligible: number } {
+  let done = 0
+  let eligible = 0
+  for (const key of eachDay(from < h.createdAt ? h.createdAt : from, to)) {
+    const e = entryOn(h, ctx, key, today)
+    if (e === 'done') { done++; eligible++ } else if (e === 'missed') eligible++
+  }
+  return { done, eligible }
+}

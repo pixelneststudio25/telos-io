@@ -5,12 +5,17 @@ import { EmptyState } from '../../components/EmptyState'
 import { GoalLine } from '../../components/GoalLine'
 import { ScreenHeader, type HeaderProgress } from '../../components/ScreenHeader'
 import { ProgressSkeleton } from '../../components/Skeleton'
-import { MIN_ELIGIBLE_DAYS, rangeStats, type RangeKey, type RangeStats } from '../../domain/progress'
+import { MIN_ELIGIBLE_DAYS, lastCompletedWeekStart, perHabitConsistency, rangeStats, weeklyRollup, type RangeKey, type RangeStats } from '../../domain/progress'
 import type { Data, DateKey } from '../../domain/types'
 import { riseItem, stackParent } from '../../motion/tokens'
 import type { TabId } from '../../components/Nav'
 import { Screen, forceSkeleton } from '../Screens'
 import { heroSentence, honestCopy, liveSummary, rangeLong } from './copy'
+import { HabitBars } from './HabitBars'
+import { Heatmap } from './Heatmap'
+import { InsightCard } from './InsightCard'
+import { RecapCard } from './RecapCard'
+import { useInsight } from './useInsight'
 import { RangeControl } from './RangeControl'
 
 function Tile({ label, value, note, item }: { label: string; value: number | string; note: string; item: ReturnType<typeof riseItem> }) {
@@ -48,12 +53,17 @@ function Hero({ s, onlyWeekly, item }: { s: RangeStats; onlyWeekly: boolean; ite
   )
 }
 
-export function ProgressScreen({ goTo, progress, todayLabel, data, today }: {
+export function ProgressScreen({ goTo, progress, todayLabel, data, today, onOpenHabit }: {
   goTo: (t: TabId) => void; progress?: HeaderProgress; todayLabel?: string; data: Data; today: DateKey
+  /** Opens a habit's detail. Used by the per-habit bars. */
+  onOpenHabit?: (habitId: string) => void
 }) {
   const reduced = useReducedMotion()
   const [range, setRange] = useState<RangeKey>('week')
   const stats = useMemo(() => rangeStats(data, range, today), [data, range, today])
+  const bars = useMemo(() => perHabitConsistency(data, range, today), [data, range, today])
+  const insight = useInsight(data, today)
+  const recap = useMemo(() => weeklyRollup(data, lastCompletedWeekStart(today, data.settings.weekStart), today), [data, today])
   const item = riseItem(reduced)
   const header = <ScreenHeader title="Progress" subline={todayLabel ?? 'Your weeks, at a glance'} progress={progress} />
   const hasHabits = data.habits.length > 0
@@ -79,6 +89,12 @@ export function ProgressScreen({ goTo, progress, todayLabel, data, today }: {
               <Tile item={item} label="Perfect days" value={stats.perfectDays} note="every habit done" />
               <Tile item={item} label="Weekly goals" value={stats.weekly.total ? `${stats.weekly.hit}/${stats.weekly.total}` : '—'} note={stats.weekly.total ? 'full weeks hit' : 'no full weeks yet'} />
             </div>
+            <m.div variants={item} className="mt-6 space-y-6">
+              <Heatmap data={data} today={today} />
+              <HabitBars rows={bars} rangeLabel={rangeLong(range)} onOpen={onOpenHabit} />
+              {insight && <InsightCard insight={insight} />}
+              {recap.complete && recap.daysWithScore > 0 && <RecapCard week={recap} reward={data.settings.reward} />}
+            </m.div>
           </m.div>
         </>
       )}

@@ -42,6 +42,22 @@ describe('Pass 5 Habits experience', () => {
     await waitFor(() => expect(onSubpage).toHaveBeenLastCalledWith(false))
   })
 
+  it('opens straight to a habit when Progress asks for it, then clears the request once', async () => {
+    const db = new TelosDB(`habits-ui-open-${sequence++}`)
+    const data = { ...emptyData(), habits: [habit({ id: 'read', name: 'Read' }), habit({ id: 'run', name: 'Run', order: 1 })] }
+    await replaceAll(db, data)
+    const store = new Store(db, data)
+    const onSubpage = vi.fn()
+    const onOpenedHabit = vi.fn()
+    render(<ToastProvider><HabitsScreen store={store} onCreate={() => {}} onEdit={() => {}} onCreateTemporary={() => {}} onSubpage={onSubpage} openHabitId="run" onOpenedHabit={onOpenedHabit} /></ToastProvider>)
+    expect(await screen.findByRole('heading', { name: 'Run' })).toBeTruthy()
+    expect(screen.queryByRole('tablist', { name: 'Habits sections' })).toBeNull()
+    await waitFor(() => expect(onSubpage).toHaveBeenLastCalledWith(true))
+    expect(onOpenedHabit).toHaveBeenCalledTimes(1)
+    fireEvent.click(await screen.findByRole('button', { name: 'Back' }))
+    expect(await screen.findByRole('tablist', { name: 'Habits sections' })).toBeTruthy()
+  })
+
   it('shows a long habit name in full on the list instead of cutting it off', async () => {
     await mount([habit({ id: 'long', name: 'Read ten pages of a book before bed' })])
     const title = screen.getByText('Read ten pages of a book before bed')

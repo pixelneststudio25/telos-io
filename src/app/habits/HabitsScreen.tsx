@@ -419,11 +419,14 @@ function clock12(t: string) {
   return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
 }
 
-export function HabitsScreen({ onCreate, onEdit, store, onCreateTemporary, progress, todayLabel, onSubpage }: {
+export function HabitsScreen({ onCreate, onEdit, store, onCreateTemporary, progress, todayLabel, onSubpage, openHabitId, onOpenedHabit }: {
   onCreate: () => void; onEdit: (habit: Habit) => void; store: Store; onCreateTemporary: (seasonId: string) => void
   progress?: HeaderProgress; todayLabel?: string
   /** Tells the shell when a detail screen is open, so the floating Add button can step aside. */
   onSubpage?: (open: boolean) => void
+  /** Open this habit's detail on arrival (from a Progress bar). */
+  openHabitId?: string | null
+  onOpenedHabit?: () => void
 }) {
   const { data } = useStore(store)
   const toast = useToast()
@@ -444,7 +447,8 @@ export function HabitsScreen({ onCreate, onEdit, store, onCreateTemporary, progr
     setSegment(nextSegment)
     segmentRefs.current[nextSegment]?.focus()
   }
-  const [page, setPage] = useState<Page>({ kind: 'list' })
+  const [page, setPage] = useState<Page>(() => openHabitId ? { kind: 'habit', id: openHabitId } : { kind: 'list' })
+  useEffect(() => { if (openHabitId) onOpenedHabit?.() }, [openHabitId, onOpenedHabit])
   const [seasonEditorOpen, setSeasonEditorOpen] = useState(false)
   const [editingSeason, setEditingSeason] = useState<Season | null>(null)
   const selectedHabit = page.kind === 'habit' ? data.habits.find((h) => h.id === page.id) : undefined

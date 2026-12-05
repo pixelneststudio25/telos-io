@@ -64,6 +64,8 @@ function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState
   const [hasOpenedAdd, setHasOpenedAdd] = useState(false)
   const [testToolsOpen, setTestToolsOpen] = useState(false)
   const [editing, setEditing] = useState<string | null>(null)
+  /** Set when a Progress bar asks to open a habit; Habits reads it once on arrival. */
+  const [habitToOpen, setHabitToOpen] = useState<string | null>(null)
   const [temporarySeasonId, setTemporarySeasonId] = useState('')
   const dir = useScrollDirection()
   const settings = live.settings
@@ -94,8 +96,8 @@ function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState
       <div id="page" className="mx-auto max-w-[480px] px-5">
         <OfflinePill />
         {tab === 'today' && <TodayScreen store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} showTestTools={import.meta.env.DEV} onTestTools={() => setTestToolsOpen(true)} />}
-        {tab === 'habits' && <HabitsScreen store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} progress={progress} todayLabel={todayLabel} onSubpage={setHabitsSub} />}
-        {tab === 'progress' && <ProgressScreen goTo={setTab} progress={progress} todayLabel={todayLabel} data={live} today={todayKey} />}
+        {tab === 'habits' && <HabitsScreen store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} progress={progress} todayLabel={todayLabel} onSubpage={setHabitsSub} openHabitId={habitToOpen} onOpenedHabit={() => setHabitToOpen(null)} />}
+        {tab === 'progress' && <ProgressScreen goTo={setTab} progress={progress} todayLabel={todayLabel} data={live} today={todayKey} onOpenHabit={(id) => { setHabitToOpen(id); setTab('habits') }} />}
         {tab === 'you' && <YouScreen goTo={setTab} name={settings.name} progress={progress} />}
       </div>
       </div>

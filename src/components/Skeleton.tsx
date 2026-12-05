@@ -52,7 +52,7 @@ export function HabitsSkeleton() {
   )
 }
 
-/** Same heights as the loaded Progress: range control 56, hero 188, two rows of tiles. Nothing shifts on arrival. */
+/** Same heights as the loaded Progress: range control 56, hero 188, two rows of tiles, heatmap card and habit bars. Nothing shifts on arrival. */
 export function ProgressSkeleton() {
   return (
     <Wrap>
@@ -67,6 +67,16 @@ export function ProgressSkeleton() {
         <Skel w={112} h={4} r={2} className="mt-5" />
       </div>
       <div className="mt-6 grid grid-cols-2 gap-3">{[0, 1, 2, 3].map((i) => <Skel key={i} h={112} r={24} />)}</div>
+      <div className="mt-6 rounded-card bg-surface p-4">
+        <Skel w={120} h={14} />
+        <div className="mt-3 flex">
+          <div className="w-7 shrink-0" />
+          <div className="grid min-w-0 flex-1 grid-flow-col grid-rows-7 pt-5">{Array.from({ length: 84 }, (_, i) => <div key={i} className="aspect-square p-[1.5px]"><Skel h="100%" r={4} /></div>)}</div>
+        </div>
+        <Skel w={200} h={11} className="mt-3" />
+      </div>
+      <Skel w={90} h={14} className="mb-2 mt-6" />
+      {[0, 1, 2].map((i) => <Skel key={i} h={88} r={24} className="mb-2" />)}
     </Wrap>
   )
 }
