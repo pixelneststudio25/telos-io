@@ -1,5 +1,5 @@
 import { m, useReducedMotion } from 'motion/react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { DigitRoll } from '../../components/DigitRoll'
 import { EmptyState } from '../../components/EmptyState'
 import { GoalLine } from '../../components/GoalLine'
@@ -10,6 +10,11 @@ import type { Data, DateKey } from '../../domain/types'
 import { riseItem, stackParent } from '../../motion/tokens'
 import type { TabId } from '../../components/Nav'
 import { Screen, forceSkeleton } from '../Screens'
+import type { Store } from '../../state/store'
+import { ChallengeDetail } from '../challenges/ChallengeDetail'
+import { ChallengeHistory } from '../challenges/ChallengeHistory'
+import { ChallengeSection } from '../challenges/ChallengeSection'
+import { StartChallengeSheet, prefillFrom, type StartPrefill } from '../challenges/StartChallengeSheet'
 import { heroSentence, honestCopy, liveSummary, rangeLong } from './copy'
 import { HabitBars } from './HabitBars'
 import { Heatmap } from './Heatmap'
@@ -53,10 +58,17 @@ function Hero({ s, onlyWeekly, item }: { s: RangeStats; onlyWeekly: boolean; ite
   )
 }
 
-export function ProgressScreen({ goTo, progress, todayLabel, data, today, onOpenHabit }: {
+type Page = { kind: 'list' } | { kind: 'challenge'; id: string } | { kind: 'history' }
+
+export function ProgressScreen({ goTo, progress, todayLabel, data, today, onOpenHabit, store, openChallengeId, onOpenedChallenge }: {
   goTo: (t: TabId) => void; progress?: HeaderProgress; todayLabel?: string; data: Data; today: DateKey
   /** Opens a habit's detail. Used by the per-habit bars. */
   onOpenHabit?: (habitId: string) => void
+  /** Needed for Challenges. Without it the Challenges block and its screens are left out. */
+  store?: Store
+  /** Open this challenge's detail on arrival (from the Today card). */
+  openChallengeId?: string | null
+  onOpenedChallenge?: () => void
 }) {
   const reduced = useReducedMotion()
   const [range, setRange] = useState<RangeKey>('week')
@@ -64,10 +76,33 @@ export function ProgressScreen({ goTo, progress, todayLabel, data, today, onOpen
   const bars = useMemo(() => perHabitConsistency(data, range, today), [data, range, today])
   const insight = useInsight(data, today)
   const recap = useMemo(() => weeklyRollup(data, lastCompletedWeekStart(today, data.settings.weekStart), today), [data, today])
+  const [page, setPage] = useState<Page>(() => openChallengeId ? { kind: 'challenge', id: openChallengeId } : { kind: 'list' })
+  const [starting, setStarting] = useState<{ prefill: StartPrefill | null } | null>(null)
+  useEffect(() => { if (openChallengeId) onOpenedChallenge?.() }, [openChallengeId, onOpenedChallenge])
+  const selected = page.kind === 'challenge' ? data.challenges.find((c) => c.id === page.id) : undefined
+  useEffect(() => { if (page.kind === 'challenge' && !selected) setPage({ kind: 'list' }) }, [page, selected])
+  // A new page starts at the top, like a pushed screen.
+  useEffect(() => { (document.getElementById('scroller') as HTMLElement | null)?.scrollTo?.(0, 0) }, [page])
   const item = riseItem(reduced)
   const header = <ScreenHeader title="Progress" subline={todayLabel ?? 'Your weeks, at a glance'} progress={progress} />
   const hasHabits = data.habits.length > 0
   const onlyWeekly = hasHabits && data.habits.every((h) => !!h.weeklyTarget)
+
+  const pushed = (key: string, child: React.ReactNode) => (
+    <m.div key={key} initial={reduced ? { opacity: 0 } : { opacity: 0, x: 22 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: reduced ? 0.15 : 0.28 }}>{child}</m.div>
+  )
+
+  if (store && page.kind === 'challenge' && selected) {
+    return (
+      <Screen id="progress">
+        {pushed(`challenge-${selected.id}`, <ChallengeDetail challenge={selected} data={data} store={store} today={today} onBack={() => setPage({ kind: 'list' })} onStartAgain={(c) => setStarting({ prefill: prefillFrom(c) })} />)}
+        <StartChallengeSheet open={!!starting} onClose={() => setStarting(null)} store={store} data={data} today={today} prefill={starting?.prefill} onStarted={(c) => setPage({ kind: 'challenge', id: c.id })} />
+      </Screen>
+    )
+  }
+  if (store && page.kind === 'history') {
+    return <Screen id="progress">{pushed('history', <ChallengeHistory data={data} today={today} onBack={() => setPage({ kind: 'list' })} onOpen={(id) => setPage({ kind: 'challenge', id })} />)}</Screen>
+  }
 
   return (
     <Screen id="progress">
@@ -94,10 +129,12 @@ export function ProgressScreen({ goTo, progress, todayLabel, data, today, onOpen
               <HabitBars rows={bars} rangeLabel={rangeLong(range)} onOpen={onOpenHabit} />
               {insight && <InsightCard insight={insight} />}
               {recap.complete && recap.daysWithScore > 0 && <RecapCard week={recap} reward={data.settings.reward} />}
+              {store && <ChallengeSection data={data} today={today} onOpen={(id) => setPage({ kind: 'challenge', id })} onStart={(prefill) => setStarting({ prefill: prefill ?? null })} onHistory={() => setPage({ kind: 'history' })} />}
             </m.div>
           </m.div>
         </>
       )}
+      {store && <StartChallengeSheet open={!!starting} onClose={() => setStarting(null)} store={store} data={data} today={today} prefill={starting?.prefill} onStarted={(c) => setPage({ kind: 'challenge', id: c.id })} />}
     </Screen>
   )
 }

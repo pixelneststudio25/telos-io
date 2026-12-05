@@ -19,6 +19,7 @@ import { Screen, Greeting, forceSkeleton } from '../Screens'
 import { TodaySkeleton } from '../../components/Skeleton'
 import { Carousel, SeasonCard, TodayCard, activeSeason } from './Cards'
 import { InsightCard } from '../progress/InsightCard'
+import { TodayChallengeCard, todayChallenge } from '../challenges/TodayChallengeCard'
 import { useInsight } from '../progress/useInsight'
 import { DayList } from './DayList'
 import type { RowApi } from './HabitRow'
@@ -29,7 +30,7 @@ import { NextUpCard, pickNextUp } from './NextUp'
 const relative = (key: string, today: string) =>
   key === today ? 'Today' : key === addDays(today, -1) ? 'Yesterday' : key === addDays(today, 1) ? 'Tomorrow' : fromKey(key).toLocaleDateString('en-US', { weekday: 'long' })
 
-export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = false, onTestTools }: { store: Store; goTo: (t: TabId) => void; onCreate: () => void; onEdit: (id: string) => void; showTestTools?: boolean; onTestTools?: () => void }) {
+export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = false, onTestTools, onOpenChallenge }: { store: Store; goTo: (t: TabId) => void; onCreate: () => void; onEdit: (id: string) => void; showTestTools?: boolean; onTestTools?: () => void; onOpenChallenge?: (id: string) => void }) {
   const { data, timer } = useStore(store)
   const settings = data.settings
   const toast = useToast()
@@ -64,6 +65,7 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
   const yOpen = useMemo(() => (isToday ? buildDay(data, yesterday, today, ctx).rows.filter((r) => r.state === 'open').length : 0), [isToday, data, yesterday, today, ctx])
   const season = activeSeason(data.seasons, date)
   const insight = useInsight(data, today)
+  const challengeNow = useMemo(() => todayChallenge(data, today), [data, today])
   const nextUp = isToday && access === 'editable' && !view.paused ? pickNextUp(view.rows, timer?.habitId) : undefined
   const listView = useMemo(() => (nextUp ? { ...view, rows: view.rows.filter((r) => r.habit.id !== nextUp.habit.id) } : view), [view, nextUp])
   const timerHabit = timer ? data.habits.find((h) => h.id === timer.habitId) : undefined
@@ -135,6 +137,7 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
             {[
               <TodayCard key="t" view={view} label={isToday ? 'Today' : relative(date, today)} streak={bestStreak(view.rows)} isToday={isToday} isFuture={access === 'future'} />,
               season ? <SeasonCard key="s" season={season} on={date} /> : null,
+              isToday && challengeNow && onOpenChallenge ? <TodayChallengeCard key="c" challenge={challengeNow} data={data} today={today} onOpen={onOpenChallenge} /> : null,
               isToday && insight ? <InsightCard key="i" insight={insight} fill /> : null,
             ]}
           </Carousel>

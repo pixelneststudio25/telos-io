@@ -18,6 +18,7 @@ import { YouScreen } from './Screens'
 import { ProgressScreen } from './progress/ProgressScreen'
 import { HabitsScreen } from './habits/HabitsScreen'
 import { TodayScreen } from './today/TodayScreen'
+import { ChallengeCloseout } from './challenges/ChallengeCloseout'
 import { Store, useStore } from '../state/store'
 import type { TelosDB } from '../state/db'
 import { spring } from '../motion/tokens'
@@ -66,6 +67,9 @@ function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState
   const [editing, setEditing] = useState<string | null>(null)
   /** Set when a Progress bar asks to open a habit; Habits reads it once on arrival. */
   const [habitToOpen, setHabitToOpen] = useState<string | null>(null)
+  /** Set when the Today card or the close-out sheet asks to open a challenge; Progress reads it once on arrival. */
+  const [challengeToOpen, setChallengeToOpen] = useState<string | null>(null)
+  const openChallenge = useCallback((id: string) => { setChallengeToOpen(id); setTab('progress') }, [])
   const [temporarySeasonId, setTemporarySeasonId] = useState('')
   const dir = useScrollDirection()
   const settings = live.settings
@@ -100,13 +104,14 @@ function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState
       <div id="scroller">
       <div id="page" className="mx-auto max-w-[480px] px-5">
         <OfflinePill />
-        {tab === 'today' && <TodayScreen store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} showTestTools={import.meta.env.DEV} onTestTools={() => setTestToolsOpen(true)} />}
+        {tab === 'today' && <TodayScreen store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} showTestTools={import.meta.env.DEV} onTestTools={() => setTestToolsOpen(true)} onOpenChallenge={openChallenge} />}
         {tab === 'habits' && <HabitsScreen store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} progress={progress} todayLabel={todayLabel} onSubpage={setHabitsSub} openHabitId={habitToOpen} onOpenedHabit={() => setHabitToOpen(null)} />}
-        {tab === 'progress' && <ProgressScreen goTo={setTab} progress={progress} todayLabel={todayLabel} data={live} today={todayKey} onOpenHabit={(id) => { setHabitToOpen(id); setTab('habits') }} />}
+        {tab === 'progress' && <ProgressScreen goTo={setTab} progress={progress} todayLabel={todayLabel} data={live} today={todayKey} onOpenHabit={(id) => { setHabitToOpen(id); setTab('habits') }} store={store} openChallengeId={challengeToOpen} onOpenedChallenge={() => setChallengeToOpen(null)} />}
         {tab === 'you' && <YouScreen goTo={setTab} name={settings.name} progress={progress} />}
       </div>
       </div>
       <Nav active={tab} onChange={setTab} />
+      <ChallengeCloseout data={live} store={store} today={todayKey} onView={openChallenge} />
       <Fab hidden={dir === 'down' || tab === 'progress' || tab === 'you' || (tab === 'habits' && habitsSub)} open={adding} side={settings.addSide} onClick={adding ? closeAdd : openAdd} />
       {import.meta.env.DEV && <Sheet open={testToolsOpen} onClose={() => setTestToolsOpen(false)} title="Test data" footer={<button type="button" onClick={() => setTestToolsOpen(false)} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink">Close</button>}><TestTools store={store} onDone={() => setTestToolsOpen(false)} /></Sheet>}
       {hasOpenedAdd && <Suspense fallback={null}><AddHabitSheet open={adding} onClose={closeAdd} store={store} habit={editing ? live.habits.find((h) => h.id === editing) ?? null : null} onViewHabits={() => setTab('habits')} initialSeasonId={temporarySeasonId} /></Suspense>}
