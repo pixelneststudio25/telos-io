@@ -133,6 +133,14 @@ function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState
     applyTheme(settings.theme)
   }, [settings.theme])
 
+  // Reminders: keep the server's schedule in step and react to pushes. Loaded on demand to keep the first load light.
+  useEffect(() => {
+    let stops: Array<() => void> = []
+    let live = true
+    void import('../lib/pushSync').then((m) => { if (live) stops = [m.startPushSync(store), m.listenForPush(store)] })
+    return () => { live = false; stops.forEach((stop) => stop()) }
+  }, [store])
+
   const closeAdd = useCallback(() => { setAdding(false); setEditing(null); setTemporarySeasonId('') }, [])
   const openAdd = useCallback(() => { setEditing(null); setTemporarySeasonId(''); setHasOpenedAdd(true); setAdding(true) }, [])
   const edit = useCallback((id: string) => { setEditing(id); setTemporarySeasonId(''); setHasOpenedAdd(true); setAdding(true) }, [])

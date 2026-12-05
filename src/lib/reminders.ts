@@ -1,7 +1,7 @@
 import type { Habit } from '../domain/types'
 
-/** Flip to true in P7.4, when the service worker, subscription and sender exist. Until then the page says so plainly. */
-export const DELIVERY_LIVE = false
+/** True when this build has the Supabase and VAPID settings that push delivery needs. Otherwise the page says so plainly. */
+export const DELIVERY_LIVE = Boolean(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY && import.meta.env.VITE_VAPID_PUBLIC_KEY)
 
 export type Permission = 'unsupported' | 'default' | 'granted' | 'denied'
 
