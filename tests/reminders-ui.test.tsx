@@ -6,7 +6,7 @@ import { TelosDB, replaceAll } from '../src/state/db'
 import { Store } from '../src/state/store'
 import { dataWith, habit } from './helpers'
 
-afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals() })
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.unstubAllEnvs() })
 beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2026-12-05T09:00:00')) })
 
 let n = 0
@@ -115,8 +115,15 @@ describe('Reminders page', () => {
     expect(screen.getByText(/iPhone uses its system sound/)).toBeTruthy()
   })
 
-  it('is honest that delivery is not live yet', async () => {
+  it('is honest that delivery is not live in a build without the push settings', async () => {
+    vi.stubEnv('VITE_SUPABASE_URL', ''); vi.stubEnv('VITE_SUPABASE_ANON_KEY', ''); vi.stubEnv('VITE_VAPID_PUBLIC_KEY', '')
     await mount()
     expect(screen.getByText(/Delivery switches on in the next update/)).toBeTruthy()
+  })
+
+  it('drops that line when the build has the push settings', async () => {
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://example.supabase.co'); vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'anon'); vi.stubEnv('VITE_VAPID_PUBLIC_KEY', 'key')
+    await mount()
+    expect(screen.queryByText(/Delivery switches on in the next update/)).toBeNull()
   })
 })
