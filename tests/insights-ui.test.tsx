@@ -111,7 +111,7 @@ describe('Insight in the Today carousel', () => {
     await mount({ ...emptyData(), ...improving() })
     const card = await screen.findByTestId('insight-card')
     expect(card.dataset.insight).toBe('improving')
-    fireEvent.click(screen.getByRole('button', { name: 'Previous day' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Previous day/ }))
     await waitFor(() => expect(screen.queryByTestId('insight-card')).toBeNull())
   })
 
