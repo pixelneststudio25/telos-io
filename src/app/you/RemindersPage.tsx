@@ -3,7 +3,7 @@ import { SettingsGroup, SettingsRow } from '../../components/settings'
 import { TimeSheet } from '../../components/TimeSheet'
 import { Toggle } from '../../components/Toggle'
 import type { Habit } from '../../domain/types'
-import { DAY_NAMES, DEFAULT_QUIET, DELIVERY_LIVE, askPermission, clock12, defaultReminder, permissionState, type Permission } from '../../lib/reminders'
+import { DAY_NAMES, DEFAULT_QUIET, askPermission, deliveryLive, clock12, defaultReminder, permissionState, type Permission } from '../../lib/reminders'
 import { useStore, type Store } from '../../state/store'
 import { isIosBrowserTab } from './dataActions'
 
@@ -30,7 +30,7 @@ export function StatusCard({ permission, onAsk }: { permission: Permission; onAs
     <div role="status" data-testid="reminder-status" className="mt-7 rounded-card bg-surface p-4">
       <p className="font-semibold">{copy.title}</p>
       <p className="mt-1 text-sm leading-6 text-muted">{copy.body}</p>
-      {!DELIVERY_LIVE && <p className="mt-2 text-sm leading-6 text-muted">Delivery switches on in the next update. Your choices are saved now.</p>}
+      {!deliveryLive() && <p className="mt-2 text-sm leading-6 text-muted">Delivery switches on in the next update. Your choices are saved now.</p>}
       {permission === 'default' && <button type="button" onClick={onAsk} className="mt-3 h-12 w-full rounded-control bg-ink font-semibold text-on-ink">Allow notifications</button>}
     </div>
   )

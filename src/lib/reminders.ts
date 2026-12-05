@@ -1,7 +1,7 @@
 import type { Habit } from '../domain/types'
 
 /** True when this build has the Supabase and VAPID settings that push delivery needs. Otherwise the page says so plainly. */
-export const DELIVERY_LIVE = Boolean(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY && import.meta.env.VITE_VAPID_PUBLIC_KEY)
+export const deliveryLive = (): boolean => Boolean(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY && import.meta.env.VITE_VAPID_PUBLIC_KEY)
 
 export type Permission = 'unsupported' | 'default' | 'granted' | 'denied'
 
