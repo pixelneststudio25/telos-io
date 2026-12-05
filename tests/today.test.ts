@@ -1,4 +1,4 @@
-import { accessOf, bestStreak, blockOfHour, buildDay, clock, completion, finalize, formatReminder, groupRows, isEmptyLog, makeCtx, orderRows, shieldsLeft, timerSeconds } from '../src/domain/today'
+import { accessOf, bestStreak, buildDay, clock, completion, effectiveHour, finalize, formatReminder, isEmptyLog, isOverdue, makeCtx, scheduledHour, sectionOf, sectionRows, shieldsLeft, snoozeHour, timerSeconds } from '../src/domain/today'
 import { emptyData, type Data } from '../src/domain/types'
 import { sampleData } from '../src/state/samples'
 import { D, habit, item } from './helpers'
@@ -57,33 +57,71 @@ describe('buildDay', () => {
 
 describe('grouping and order', () => {
   const rows = (...hs: ReturnType<typeof habit>[]) => view(data({ habits: hs })).rows
-  it('orders by reminder time, then time block, then the user’s order', () => {
-    const r = rows(
-      habit({ id: 'late', order: 0, timeOfDay: 'evening' }),
-      habit({ id: 'early', order: 1, timeOfDay: 'morning' }),
-      habit({ id: 'timed', order: 2, timeOfDay: 'evening', reminder: '06:30' }),
-      habit({ id: 'any', order: 3, timeOfDay: 'anytime' }),
-    )
-    expect(orderRows(r).map((x) => x.habit.id)).toEqual(['timed', 'early', 'late', 'any'])
+  const snoozed = (h: ReturnType<typeof habit>, to: number) => view(data({ habits: [h], logs: [{ habitId: h.id, date: D.fri, done: false, snoozedTo: to }] })).rows[0]
+
+  it('schedules by reminder hour, else the start of the time block, else anytime', () => {
+    expect(scheduledHour(habit({ reminder: '20:30' }))).toBe(20)
+    expect(scheduledHour(habit({ timeOfDay: 'morning' }))).toBe(8)
+    expect(scheduledHour(habit({ timeOfDay: 'evening' }))).toBe(19)
+    expect(scheduledHour(habit({ timeOfDay: 'anytime' }))).toBeNull()
   })
-  it('puts the current block, anytime and overdue habits in Now, the rest in Later, finished in Done', () => {
+  it('puts anytime and habits due within two hours in Now, later ones in Later, finished in Done', () => {
     const r = rows(
-      habit({ id: 'm', timeOfDay: 'morning' }), habit({ id: 'a', timeOfDay: 'afternoon', order: 1 }),
-      habit({ id: 'e', timeOfDay: 'evening', order: 2 }), habit({ id: 'x', timeOfDay: 'anytime', order: 3 }),
+      habit({ id: 'any', timeOfDay: 'anytime' }), habit({ id: 'soon', order: 1, reminder: '11:00' }),
+      habit({ id: 'edge', order: 2, reminder: '12:30' }), habit({ id: 'late', order: 3, timeOfDay: 'evening' }),
     )
-    const g = groupRows(r, 'afternoon')
-    expect(g.now.map((x) => x.habit.id).sort()).toEqual(['a', 'm', 'x'])
-    expect(g.later).toEqual([{ block: 'evening', rows: [expect.objectContaining({ habit: expect.objectContaining({ id: 'e' }) })] }])
-    expect(g.done).toEqual([])
+    const s = sectionRows(r, 10, true)
+    expect(s.now.map((x) => x.habit.id)).toEqual(['soon', 'edge', 'any'])
+    expect(s.later.map((x) => x.habit.id)).toEqual(['late'])
+    expect(sectionRows(r, 11, true).now.map((x) => x.habit.id)).toContain('edge')
+    expect(sectionOf(r[0], 10, true)).toBe('now')
+  })
+  it('lists timed habits before anytime ones, and the hero is the first open Now row', () => {
+    const r = rows(habit({ id: 'any', timeOfDay: 'anytime' }), habit({ id: 'timed', order: 1, reminder: '09:00' }))
+    const s = sectionRows(r, 9, true)
+    expect(s.now.map((x) => x.habit.id)).toEqual(['timed', 'any'])
+    expect(s.hero?.habit.id).toBe('timed')
+  })
+  it('has no hero when Now is empty, and never makes a done habit the hero', () => {
+    expect(sectionRows(rows(habit({ timeOfDay: 'evening' })), 6, true).hero).toBeUndefined()
+    const d = data({ habits: [habit({ id: 'a' })], logs: [{ habitId: 'a', date: D.fri, done: true }] })
+    expect(sectionRows(view(d).rows, 9, true).hero).toBeUndefined()
+  })
+  it('never uses Later on a past day, and has no hero there', () => {
+    const r = rows(habit({ id: 'a', timeOfDay: 'evening' }), habit({ id: 'b', order: 1, timeOfDay: 'anytime' }))
+    const s = sectionRows(r, 9, false)
+    expect(s.later).toEqual([])
+    expect(s.now).toHaveLength(2)
+    expect(s.hero).toBeUndefined()
   })
   it('keeps a just-finished row in place until it is settled', () => {
     const d = data({ habits: [habit({ id: 'a' }), habit({ id: 'b', order: 1 })], logs: [{ habitId: 'a', date: D.fri, done: true }] })
     const r = view(d).rows
-    expect(groupRows(r, 'morning', () => false).done).toHaveLength(0)
-    expect(groupRows(r, 'morning', () => true).done.map((x) => x.habit.id)).toEqual(['a'])
+    expect(sectionRows(r, 9, true, () => false).done).toHaveLength(0)
+    expect(sectionRows(r, 9, true, () => true).done.map((x) => x.habit.id)).toEqual(['a'])
   })
-  it('maps hours to blocks', () => {
-    expect([5, 11, 12, 16, 17, 23].map(blockOfHour)).toEqual(['morning', 'morning', 'afternoon', 'afternoon', 'evening', 'evening'])
+  it('a snooze moves a habit later, and into Later when it leaves the window', () => {
+    const h = habit({ id: 'a', reminder: '10:00' })
+    expect(sectionRows([view(data({ habits: [h] })).rows[0]], 9, true).now).toHaveLength(1)
+    const r = snoozed(h, 13)
+    expect(effectiveHour(r)).toBe(13)
+    expect(sectionRows([r], 9, true).later).toHaveLength(1)
+  })
+  it('flags overdue only past one hour, only today, only while open', () => {
+    const r = rows(habit({ reminder: '08:00' }))[0]
+    expect(isOverdue(r, 9, true)).toBe(false)
+    expect(isOverdue(r, 10, true)).toBe(true)
+    expect(isOverdue(r, 10, false)).toBe(false)
+  })
+  it('snoozes three hours past the later of now and the schedule, capped at 23', () => {
+    const r = rows(habit({ reminder: '08:00' }))[0]
+    expect(snoozeHour(r, 10)).toBe(13)
+    expect(snoozeHour(rows(habit({ reminder: '15:00' }))[0], 10)).toBe(18)
+    expect(snoozeHour(rows(habit({ timeOfDay: 'anytime' }))[0], 10)).toBe(13)
+    expect(snoozeHour(rows(habit({ reminder: '22:00' }))[0], 22)).toBe(23)
+  })
+  it('keeps a snooze-only log from being treated as empty', () => {
+    expect(isEmptyLog({ habitId: 'a', date: D.fri, done: false, snoozedTo: 14 })).toBe(false)
   })
 })
 
