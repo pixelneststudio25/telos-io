@@ -3,6 +3,7 @@ import { fmtDate } from '../challenges/shared'
 
 /** Every row on the You hub that opens a subscreen. Later batches replace the placeholder body for their ids. */
 export type YouPageId =
+  | 'name'
   | 'appearance' | 'reward' | 'weekstart' | 'haptics' | 'addside'
   | 'reminders'
   | 'backup' | 'restore' | 'csv' | 'archived' | 'storage'
@@ -11,7 +12,7 @@ export type YouPageId =
   | 'erase'
 
 export const PAGE_TITLES: Record<YouPageId, string> = {
-  appearance: 'Appearance', reward: 'Reward style', weekstart: 'Week starts on', haptics: 'Haptics', addside: 'Add button side',
+  name: 'Name', appearance: 'Appearance', reward: 'Reward style', weekstart: 'Week starts on', haptics: 'Haptics', addside: 'Add button side',
   reminders: 'Reminders',
   backup: 'Back up now', restore: 'Restore', csv: 'Export CSV', archived: 'Archived habits', storage: 'Storage status',
   seasons: 'Seasons', pause: 'Pause',
@@ -26,6 +27,7 @@ const REWARD = { quiet: 'Quiet', balanced: 'Balanced', full: 'Full' } as const
 export function rowValue(id: YouPageId, data: Data, today: DateKey): string {
   const s = data.settings
   switch (id) {
+    case 'name': return s.name.trim() || 'Add your name'
     case 'appearance': return THEME[s.theme]
     case 'reward': return REWARD[s.reward]
     case 'weekstart': return s.weekStart === 1 ? 'Monday' : 'Sunday'

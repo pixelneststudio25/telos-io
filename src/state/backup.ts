@@ -24,6 +24,8 @@ const settings = z.object({
   remindersOn: z.boolean().default(false), summaryTime: clock.default('20:00'), quiet: z.object({ from: clock, to: clock }).optional(),
   recapDay: z.number().int().min(0).max(6).default(0), recapTime: clock.default('18:00'),
   timerAlert: z.boolean().default(false), hideNames: z.boolean().default(false), lastBackupAt: z.string().optional(),
+  // Added in v6.
+  onboarded: z.boolean().optional(), intention: z.string().max(200).optional(),
 })
 const habitNote = z.object({ id: z.string(), habitId: z.string(), date: key, text: z.string(), createdAt: z.string(), updatedAt: z.string() })
 const season = z.object({ id: z.string(), name: z.string(), startsAt: key, endsAt: key, intention: z.string().optional(), habitIds: z.array(z.string()), closeoutSeenAt: key.optional() })
@@ -40,12 +42,13 @@ const data = z.object({
   shields: z.array(z.object({ habitId: z.string(), date: key })), settings,
 })
 const envelopeV3 = z.object({ app: z.literal('telos'), version: z.literal(3), exportedAt: z.string(), data })
-const envelopeFor = <V extends 4 | 5>(version: V) => z.object({ app: z.literal('telos'), version: z.literal(version), exportedAt: z.string(), data: data.extend({ challenges: z.array(challenge) }) })
+const envelopeFor = <V extends 4 | 5 | 6>(version: V) => z.object({ app: z.literal('telos'), version: z.literal(version), exportedAt: z.string(), data: data.extend({ challenges: z.array(challenge) }) })
 const envelopeV4 = envelopeFor(4)
 const envelopeV5 = envelopeFor(5)
+const envelopeV6 = envelopeFor(6)
 const envelopeV2 = z.object({ app: z.literal('telos'), version: z.literal(2), exportedAt: z.string(), data: data.omit({ habitNotes: true }).extend({ habitNotes: z.array(habitNote).optional() }) })
 
-export const BACKUP_VERSION = 5
+export const BACKUP_VERSION = 6
 export const NOT_A_BACKUP = "That file isn't a Telos backup"
 
 export class BackupError extends Error {
@@ -63,31 +66,34 @@ function challengesConsistent(d: Data): boolean {
   return ids.size === d.challenges.length && open.length <= 1 && d.challenges.every((c) => c.habitIds.length > 0 && new Set(c.habitIds).size === c.habitIds.length && c.habitIds.every((id) => habitIds.has(id)))
 }
 
-/** Validates a backup file. Accepts v5, v4, v3, v2 and pre-redesign v1 state. Throws BackupError, changes nothing. */
+/** A file from before v6 belongs to someone who already uses Telos, so restoring it never sends them through setup. */
+const asOnboarded = (d: Data): Data => ({ ...d, settings: { ...d.settings, onboarded: true } })
+
+/** Validates a backup file. Accepts v6, v5, v4, v3, v2 and pre-redesign v1 state. Throws BackupError, changes nothing. */
 export function parseBackup(text: string, today: DateKey): Data {
   let raw: unknown
   try { raw = JSON.parse(text) } catch { throw new BackupError() }
   if (typeof raw !== 'object' || raw === null) throw new BackupError()
   const o = raw as Record<string, unknown>
-  if (o.app === 'telos' && (o.version === 4 || o.version === 5)) {
-    const r = (o.version === 5 ? envelopeV5 : envelopeV4).safeParse(raw)
+  if (o.app === 'telos' && (o.version === 4 || o.version === 5 || o.version === 6)) {
+    const r = (o.version === 6 ? envelopeV6 : o.version === 5 ? envelopeV5 : envelopeV4).safeParse(raw)
     if (!r.success) throw new BackupError()
     const d = r.data.data as Data
     if (!challengesConsistent(d)) throw new BackupError()
-    return d
+    return o.version === 6 ? d : asOnboarded(d)
   }
   if (o.app === 'telos' && o.version === 3) {
     const r = envelopeV3.safeParse(raw)
     if (!r.success) throw new BackupError()
-    return { ...r.data.data, challenges: [] } as Data
+    return asOnboarded({ ...r.data.data, challenges: [] } as Data)
   }
   if (o.app === 'telos' && o.version === 2) {
     const r = envelopeV2.safeParse(raw)
     if (!r.success) throw new BackupError()
-    return { ...r.data.data, habitNotes: [], challenges: [] } as Data
+    return asOnboarded({ ...r.data.data, habitNotes: [], challenges: [] } as Data)
   }
   const legacy = Array.isArray(o.habits) ? o : typeof o.state === 'object' && o.state ? (o.state as Record<string, unknown>) : null
-  if (legacy && Array.isArray(legacy.habits)) return migrateLegacy(legacy, today)
+  if (legacy && Array.isArray(legacy.habits)) return asOnboarded(migrateLegacy(legacy, today))
   throw new BackupError()
 }
 

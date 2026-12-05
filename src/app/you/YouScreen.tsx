@@ -14,6 +14,7 @@ import { HowPage, WhatsNewPage } from './AboutPages'
 import { BackupPage, CsvPage, ErasePage, RestorePage, StoragePage } from './DataPages'
 import { backupNudge } from './dataActions'
 import { PausePage } from './PausePage'
+import { NamePage } from './NamePage'
 import { RemindersPage } from './RemindersPage'
 import { useBackLayer } from '../../lib/backstack'
 import { SeasonsPage } from './SeasonsPage'
@@ -40,6 +41,7 @@ export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived }: { 
     const s = data.settings
     const body = (() => {
       switch (page) {
+        case 'name': return <NamePage store={store} name={s.name} />
         case 'appearance': return <AppearancePage store={store} theme={s.theme} />
         case 'reward': return <RewardPage store={store} reward={s.reward} />
         case 'weekstart': return <WeekStartPage store={store} weekStart={s.weekStart} />
@@ -74,6 +76,7 @@ export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived }: { 
             <button type="button" onClick={() => setPage('backup')} className="mt-3 h-12 w-full rounded-control bg-ink font-semibold text-on-ink">Back up today</button>
           </section>
         )}
+        <SettingsGroup title="Profile">{row('name')}</SettingsGroup>
         <SettingsGroup title="Experience">{(['appearance', 'reward', 'weekstart', 'haptics', 'addside'] as const).map(row)}</SettingsGroup>
         <SettingsGroup title="Reminders">{row('reminders')}</SettingsGroup>
         <SettingsGroup title="Data">{(['backup', 'restore', 'csv', 'archived', 'storage'] as const).map(row)}</SettingsGroup>

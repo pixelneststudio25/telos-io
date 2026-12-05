@@ -580,6 +580,28 @@ export class Store {
     for (const k of DEVICE_KEYS) { try { storage?.removeItem(k) } catch { /* storage unavailable */ } }
     return true
   }
+  /**
+   * Finishes setup: adds the chosen starter habits and saves the name (and intention) and the onboarded flag in one go.
+   * Saves first, then shows it, so a failed save leaves the screen and the database as they were. Returns false on failure.
+   * Habits are added after any that exist, so "Replay setup" never reorders or removes anything.
+   */
+  async completeOnboarding(input: { name: string; intention?: string; habits: Habit[] }): Promise<boolean> {
+    const cur = this.snap.data
+    const base = cur.habits.reduce((n, h) => Math.max(n, h.order + 1), 0)
+    const added = input.habits.map((h, i) => ({ ...h, order: base + i }))
+    const name = input.name.trim().slice(0, 40)
+    const intention = input.intention?.trim().slice(0, 200)
+    const settings: Settings = { ...cur.settings, name: name || cur.settings.name, onboarded: true, ...(intention ? { intention } : {}) }
+    try {
+      await this.db.transaction('rw', this.db.habits, this.db.kv, async () => {
+        await this.db.habits.bulkPut(added)
+        await this.db.kv.put({ key: 'settings', value: settings })
+      })
+    } catch (e) { this.onError(e); return false }
+    const habits = [...cur.habits, ...added].sort((a, b) => a.order - b.order)
+    this.commit({ data: { ...cur, habits, settings } })
+    return true
+  }
   async updateSettings(patch: Partial<Settings>) {
     const settings = { ...this.snap.data.settings, ...patch }
     this.commit({ data: { ...this.snap.data, settings } })

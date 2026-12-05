@@ -123,6 +123,10 @@ export interface Settings {
   hideNames: boolean
   /** ISO timestamp of the last backup the person downloaded. */
   lastBackupAt?: string
+  /** Pass 8. True once setup is finished or skipped. Absent on older data; see `isOnboarded`. */
+  onboarded?: boolean
+  /** Pass 8. One line: what the person is building toward. Optional. */
+  intention?: string
 }
 
 /** A running timer. Time is kept by timestamp, so it stays correct while the app is closed. */
