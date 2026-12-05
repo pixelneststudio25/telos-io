@@ -1,9 +1,6 @@
 import { m, useReducedMotion } from 'motion/react'
 import { useEffect, useState, type ReactNode } from 'react'
-import { EmptyState } from '../components/EmptyState'
-import { ScreenHeader, type HeaderProgress } from '../components/ScreenHeader'
 import { duration, ease } from '../motion/tokens'
-import type { TabId } from '../components/Nav'
 
 /** Tab content fades in and rises 8 px. Tabs are peers with no order, so nothing slides sideways. */
 export function Screen({ id, children }: { id: string; children: ReactNode }) {
@@ -30,14 +27,5 @@ export function Greeting({ name, onAvatar }: { name: string; onAvatar: () => voi
       <button onClick={onAvatar} aria-label="Open You" className="grid size-8 place-items-center rounded-full bg-ink text-sm font-medium text-on-ink">{(name[0] ?? 'T').toUpperCase()}</button>
       {words && <p className="text-sm text-muted">{name ? `${hello}, ${name}` : hello}</p>}
     </div>
-  )
-}
-
-export function YouScreen({ goTo, name, progress }: { goTo: (t: TabId) => void; name?: string; progress?: HeaderProgress }) {
-  return (
-    <Screen id="you">
-      <ScreenHeader title="You" subline={name || 'Your space'} progress={progress} />
-      <EmptyState title="Your settings live here" body="Appearance, reminders and backups arrive in a later pass." action="Back to Today" onAction={() => goTo('today')} />
-    </Screen>
   )
 }

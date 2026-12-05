@@ -3,7 +3,11 @@ import type { Challenge, ChallengeEndReason, Data, DateKey, Habit, HabitNote, Lo
 import { CHALLENGE_LENGTHS, evaluateChallenge, habitProblem, isChallengeOpen } from '../domain/challenge'
 import { finalize, isEmptyLog, shieldsLeft, timerSeconds } from '../domain/today'
 import { addDays, toKey } from '../domain/dates'
+import { emptyData } from '../domain/types'
 import { TelosDB, replaceAll } from './db'
+
+/** Small per-device conveniences kept in localStorage. Erasing everything clears them too, including the old pre-redesign state. */
+export const DEVICE_KEYS = ['telos.v1', 'telos.insight.last', 'telos.greetedOn']
 
 const newChallengeId = () => typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `c-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 
@@ -522,6 +526,24 @@ export class Store {
     this.commit({ data, timer: null })
     await replaceAll(this.db, data).catch(this.onError)
     this.save(() => this.db.kv.delete('timer'))
+  }
+  /**
+   * Replaces everything with a restored backup. Saves first, then shows it, so a failed save never leaves the
+   * screen ahead of the database. Returns what was there before (for Undo), or null when the save failed.
+   */
+  async restoreFromBackup(data: Data): Promise<Data | null> {
+    const previous = this.snap.data
+    try { await replaceAll(this.db, data); await this.db.kv.delete('timer') } catch (e) { this.onError(e); return null }
+    this.commit({ data, timer: null })
+    return previous
+  }
+  /** Erases habits, history, notes, Seasons, challenges and settings. Returns false when the save failed and nothing changed. */
+  async eraseAll(storage: Pick<Storage, 'removeItem'> | undefined = typeof localStorage !== 'undefined' ? localStorage : undefined): Promise<boolean> {
+    const empty = emptyData()
+    try { await replaceAll(this.db, empty); await this.db.kv.delete('timer') } catch (e) { this.onError(e); return false }
+    this.commit({ data: empty, timer: null })
+    for (const k of DEVICE_KEYS) { try { storage?.removeItem(k) } catch { /* storage unavailable */ } }
+    return true
   }
   async updateSettings(patch: Partial<Settings>) {
     const settings = { ...this.snap.data.settings, ...patch }

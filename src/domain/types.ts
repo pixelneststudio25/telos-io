@@ -93,6 +93,10 @@ export interface Challenge {
   closeoutSeenAt?: DateKey
 }
 
+/** 'HH:MM', 24-hour, local time. */
+export type ClockTime = string
+export interface QuietHours { from: ClockTime; to: ClockTime }
+
 export interface Settings {
   name: string
   weekStart: 0 | 1
@@ -102,6 +106,21 @@ export interface Settings {
   haptics: boolean
   sound: boolean
   pause?: { from: DateKey; to?: DateKey }
+  /** Pass 7. Whether the person wants reminders at all. Delivery needs the browser's permission as well. */
+  remindersOn: boolean
+  /** One evening summary a day. */
+  summaryTime: ClockTime
+  /** No notifications between these times. Off when absent. */
+  quiet?: QuietHours
+  /** Weekly recap, Sunday = 0. */
+  recapDay: 0 | 1 | 2 | 3 | 4 | 5 | 6
+  recapTime: ClockTime
+  /** Optional push when a timer finishes while the app is closed. */
+  timerAlert: boolean
+  /** Notification text says "a habit" instead of naming it. */
+  hideNames: boolean
+  /** ISO timestamp of the last backup the person downloaded. */
+  lastBackupAt?: string
 }
 
 /** A running timer. Time is kept by timestamp, so it stays correct while the app is closed. */
@@ -125,5 +144,6 @@ export interface Data {
 
 export const defaultSettings = (): Settings => ({
   name: '', weekStart: 1, theme: 'device', reward: 'balanced', addSide: 'right', haptics: true, sound: false,
+  remindersOn: false, summaryTime: '20:00', recapDay: 0, recapTime: '18:00', timerAlert: false, hideNames: false,
 })
 export const emptyData = (): Data => ({ habits: [], logs: [], notes: [], habitNotes: [], seasons: [], challenges: [], shields: [], settings: defaultSettings() })

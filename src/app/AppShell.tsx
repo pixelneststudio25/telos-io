@@ -14,7 +14,7 @@ import { emptyData, type Data, type TimerState } from '../domain/types'
 import { toKey } from '../domain/dates'
 import { buildDay, makeCtx } from '../domain/today'
 import { doneLabel, headerProgress } from './dayProgress'
-import { YouScreen } from './Screens'
+import { YouScreen } from './you/YouScreen'
 import { ProgressScreen } from './progress/ProgressScreen'
 import { HabitsScreen } from './habits/HabitsScreen'
 import { TodayScreen } from './today/TodayScreen'
@@ -107,7 +107,7 @@ function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState
         {tab === 'today' && <TodayScreen store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} showTestTools={import.meta.env.DEV} onTestTools={() => setTestToolsOpen(true)} onOpenChallenge={openChallenge} />}
         {tab === 'habits' && <HabitsScreen store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} progress={progress} todayLabel={todayLabel} onSubpage={setHabitsSub} openHabitId={habitToOpen} onOpenedHabit={() => setHabitToOpen(null)} />}
         {tab === 'progress' && <ProgressScreen goTo={setTab} progress={progress} todayLabel={todayLabel} data={live} today={todayKey} onOpenHabit={(id) => { setHabitToOpen(id); setTab('habits') }} store={store} openChallengeId={challengeToOpen} onOpenedChallenge={() => setChallengeToOpen(null)} />}
-        {tab === 'you' && <YouScreen goTo={setTab} name={settings.name} progress={progress} />}
+        {tab === 'you' && <YouScreen store={store} progress={progress} />}
       </div>
       </div>
       <Nav active={tab} onChange={setTab} />

@@ -3,6 +3,7 @@ import { migrateLegacy } from './migrate'
 import type { Data, DateKey } from '../domain/types'
 
 const key = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
 const item = z.object({ id: z.string(), name: z.string(), days: z.union([z.literal('all'), z.array(z.number().int().min(0).max(6))]), createdAt: key, archivedAt: key.optional(), scheduleHistory: z.array(z.object({ from: key, until: key, days: z.union([z.literal('all'), z.array(z.number().int().min(0).max(6))]) })).optional(), scheduleUpdatedAt: key.optional(), order: z.number() })
 const habit = z.object({
   id: z.string(), name: z.string(), type: z.enum(['done', 'count', 'timer', 'checklist']),
@@ -19,6 +20,10 @@ const settings = z.object({
   name: z.string(), weekStart: z.union([z.literal(0), z.literal(1)]), theme: z.enum(['device', 'light', 'dark']),
   reward: z.enum(['quiet', 'balanced', 'full']), addSide: z.enum(['left', 'right']), haptics: z.boolean(), sound: z.boolean(),
   pause: z.object({ from: key, to: key.optional() }).optional(),
+  // Added in v5. Defaults fill them in when an older backup is restored.
+  remindersOn: z.boolean().default(false), summaryTime: clock.default('20:00'), quiet: z.object({ from: clock, to: clock }).optional(),
+  recapDay: z.number().int().min(0).max(6).default(0), recapTime: clock.default('18:00'),
+  timerAlert: z.boolean().default(false), hideNames: z.boolean().default(false), lastBackupAt: z.string().optional(),
 })
 const habitNote = z.object({ id: z.string(), habitId: z.string(), date: key, text: z.string(), createdAt: z.string(), updatedAt: z.string() })
 const season = z.object({ id: z.string(), name: z.string(), startsAt: key, endsAt: key, intention: z.string().optional(), habitIds: z.array(z.string()), closeoutSeenAt: key.optional() })
@@ -35,10 +40,12 @@ const data = z.object({
   shields: z.array(z.object({ habitId: z.string(), date: key })), settings,
 })
 const envelopeV3 = z.object({ app: z.literal('telos'), version: z.literal(3), exportedAt: z.string(), data })
-const envelope = z.object({ app: z.literal('telos'), version: z.literal(4), exportedAt: z.string(), data: data.extend({ challenges: z.array(challenge) }) })
+const envelopeFor = <V extends 4 | 5>(version: V) => z.object({ app: z.literal('telos'), version: z.literal(version), exportedAt: z.string(), data: data.extend({ challenges: z.array(challenge) }) })
+const envelopeV4 = envelopeFor(4)
+const envelopeV5 = envelopeFor(5)
 const envelopeV2 = z.object({ app: z.literal('telos'), version: z.literal(2), exportedAt: z.string(), data: data.omit({ habitNotes: true }).extend({ habitNotes: z.array(habitNote).optional() }) })
 
-export const BACKUP_VERSION = 4
+export const BACKUP_VERSION = 5
 export const NOT_A_BACKUP = "That file isn't a Telos backup"
 
 export class BackupError extends Error {
@@ -56,14 +63,14 @@ function challengesConsistent(d: Data): boolean {
   return ids.size === d.challenges.length && open.length <= 1 && d.challenges.every((c) => c.habitIds.length > 0 && new Set(c.habitIds).size === c.habitIds.length && c.habitIds.every((id) => habitIds.has(id)))
 }
 
-/** Validates a backup file. Accepts v4, v3, v2 and pre-redesign v1 state. Throws BackupError, changes nothing. */
+/** Validates a backup file. Accepts v5, v4, v3, v2 and pre-redesign v1 state. Throws BackupError, changes nothing. */
 export function parseBackup(text: string, today: DateKey): Data {
   let raw: unknown
   try { raw = JSON.parse(text) } catch { throw new BackupError() }
   if (typeof raw !== 'object' || raw === null) throw new BackupError()
   const o = raw as Record<string, unknown>
-  if (o.app === 'telos' && o.version === 4) {
-    const r = envelope.safeParse(raw)
+  if (o.app === 'telos' && (o.version === 4 || o.version === 5)) {
+    const r = (o.version === 5 ? envelopeV5 : envelopeV4).safeParse(raw)
     if (!r.success) throw new BackupError()
     const d = r.data.data as Data
     if (!challengesConsistent(d)) throw new BackupError()
