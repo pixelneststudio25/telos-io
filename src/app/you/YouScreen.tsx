@@ -14,6 +14,8 @@ import { HowPage, WhatsNewPage } from './AboutPages'
 import { BackupPage, CsvPage, ErasePage, RestorePage, StoragePage } from './DataPages'
 import { backupNudge } from './dataActions'
 import { PausePage } from './PausePage'
+import { RemindersPage } from './RemindersPage'
+import { useBackLayer } from '../../lib/backstack'
 import { SeasonsPage } from './SeasonsPage'
 import { APP_VERSION } from '../../lib/version'
 
@@ -30,6 +32,9 @@ export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived }: { 
   // A pushed page starts at the top, and the hub comes back where it was.
   useEffect(() => { (document.getElementById('scroller') as HTMLElement | null)?.scrollTo?.(0, 0) }, [page])
 
+  // The phone's Back button and back gesture close a pushed page, like Progress and Habits.
+  useBackLayer(page !== null, () => setPage(null))
+
   if (page) {
     const back = () => setPage(null)
     const s = data.settings
@@ -40,6 +45,7 @@ export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived }: { 
         case 'weekstart': return <WeekStartPage store={store} weekStart={s.weekStart} />
         case 'haptics': return <HapticsPage store={store} haptics={s.haptics} />
         case 'addside': return <AddSidePage store={store} addSide={s.addSide} />
+        case 'reminders': return <RemindersPage store={store} />
         case 'pause': return <PausePage store={store} pause={s.pause} today={today} />
         case 'seasons': return <SeasonsPage data={data} today={today} onOpen={() => onOpenSeasons?.()} />
         case 'backup': return <BackupPage store={store} data={data} />
