@@ -7,8 +7,10 @@ interface Item extends ToastInput { id: number }
 const Ctx = createContext<(t: ToastInput) => void>(() => {})
 export const useToast = () => useContext(Ctx)
 export const TOAST_MS = 3000
+/** A toast with Undo stays a little longer, so there is time to reach it. */
+export const TOAST_UNDO_MS = 4500
 
-/** One toast at a time, above the nav bar, auto-dismisses in 3 s, swipe sideways to dismiss, Undo where reversible. */
+/** One toast at a time, above the nav bar, auto-dismisses in 3 s (4.5 s with Undo), swipe sideways to dismiss, Undo where reversible. */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [item, setItem] = useState<Item | null>(null)
   const id = useRef(0)
@@ -17,13 +19,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const show = useCallback((t: ToastInput) => {
     clearTimeout(timer.current)
     setItem({ ...t, id: ++id.current })
-    timer.current = setTimeout(() => setItem(null), TOAST_MS)
+    timer.current = setTimeout(() => setItem(null), t.action ? TOAST_UNDO_MS : TOAST_MS)
   }, [])
   useEffect(() => () => clearTimeout(timer.current), [])
   return (
     <Ctx.Provider value={show}>
       {children}
-      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--bottom-space)+16px)] z-[60] flex justify-center px-5">
+      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--bottom-space)+16px+var(--lift,0px))] z-[60] transition-[bottom] duration-300 flex justify-center px-5">
         <AnimatePresence mode="wait">
           {item && (
             <m.div key={item.id} drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.6}

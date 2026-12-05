@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
 import { m, useReducedMotion } from 'motion/react'
 import { CheckCircle } from '../../components/CheckCircle'
 import { Collapsible } from '../../components/Collapsible'
@@ -64,7 +64,7 @@ function Segments({ row }: { row: Row }) {
   )
 }
 
-export function HabitRow({ row, date, access, api, seconds, running, isToday, shieldsLeft, nowHour = 12, variant = 'normal', rise = false }: {
+export const HabitRow = memo(function HabitRow({ row, date, access, api, seconds, running, isToday, shieldsLeft, nowHour = 12, variant = 'normal', rise = false }: {
   row: Row; date: string; access: Access; api: RowApi
   seconds: number; running: boolean; isToday: boolean; shieldsLeft: number
   nowHour?: number; variant?: RowVariant
@@ -104,7 +104,7 @@ export function HabitRow({ row, date, access, api, seconds, running, isToday, sh
 
   const text = (
     <>
-      {hero && <span className="block text-[11px] font-semibold uppercase leading-4 tracking-[0.06em] text-accent">Up next</span>}
+      {hero && <span className="block text-[11px] font-semibold uppercase leading-4 tracking-[0.06em] text-accent-text">Up next</span>}
       <span className="relative inline-block max-w-full align-top">
         <span className={`block line-clamp-2 font-medium transition-colors duration-200 ${nameCls} ${dim ? 'text-muted' : ''}`}>{h.name}</span>
         {/* The goal line: a short gold line draws under the name when the habit is done. */}
@@ -113,7 +113,7 @@ export function HabitRow({ row, date, access, api, seconds, running, isToday, sh
       </span>
       {!compact && (
         <span className="block truncate text-[13px] leading-[18px] text-muted">
-          {caption(row).text}{overdue && <span className="font-medium text-accent"> · Earlier today</span>}
+          {caption(row).text}{overdue && <span className="font-medium text-accent-text"> · Earlier today</span>}
         </span>
       )}
       {!compact && <Segments row={row} />}
@@ -121,7 +121,7 @@ export function HabitRow({ row, date, access, api, seconds, running, isToday, sh
   )
 
   return (
-    <m.li layout="position" layoutId={`${date}-${h.id}`} transition={{ layout: spring.soft }} className="mb-2 list-none" data-state={row.state}
+    <m.li layout="position" layoutId={`${date}-${h.id}`} transition={{ layout: spring.soft }} className="mb-2 list-none" data-state={row.state} data-habit={h.id}
       variants={rise ? { hidden: reduced ? { opacity: 0 } : { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } } : undefined}>
       <GestureRow enabled={!locked} canComplete={open && !locked} canSnooze={canSnooze && !locked}
         onComplete={() => api.complete(h)} onSnooze={() => api.snooze(h, snoozeHour(row, nowHour))} onMenu={() => setMenu(true)}
@@ -221,7 +221,7 @@ export function HabitRow({ row, date, access, api, seconds, running, isToday, sh
       </Sheet>
     </m.li>
   )
-}
+})
 
 function MenuItem({ icon, label, hint, disabled, onClick }: { icon: IconName; label: string; hint?: string; disabled?: boolean; onClick: () => void }) {
   return (

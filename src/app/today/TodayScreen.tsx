@@ -6,10 +6,10 @@ import { Icon } from '../../icons'
 import { ScreenHeader } from '../../components/ScreenHeader'
 import { doneLabel, headerProgress } from '../dayProgress'
 import { useToast } from '../../components/Toast'
-import { useNow, useWakeLock } from '../../hooks/useNow'
+import { useNow } from '../../hooks/useNow'
 import { haptic } from '../../lib/haptics'
 import { addDays, fromKey, toKey } from '../../domain/dates'
-import { accessOf, bestStreak, buildDay, makeCtx, shieldsLeft, timerSeconds, MAX_DAYS_BACK } from '../../domain/today'
+import { accessOf, bestStreak, buildDay, makeCtx, shieldsLeft, MAX_DAYS_BACK } from '../../domain/today'
 import { daySlide, spring } from '../../motion/tokens'
 import { useStore, type Store } from '../../state/store'
 import type { Habit } from '../../domain/types'
@@ -22,7 +22,7 @@ import { TodayChallengeCard, todayChallenge } from '../challenges/TodayChallenge
 import { useInsight } from '../progress/useInsight'
 import { DayList } from './DayList'
 import type { RowApi } from './HabitRow'
-import { LiveStrip } from './LiveStrip'
+import { TimerBar } from './TimerBar'
 import { MonthSheet } from './MonthSheet'
 import { hourLabel } from './HabitRow'
 
@@ -53,15 +53,6 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
   useEffect(() => {
     if (prevToday.current !== today) { setDate((d) => (d === prevToday.current ? today : d)); prevToday.current = today }
   }, [today])
-
-  const running = !!timer
-  const nowMs = useNow(1000, running)
-  useWakeLock(running)
-  useEffect(() => {
-    if (!timer) return
-    const finished = store.tickTimer(nowMs)
-    if (finished) { toast({ message: `${finished.name} complete` }); haptic(settings.haptics, 'success') }
-  }, [nowMs, timer, store, toast, settings.haptics])
 
   const ctx = useMemo(() => makeCtx(data), [data])
   const view = useMemo(() => buildDay(data, date, today, ctx), [data, date, today, ctx])
@@ -96,7 +87,7 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
     return () => { delete document.documentElement.dataset.pastDay }
   }, [isToday])
 
-  const api: RowApi = {
+  const apiImpl: RowApi = {
     toggle: (h) => {
       const before = store.snapshotLog(h, date)
       const on = store.toggleDone(h, date)
@@ -141,6 +132,16 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
     tick: () => haptic(settings.haptics, 'tick'),
   }
 
+  // Rows receive one stable object, so memoised rows only re-render when their own data changes.
+  const apiRef = useRef(apiImpl)
+  apiRef.current = apiImpl
+  const api = useMemo<RowApi>(() => ({
+    toggle: (h) => apiRef.current.toggle(h), complete: (h) => apiRef.current.complete(h), snooze: (h, hr) => apiRef.current.snooze(h, hr),
+    setCount: (h, v) => apiRef.current.setCount(h, v), toggleItem: (h, id) => apiRef.current.toggleItem(h, id), start: (h) => apiRef.current.start(h),
+    pause: () => apiRef.current.pause(), finishTimer: (h) => apiRef.current.finishTimer(h), resetTimer: (h) => apiRef.current.resetTimer(h),
+    skip: (h, on) => apiRef.current.skip(h, on), shield: (h, on) => apiRef.current.shield(h, on), edit: (h) => apiRef.current.edit(h), tick: () => apiRef.current.tick(),
+  }), [])
+
   const pieces = date === today ? { label: 'Today' } : { label: relative(date, today) }
   const hasHabits = data.habits.some((h) => !h.archivedAt)
 
@@ -164,7 +165,7 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
 
       <div className="mt-2 flex items-center gap-2">
         <button type="button" onClick={() => setMonthOpen(true)} aria-haspopup="dialog" aria-label="Choose a day"
-          className="flex min-h-8 items-center gap-1 rounded-full bg-tint px-2.5 py-0.5 text-xs font-semibold text-accent">
+          className="flex min-h-8 items-center gap-1 rounded-full bg-tint px-2.5 py-0.5 text-xs font-semibold text-accent-text">
           {chipLabel(date, today)} <Icon name="chevronDown" size={14} />
         </button>
         {!isToday && (
@@ -180,7 +181,7 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
         <>
           <Carousel heroComplete={complete}>
             {[
-              <TodayCard key="t" view={view} label={isToday ? 'Today' : relative(date, today)} streak={bestStreak(view.rows)} isToday={isToday} isFuture={access === 'future'} />,
+              <TodayCard key="t" view={view} label={isToday ? 'Today' : relative(date, today)} streak={bestStreak(view.rows)} isToday={isToday} isFuture={access === 'future'} hour={new Date(minute).getHours()} />,
               season ? <SeasonCard key="s" season={season} on={date} /> : null,
               isToday && challengeNow && onOpenChallenge ? <TodayChallengeCard key="c" challenge={challengeNow} data={data} today={today} onOpen={onOpenChallenge} /> : null,
               isToday && insight ? <InsightCard key="i" insight={insight} fill /> : null,
@@ -197,13 +198,6 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
             )}
           </AnimatePresence>
 
-          <AnimatePresence>
-            {timerHabit && timer && (
-              <div className="mt-4"><LiveStrip key="live" habit={timerHabit} seconds={timerSeconds(ctx.log(timerHabit.id, timer.date), timer, timerHabit.id, timer.date, nowMs)}
-                onPause={api.pause} onAdd={() => store.addMinutes(timerHabit, timer.date, 5)} onFinish={() => { store.finishTimer(timerHabit, timer.date, Date.now()); toast({ message: `${timerHabit.name} complete` }); haptic(settings.haptics, 'success') }} /></div>
-            )}
-          </AnimatePresence>
-
           {access !== 'editable' && (
             <p className="mt-4 text-sm text-muted">{access === 'future' ? 'This day is still ahead. You can look, not log.' : 'This day is more than 7 days back, so it can’t be changed.'}</p>
           )}
@@ -216,7 +210,7 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
                 ) : view.rows.length === 0 ? (
                   <EmptyState title="A free day" body="Nothing is scheduled. Enjoy the space, or add a habit." action="Add habit" onAction={onCreate} />
                 ) : (
-                  <DayList view={view} date={date} today={today} access={access} nowHour={new Date(minute).getHours()} nowMs={nowMs}
+                  <DayList view={view} date={date} today={today} access={access} nowHour={new Date(minute).getHours()}
                     timer={timer} api={api} shieldsLeft={shieldsLeft(data, date)} />
                 )}
               </m.div>
@@ -226,6 +220,16 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
           <div aria-hidden="true" className="h-28" />
         </>
       )}
+
+      <AnimatePresence>
+        {timerHabit && timer && (
+          <TimerBar key="timer" habit={timerHabit} timer={timer} log={ctx.log(timerHabit.id, timer.date)}
+            onPause={api.pause} onAdd={() => store.addMinutes(timerHabit, timer.date, 5)}
+            onFinish={() => api.finishTimer(timerHabit)}
+            onTick={(t) => store.tickTimer(t)}
+            onAutoComplete={(h) => { toast({ message: `${h.name} complete` }); haptic(settings.haptics, 'success') }} />
+        )}
+      </AnimatePresence>
 
       <MonthSheet open={monthOpen} onClose={() => setMonthOpen(false)} selected={date} today={today} data={data} onPick={go} />
       <DayCompleteSweep fire={sweep} />

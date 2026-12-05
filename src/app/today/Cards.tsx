@@ -81,7 +81,7 @@ export function Carousel({ children, heroComplete = false }: { children: ReactNo
   )
 }
 
-export function TodayCard({ view, label, streak, isToday, isFuture }: { view: DayView; label: string; streak: number; isToday: boolean; isFuture: boolean }) {
+export function TodayCard({ view, label, streak, isToday, isFuture, hour = 0 }: { view: DayView; label: string; streak: number; isToday: boolean; isFuture: boolean; hour?: number }) {
   const ratio = isFuture || view.total === 0 ? 0 : view.done / view.total
   const complete = !isFuture && view.total > 0 && view.done === view.total
   return (
@@ -93,7 +93,9 @@ export function TodayCard({ view, label, streak, isToday, isFuture }: { view: Da
           <span className="text-[18px] text-muted">of {view.total}</span>
         </p>
         <p className="mt-auto pt-3 text-[15px] leading-[22px]">{sentence(view, isToday, isFuture)}</p>
-        {isToday && streak >= 2 && <p className="mt-0.5 text-sm text-muted">{streak}-day streak</p>}
+        {isToday && streak >= 2 && (
+          <p className="mt-0.5 text-sm text-muted">{streak}-day streak{hour >= 18 && view.total - view.done > 0 && ` · finish ${view.total - view.done} more to keep it`}</p>
+        )}
       </div>
       <div className="shrink-0 self-start">
         <ProgressRing value={ratio} complete={complete} label="Today’s progress" />
