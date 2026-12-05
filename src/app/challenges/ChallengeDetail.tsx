@@ -60,6 +60,7 @@ export function ChallengeDetail({ challenge, data, store, today, onBack, onStart
     <div>
       <SubHeading title={challenge.name} detail={`${challenge.length} days · ${fmtDate(challenge.startsAt)}${finished ? ` – ${fmtDate(status.status === 'completed' || status.status === 'ended' ? status.date : today)}` : ''}`} onBack={onBack} />
 
+      <p className="sr-only" role="status" aria-live="polite">{`${kicker}. ${headline}. ${sub}`}</p>
       <m.section data-testid="challenge-hero" data-tone={tone} aria-label="Challenge status" className="relative overflow-hidden rounded-[28px] p-6"
         style={{ background, color: completed ? 'var(--on-gold)' : 'var(--ink)' }}
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reduced ? duration.feedback : duration.move, ease: ease.out }}>

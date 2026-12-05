@@ -7,7 +7,7 @@ import { addDays } from '../../domain/dates'
 import type { Challenge, ChallengeLength, Data, DateKey } from '../../domain/types'
 import type { Store } from '../../state/store'
 import { LENGTHS, defaultName, startLabel, weeklyReason } from './copy'
-import { newId } from './shared'
+import { newId, radioKeys } from './shared'
 
 export interface StartPrefill { name: string; length: ChallengeLength; habitIds: string[]; intention?: string }
 export const prefillFrom = (c: Challenge): StartPrefill => ({ name: c.name, length: c.length, habitIds: c.habitIds, ...(c.intention ? { intention: c.intention } : {}) })
@@ -70,7 +70,7 @@ export function StartChallengeSheet({ open, onClose, store, data, today, prefill
           <span id="challenge-length-label" className={label}>Length</span>
           <div role="radiogroup" aria-labelledby="challenge-length-label" className="grid grid-cols-3 gap-2">
             {LENGTHS.map((l) => (
-              <button key={l.value} type="button" role="radio" aria-checked={length === l.value} onClick={() => pickLength(l.value)}
+              <button key={l.value} type="button" role="radio" aria-checked={length === l.value} tabIndex={length === l.value ? 0 : -1} onClick={() => pickLength(l.value)} onKeyDown={radioKeys(LENGTHS.map((x) => x.value), length, pickLength)}
                 className={`min-h-14 rounded-control px-2 py-2 text-center ${length === l.value ? 'bg-ink text-on-ink' : 'bg-tint'}`}>
                 <span className="block text-[15px] font-semibold">{l.label}</span>
                 <span className={`block text-xs ${length === l.value ? 'opacity-80' : 'text-muted'}`}>{l.note}</span>
@@ -115,7 +115,7 @@ export function StartChallengeSheet({ open, onClose, store, data, today, prefill
           <span id="challenge-start-label" className={label}>Starts</span>
           <div role="radiogroup" aria-labelledby="challenge-start-label" className="grid grid-cols-2 gap-2">
             {(['today', 'tomorrow'] as const).map((s) => (
-              <button key={s} type="button" role="radio" aria-checked={start === s} onClick={() => setStart(s)}
+              <button key={s} type="button" role="radio" aria-checked={start === s} tabIndex={start === s ? 0 : -1} onClick={() => setStart(s)} onKeyDown={radioKeys(['today', 'tomorrow'] as const, start, setStart)}
                 className={`h-14 rounded-control text-[15px] font-semibold ${start === s ? 'bg-ink text-on-ink' : 'bg-tint'}`}>{s === 'today' ? 'Today' : 'Tomorrow'}</button>
             ))}
           </div>
