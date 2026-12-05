@@ -4,6 +4,8 @@ import { isDone, isScheduled, itemsForDay, weekProgress, type Ctx } from './sche
 import type { ChecklistItem, Data, DateKey, Habit, Log, TimeOfDay, TimerState } from './types'
 
 export const BACKFILL_DAYS = 7
+/** How far back day navigation (arrows and the calendar sheet) will go. Editing still stops at BACKFILL_DAYS. */
+export const MAX_DAYS_BACK = 30
 export const SHIELDS_PER_MONTH = 2
 /** Flat list (no section headings) up to this many habits. */
 export const FLAT_LIMIT = 6

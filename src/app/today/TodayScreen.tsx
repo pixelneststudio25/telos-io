@@ -9,7 +9,7 @@ import { useToast } from '../../components/Toast'
 import { useNow, useWakeLock } from '../../hooks/useNow'
 import { haptic } from '../../lib/haptics'
 import { addDays, fromKey, toKey } from '../../domain/dates'
-import { accessOf, blockOfHour, bestStreak, buildDay, makeCtx, shieldsLeft, timerSeconds } from '../../domain/today'
+import { accessOf, blockOfHour, bestStreak, buildDay, makeCtx, shieldsLeft, timerSeconds, MAX_DAYS_BACK } from '../../domain/today'
 import { daySlide, spring } from '../../motion/tokens'
 import { useStore, type Store } from '../../state/store'
 import type { Habit } from '../../domain/types'
@@ -29,6 +29,14 @@ import { NextUpCard, pickNextUp } from './NextUp'
 
 const relative = (key: string, today: string) =>
   key === today ? 'Today' : key === addDays(today, -1) ? 'Yesterday' : key === addDays(today, 1) ? 'Tomorrow' : fromKey(key).toLocaleDateString('en-US', { weekday: 'long' })
+
+/** The relative chip under the date (spec 5.2): Today / Yesterday / Tomorrow, otherwise "Fri · 27 Nov". */
+const chipLabel = (key: string, today: string) => {
+  const r = relative(key, today)
+  if (r === 'Today' || r === 'Yesterday' || r === 'Tomorrow') return r
+  const d = fromKey(key)
+  return `${d.toLocaleDateString('en-US', { weekday: 'short' })} · ${d.getDate()} ${d.toLocaleDateString('en-US', { month: 'short' })}`
+}
 
 export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = false, onTestTools, onOpenChallenge }: { store: Store; goTo: (t: TabId) => void; onCreate: () => void; onEdit: (id: string) => void; showTestTools?: boolean; onTestTools?: () => void; onOpenChallenge?: (id: string) => void }) {
   const { data, timer } = useStore(store)
@@ -82,7 +90,15 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
     prev.current = { date, complete }
   }, [date, complete, settings.reward, settings.haptics])
 
-  const go = (key: string) => { setDir(key > date ? 1 : -1); setDate(key); setOpenRow(null) }
+  const go = (key: string) => { setDir(key > date ? 1 : -1); setDate(key); setOpenRow(null); haptic(settings.haptics, 'tick') }
+
+  // Past-day tint (spec 5.2): the page's top wash gradient turns a soft gold while viewing an earlier day.
+  // The gradient lives on `body` globally, so this is a data attribute on the root rather than local CSS.
+  useEffect(() => {
+    if (isToday) delete document.documentElement.dataset.pastDay
+    else document.documentElement.dataset.pastDay = ''
+    return () => { delete document.documentElement.dataset.pastDay }
+  }, [isToday])
 
   const api: RowApi = {
     toggle: (h) => { store.toggleDone(h, date); haptic(settings.haptics, 'tick') },
@@ -119,21 +135,36 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
       {showTestTools && onTestTools && <div className="flex justify-end pt-2"><button type="button" onClick={onTestTools} className="min-h-12 shrink-0 rounded-full bg-tint px-3 text-xs font-semibold text-muted">Test data</button></div>}
       <ScreenHeader onTitle={() => setMonthOpen(true)} eyebrow={<Greeting name={settings.name} onAvatar={() => goTo('you')} />}
         title={fromKey(date).toLocaleDateString('en-US', { weekday: 'long' })}
-        subline={`${isToday ? '' : `${pieces.label} · `}${fromKey(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })} · ${doneLabel(view, access === 'future')}`}
+        subline={`${isToday ? '' : `${pieces.label} · `}${fromKey(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}${access === 'editable' && !isToday ? ' · Editing' : ''} · ${doneLabel(view, access === 'future')}`}
         progress={headerProgress(view, access === 'future')}
         action={
           <div className="-mr-3 flex items-center">
-            {!isToday && <button onClick={() => go(today)} className="mr-1 min-h-12 px-2 text-sm font-semibold text-accent">Today</button>}
-            <button onClick={() => go(addDays(date, -1))} aria-label="Previous day" className="grid size-12 place-items-center text-muted"><Icon name="chevronLeft" /></button>
-            <button onClick={() => go(addDays(date, 1))} aria-label="Next day" className="grid size-12 place-items-center text-muted"><Icon name="chevronRight" /></button>
+            <button onClick={() => go(addDays(date, -1))} disabled={date <= addDays(today, -MAX_DAYS_BACK)}
+              aria-label={`Previous day${date <= addDays(today, -MAX_DAYS_BACK) ? ', earlier days unavailable' : `, ${relative(addDays(date, -1), today)}`}`}
+              className="grid size-12 place-items-center text-muted disabled:opacity-35"><Icon name="chevronLeft" /></button>
+            <button onClick={() => go(addDays(date, 1))} disabled={isToday}
+              aria-label={isToday ? 'Next day, not available yet' : `Next day, ${relative(addDays(date, 1), today)}`}
+              className="grid size-12 place-items-center text-muted disabled:opacity-35"><Icon name="chevronRight" /></button>
           </div>
         } />
+
+      <div className="mt-2 flex items-center gap-2">
+        <button type="button" onClick={() => setMonthOpen(true)} aria-haspopup="dialog" aria-label="Choose a day"
+          className="flex min-h-8 items-center gap-1 rounded-full bg-tint px-2.5 py-0.5 text-xs font-semibold text-accent">
+          {chipLabel(date, today)} <Icon name="chevronDown" size={14} />
+        </button>
+        {!isToday && (
+          <button type="button" onClick={() => go(today)} className="flex min-h-8 items-center rounded-full bg-tint px-2.5 py-0.5 text-xs font-medium">
+            Back to today
+          </button>
+        )}
+      </div>
 
       {forceSkeleton() ? <TodaySkeleton /> : !hasHabits ? (
         <EmptyState title="Start with one habit" body="Habits you add appear here, grouped by time of day." action="Create habit" onAction={onCreate} />
       ) : (
         <>
-          <Carousel>
+          <Carousel heroComplete={complete}>
             {[
               <TodayCard key="t" view={view} label={isToday ? 'Today' : relative(date, today)} streak={bestStreak(view.rows)} isToday={isToday} isFuture={access === 'future'} />,
               season ? <SeasonCard key="s" season={season} on={date} /> : null,
