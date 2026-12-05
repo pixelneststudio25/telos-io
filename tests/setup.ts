@@ -6,5 +6,42 @@ if (typeof window !== 'undefined' && !window.matchMedia) {
   window.matchMedia = ((q: string) => ({ matches: false, media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent: () => false })) as typeof window.matchMedia
 }
 
+/**
+ * Newer Node versions (25+) ship an experimental built-in `localStorage` that is
+ * missing or non-functional unless Node starts with `--localstorage-file`. It
+ * shadows jsdom's, so tests that touch storage fail on some machines (Vercel)
+ * and pass on others. Install a small in-memory Storage whenever the global one
+ * is not fully usable, so tests behave the same on every Node version.
+ */
+function createMemoryStorage(): Storage {
+  const m = new Map<string, string>()
+  return {
+    get length() { return m.size },
+    clear: () => m.clear(),
+    getItem: (k: string) => (m.has(String(k)) ? (m.get(String(k)) as string) : null),
+    key: (i: number) => Array.from(m.keys())[i] ?? null,
+    removeItem: (k: string) => { m.delete(String(k)) },
+    setItem: (k: string, v: string) => { m.set(String(k), String(v)) },
+  } as Storage
+}
+
+function storageWorks(): boolean {
+  try {
+    const s = globalThis.localStorage
+    if (!s || typeof s.setItem !== 'function' || typeof s.getItem !== 'function' || typeof s.removeItem !== 'function' || typeof s.clear !== 'function') return false
+    s.setItem('__telos_probe__', '1')
+    const ok = s.getItem('__telos_probe__') === '1'
+    s.removeItem('__telos_probe__')
+    return ok
+  } catch { return false }
+}
+
+if (!storageWorks()) {
+  const shim = createMemoryStorage()
+  const targets: object[] = [globalThis]
+  if (typeof window !== 'undefined' && (window as object) !== globalThis) targets.push(window)
+  for (const t of targets) Object.defineProperty(t, 'localStorage', { configurable: true, enumerable: true, writable: true, value: shim })
+}
+
 // Insights remember the last one shown on this device. Keep tests independent.
-afterEach(() => { if (typeof localStorage !== 'undefined') localStorage.clear() })
+afterEach(() => { if (storageWorks()) localStorage.clear() })
