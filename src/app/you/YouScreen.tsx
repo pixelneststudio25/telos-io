@@ -11,6 +11,8 @@ import { Screen } from '../Screens'
 import { PAGE_TITLES, rowValue, type YouPageId } from './pages'
 import { AddSidePage, AppearancePage, HapticsPage, RewardPage, WeekStartPage } from './ExperiencePages'
 import { HowPage, WhatsNewPage } from './AboutPages'
+import { BackupPage, CsvPage, ErasePage, RestorePage, StoragePage } from './DataPages'
+import { backupNudge } from './dataActions'
 import { PausePage } from './PausePage'
 import { SeasonsPage } from './SeasonsPage'
 import { APP_VERSION } from '../../lib/version'
@@ -20,7 +22,7 @@ function Placeholder({ onBack }: { onBack: () => void }) {
   return <EmptyState title="Coming in the next batch" body="This page is being built. Nothing is lost in the meantime." action="Back to You" onAction={onBack} />
 }
 
-export function YouScreen({ store, progress, onOpenSeasons }: { store: Store; progress?: HeaderProgress; onOpenSeasons?: () => void }) {
+export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived }: { store: Store; progress?: HeaderProgress; onOpenSeasons?: () => void; onOpenArchived?: () => void }) {
   const { data } = useStore(store)
   const reduced = useReducedMotion()
   const [page, setPage] = useState<YouPageId | null>(null)
@@ -40,6 +42,11 @@ export function YouScreen({ store, progress, onOpenSeasons }: { store: Store; pr
         case 'addside': return <AddSidePage store={store} addSide={s.addSide} />
         case 'pause': return <PausePage store={store} pause={s.pause} today={today} />
         case 'seasons': return <SeasonsPage data={data} today={today} onOpen={() => onOpenSeasons?.()} />
+        case 'backup': return <BackupPage store={store} data={data} />
+        case 'restore': return <RestorePage store={store} today={today} />
+        case 'csv': return <CsvPage data={data} />
+        case 'storage': return <StoragePage />
+        case 'erase': return <ErasePage store={store} data={data} onDone={back} />
         case 'how': return <HowPage />
         case 'whatsnew': return <WhatsNewPage />
         default: return <Placeholder onBack={back} />
@@ -48,11 +55,19 @@ export function YouScreen({ store, progress, onOpenSeasons }: { store: Store; pr
     return <Screen id="you"><PushPage key={page} title={PAGE_TITLES[page]} onBack={back}>{body}</PushPage></Screen>
   }
 
-  const row = (id: YouPageId) => <SettingsRow key={id} label={PAGE_TITLES[id]} value={rowValue(id, data, today)} onClick={() => setPage(id)} />
+  const nudge = backupNudge(data)
+  const row = (id: YouPageId) => <SettingsRow key={id} label={PAGE_TITLES[id]} value={rowValue(id, data, today)} onClick={() => (id === 'archived' && onOpenArchived ? onOpenArchived() : setPage(id))} />
   return (
     <Screen id="you">
       <m.div initial={reduced ? { opacity: 0 } : { opacity: 0, x: '-20%' }} animate={{ opacity: 1, x: 0 }} transition={{ duration: reduced ? duration.feedback : 0.35, ease: ease.out }}>
         <ScreenHeader title="You" subline={data.settings.name || 'Your space'} progress={progress} />
+        {nudge.due && (
+          <section data-testid="backup-nudge" className="mt-6 rounded-card bg-surface p-5">
+            <p className="font-semibold">{nudge.days === null ? 'You haven’t backed up yet' : `Your last backup was ${nudge.days} days ago`}</p>
+            <p className="mt-1 text-sm leading-5 text-muted">Your habits live only on this phone. One file keeps them safe.</p>
+            <button type="button" onClick={() => setPage('backup')} className="mt-3 h-12 w-full rounded-control bg-ink font-semibold text-on-ink">Back up today</button>
+          </section>
+        )}
         <SettingsGroup title="Experience">{(['appearance', 'reward', 'weekstart', 'haptics', 'addside'] as const).map(row)}</SettingsGroup>
         <SettingsGroup title="Reminders">{row('reminders')}</SettingsGroup>
         <SettingsGroup title="Data">{(['backup', 'restore', 'csv', 'archived', 'storage'] as const).map(row)}</SettingsGroup>

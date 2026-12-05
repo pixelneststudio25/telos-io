@@ -15,7 +15,8 @@ import { emptyData, type Data, type TimerState } from '../domain/types'
 import { toKey } from '../domain/dates'
 import { buildDay, makeCtx } from '../domain/today'
 import { doneLabel, headerProgress } from './dayProgress'
-import { YouScreen } from './you/YouScreen'
+const BootRestore = lazy(() => import('./BootRestore').then((m) => ({ default: m.BootRestore })))
+const YouScreen = lazy(() => import('./you/YouScreen').then((m) => ({ default: m.YouScreen })))
 import { ProgressScreen } from './progress/ProgressScreen'
 import { HabitsScreen } from './habits/HabitsScreen'
 import { TodayScreen } from './today/TodayScreen'
@@ -73,6 +74,7 @@ function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState
   const openChallenge = useCallback((id: string) => { setChallengeToOpen(id); setTab('progress') }, [])
   /** Set when You asks for Seasons; Habits opens on its Seasons list once. */
   const [seasonsFirst, setSeasonsFirst] = useState(false)
+  const [archivedFirst, setArchivedFirst] = useState(false)
   const [temporarySeasonId, setTemporarySeasonId] = useState('')
   const dir = useScrollDirection()
   const settings = live.settings
@@ -106,9 +108,9 @@ function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState
       <div id="page" className="mx-auto max-w-[480px] px-5">
         <OfflinePill />
         {tab === 'today' && <TodayScreen store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} showTestTools={import.meta.env.DEV} onTestTools={() => setTestToolsOpen(true)} onOpenChallenge={openChallenge} />}
-        {tab === 'habits' && <HabitsScreen store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} progress={progress} todayLabel={todayLabel} onSubpage={setHabitsSub} openHabitId={habitToOpen} onOpenedHabit={() => setHabitToOpen(null)} startOnSeasons={seasonsFirst} onOpenedSeasons={() => setSeasonsFirst(false)} />}
+        {tab === 'habits' && <HabitsScreen store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} progress={progress} todayLabel={todayLabel} onSubpage={setHabitsSub} openHabitId={habitToOpen} onOpenedHabit={() => setHabitToOpen(null)} startOnArchived={archivedFirst} onOpenedArchived={() => setArchivedFirst(false)} startOnSeasons={seasonsFirst} onOpenedSeasons={() => setSeasonsFirst(false)} />}
         {tab === 'progress' && <ProgressScreen goTo={setTab} progress={progress} todayLabel={todayLabel} data={live} today={todayKey} onOpenHabit={(id) => { setHabitToOpen(id); setTab('habits') }} store={store} openChallengeId={challengeToOpen} onOpenedChallenge={() => setChallengeToOpen(null)} />}
-        {tab === 'you' && <YouScreen store={store} progress={progress} onOpenSeasons={() => { setSeasonsFirst(true); setTab('habits') }} />}
+        {tab === 'you' && <Suspense fallback={null}><YouScreen store={store} progress={progress} onOpenSeasons={() => { setSeasonsFirst(true); setTab('habits') }} onOpenArchived={() => { setArchivedFirst(true); setTab('habits') }} /></Suspense>}
       </div>
       </div>
       <Nav active={tab} onChange={setTab} />
@@ -134,6 +136,7 @@ export function AppShell() {
             <h1 className="serif text-[26px] leading-[30px]">Couldn’t open your habits</h1>
             <p className="mx-auto mb-6 mt-2 max-w-[30ch] text-muted">Something stopped the app from reading your saved data. Try again.</p>
             <button onClick={retry} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink">Try again</button>
+            <Suspense fallback={null}><BootRestore onDone={retry} /></Suspense>
           </main>
         </div>
       )}

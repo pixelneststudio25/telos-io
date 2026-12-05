@@ -419,7 +419,7 @@ function clock12(t: string) {
   return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
 }
 
-export function HabitsScreen({ onCreate, onEdit, store, onCreateTemporary, progress, todayLabel, onSubpage, openHabitId, onOpenedHabit, startOnSeasons, onOpenedSeasons }: {
+export function HabitsScreen({ onCreate, onEdit, store, onCreateTemporary, progress, todayLabel, onSubpage, openHabitId, onOpenedHabit, startOnSeasons, onOpenedSeasons, startOnArchived, onOpenedArchived }: {
   onCreate: () => void; onEdit: (habit: Habit) => void; store: Store; onCreateTemporary: (seasonId: string) => void
   progress?: HeaderProgress; todayLabel?: string
   /** Tells the shell when a detail screen is open, so the floating Add button can step aside. */
@@ -430,6 +430,9 @@ export function HabitsScreen({ onCreate, onEdit, store, onCreateTemporary, progr
   /** Open on the Seasons list on arrival (from You). */
   startOnSeasons?: boolean
   onOpenedSeasons?: () => void
+  /** Open on the Archived habits page on arrival (from You). */
+  startOnArchived?: boolean
+  onOpenedArchived?: () => void
 }) {
   const { data } = useStore(store)
   const toast = useToast()
@@ -451,7 +454,8 @@ export function HabitsScreen({ onCreate, onEdit, store, onCreateTemporary, progr
     segmentRefs.current[nextSegment]?.focus()
   }
   useEffect(() => { if (startOnSeasons) onOpenedSeasons?.() }, [startOnSeasons, onOpenedSeasons])
-  const [page, setPage] = useState<Page>(() => openHabitId ? { kind: 'habit', id: openHabitId } : { kind: 'list' })
+  useEffect(() => { if (startOnArchived) onOpenedArchived?.() }, [startOnArchived, onOpenedArchived])
+  const [page, setPage] = useState<Page>(() => openHabitId ? { kind: 'habit', id: openHabitId } : startOnArchived ? { kind: 'archived' } : { kind: 'list' })
   useEffect(() => { if (openHabitId) onOpenedHabit?.() }, [openHabitId, onOpenedHabit])
   const [seasonEditorOpen, setSeasonEditorOpen] = useState(false)
   const [editingSeason, setEditingSeason] = useState<Season | null>(null)
