@@ -160,3 +160,14 @@ export function sectionRows(rows: Row[], nowHour: number, isToday: boolean, sett
   }
   return { now, later, done, hero: isToday ? now.find((r) => r.state === 'open') : undefined }
 }
+
+/**
+ * The habit the "Complete next" shortcut ticks: the next open Done-or-not habit today, Now first, then Later, in clock order.
+ * Counts, timers and checklists are never ticked blindly: finishing them takes a real number, time or list.
+ */
+export function nextTickable(data: Data, today: DateKey, nowHour: number): Row | undefined {
+  const view = buildDay(data, today, today, makeCtx(data))
+  if (view.paused) return undefined
+  const s = sectionRows(view.rows, nowHour, true)
+  return [...s.now, ...s.later].find((r) => r.state === 'open' && r.habit.type === 'done')
+}

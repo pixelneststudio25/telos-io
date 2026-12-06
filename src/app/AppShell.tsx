@@ -28,6 +28,8 @@ import { ChallengeCloseout } from './challenges/ChallengeCloseout'
 import { Store, useStore } from '../state/store'
 import type { TelosDB } from '../state/db'
 import { spring } from '../motion/tokens'
+import { registerServiceWorker } from '../lib/sw'
+import { runLaunchShortcut } from './shortcuts'
 const AddHabitSheet = lazy(() => import('./add/AddHabitSheet').then((module) => ({ default: module.AddHabitSheet })))
 
 /** A designed brand beat on a cold start. Longer loads keep the splash until data and fonts are ready. */
@@ -41,6 +43,21 @@ function OfflinePill() {
         <m.div key="offline" role="status" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0, transition: spring.soft }} exit={{ opacity: 0 }}
           className="fixed left-1/2 top-[calc(var(--safe-t)+8px)] z-[25] -translate-x-1/2 rounded-full bg-tint px-3 py-1 text-xs font-medium text-muted">
           Offline
+        </m.div>
+      )}
+    </AnimatePresence>
+  )
+}
+
+/** Shown when a newer version of Telos has been downloaded. Nothing reloads until the person taps Refresh. */
+export function UpdateBanner({ onRefresh }: { onRefresh: (() => void) | null }) {
+  return (
+    <AnimatePresence>
+      {onRefresh && (
+        <m.div key="update" role="status" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0, transition: spring.soft }} exit={{ opacity: 0 }}
+          className="fixed left-1/2 top-[calc(var(--safe-t)+44px)] z-[25] flex -translate-x-1/2 items-center gap-3 rounded-full bg-ink py-1 pl-4 pr-1 text-sm font-medium text-on-ink shadow-[var(--shadow-float)]">
+          New version ready
+          <button type="button" onClick={onRefresh} className="h-12 min-w-12 rounded-full bg-on-ink px-4 font-semibold text-ink">Refresh</button>
         </m.div>
       )}
     </AnimatePresence>
@@ -154,10 +171,19 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
     if (onboarded && live.settings.onboarded === undefined) void store.updateSettings({ onboarded: true })
   }, [store, onboarded, live.settings.onboarded])
 
+  // Keep the app for offline use and learn when a newer version is waiting. Runs during setup too, so a first visit is saved.
+  const [applyUpdate, setApplyUpdate] = useState<(() => void) | null>(null)
+  useEffect(() => registerServiceWorker({ onUpdate: (apply) => setApplyUpdate(() => apply) }), [])
+
   const closeAdd = useCallback(() => { setAdding(false); setEditing(null); setTemporarySeasonId('') }, [])
   const openAdd = useCallback(() => { setEditing(null); setTemporarySeasonId(''); setHasOpenedAdd(true); setAdding(true) }, [])
   const edit = useCallback((id: string) => { setEditing(id); setTemporarySeasonId(''); setHasOpenedAdd(true); setAdding(true) }, [])
   const createTemporary = useCallback((seasonId: string) => { setEditing(null); setTemporarySeasonId(seasonId); setHasOpenedAdd(true); setAdding(true) }, [])
+
+  // Home Screen shortcuts ("Add habit", "Complete next") arrive as /?add=1 or /?next=1. Only after setup.
+  useEffect(() => {
+    if (onboarded) runLaunchShortcut({ store, toast, openAdd })
+  }, [onboarded, store, toast, openAdd])
 
   // First run: setup replaces the whole app until it is finished or skipped.
   if (!onboarded) return <Suspense fallback={<div className="fixed inset-0 z-[60] bg-[var(--bg)]" />}><OnboardingFlow store={store} mode="first" revealed={revealed} /></Suspense>
@@ -167,6 +193,7 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
       <m.div id="scroller" initial={cameFromSetup.current ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={{ duration: 0.35 }}>
       <div id="page" className="mx-auto max-w-[480px] px-5">
         <OfflinePill />
+        <UpdateBanner onRefresh={applyUpdate} />
         {tab === 'today' && <TodayScreen store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} showTestTools={import.meta.env.DEV} onTestTools={() => setTestToolsOpen(true)} onOpenChallenge={openChallenge} />}
         {tab === 'habits' && <HabitsScreen store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} onSubpage={setHabitsSub} resetSignal={habitsReset} openHabitId={habitToOpen} onOpenedHabit={() => setHabitToOpen(null)} startOnArchived={archivedFirst} onOpenedArchived={() => setArchivedFirst(false)} startOnSeasons={seasonsFirst} onOpenedSeasons={() => setSeasonsFirst(false)} />}
         {tab === 'progress' && <ProgressScreen goTo={setTab} progress={progress} todayLabel={todayLabel} data={live} today={todayKey} onOpenHabit={(id) => { setHabitToOpen(id); setTab('habits') }} store={store} openChallengeId={challengeToOpen} onOpenedChallenge={() => setChallengeToOpen(null)} />}

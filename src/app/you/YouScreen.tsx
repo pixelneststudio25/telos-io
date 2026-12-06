@@ -20,6 +20,7 @@ import { useBackLayer } from '../../lib/backstack'
 import { markNamePromptSeen, shouldShowNamePrompt } from '../../lib/firstRun'
 import { ONBOARDING_COPY as C } from '../onboarding/copy'
 import { SeasonsPage } from './SeasonsPage'
+import { InstallCard } from './InstallCard'
 import { APP_VERSION } from '../../lib/version'
 
 /** Until a batch builds the real page, a pushed page says so plainly. Replace one id at a time. */
@@ -89,6 +90,7 @@ export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onRe
             <button type="button" onClick={() => setPage('name')} className="mt-3 h-12 w-full rounded-control bg-ink font-semibold text-on-ink">{C.namePrompt.action}</button>
           </section>
         )}
+        <InstallCard />
         <SettingsGroup title="Profile">{row('name')}</SettingsGroup>
         <SettingsGroup title="Experience">{(['appearance', 'reward', 'weekstart', 'haptics', 'addside'] as const).map(row)}</SettingsGroup>
         <SettingsGroup title="Reminders">{row('reminders')}</SettingsGroup>
