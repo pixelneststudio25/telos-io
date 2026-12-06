@@ -15,9 +15,11 @@ import { useBoot } from '../state/boot'
 import { sampleData } from '../state/samples'
 import { emptyData, type Data, type TimerState } from '../domain/types'
 import { toKey } from '../domain/dates'
+import { isOnboarded } from '../domain/onboarding'
 import { buildDay, makeCtx } from '../domain/today'
 import { doneLabel, headerProgress } from './dayProgress'
 const BootRestore = lazy(() => import('./BootRestore').then((m) => ({ default: m.BootRestore })))
+const OnboardingFlow = lazy(() => import('./onboarding/OnboardingFlow').then((m) => ({ default: m.OnboardingFlow })))
 const YouScreen = lazy(() => import('./you/YouScreen').then((m) => ({ default: m.YouScreen })))
 import { ProgressScreen } from './progress/ProgressScreen'
 import { HabitsScreen } from './habits/HabitsScreen'
@@ -87,9 +89,11 @@ function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState
   /** Set when You asks for Seasons; Habits opens on its Seasons list once. */
   const [seasonsFirst, setSeasonsFirst] = useState(false)
   const [archivedFirst, setArchivedFirst] = useState(false)
+  const [replaying, setReplaying] = useState(false)
   const [temporarySeasonId, setTemporarySeasonId] = useState('')
   const dir = useScrollDirection()
   const settings = live.settings
+  const onboarded = isOnboarded(live)
   const minute = useNow(30_000)
   const todayKey = toKey(new Date(minute))
   const todayView = useMemo(() => buildDay(live, todayKey, todayKey, makeCtx(live)), [live, todayKey])
@@ -141,10 +145,18 @@ function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState
     return () => { live = false; stops.forEach((stop) => stop()) }
   }, [store])
 
+  // Anyone who already had habits or history before setup existed is saved as set up, so the flag is never guessed again.
+  useEffect(() => {
+    if (onboarded && live.settings.onboarded === undefined) void store.updateSettings({ onboarded: true })
+  }, [store, onboarded, live.settings.onboarded])
+
   const closeAdd = useCallback(() => { setAdding(false); setEditing(null); setTemporarySeasonId('') }, [])
   const openAdd = useCallback(() => { setEditing(null); setTemporarySeasonId(''); setHasOpenedAdd(true); setAdding(true) }, [])
   const edit = useCallback((id: string) => { setEditing(id); setTemporarySeasonId(''); setHasOpenedAdd(true); setAdding(true) }, [])
   const createTemporary = useCallback((seasonId: string) => { setEditing(null); setTemporarySeasonId(seasonId); setHasOpenedAdd(true); setAdding(true) }, [])
+
+  // First run: setup replaces the whole app until it is finished or skipped.
+  if (!onboarded) return <Suspense fallback={<div className="fixed inset-0 z-[60] bg-[var(--bg)]" />}><OnboardingFlow store={store} mode="first" /></Suspense>
 
   return (
     <>
@@ -154,13 +166,14 @@ function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState
         {tab === 'today' && <TodayScreen store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} showTestTools={import.meta.env.DEV} onTestTools={() => setTestToolsOpen(true)} onOpenChallenge={openChallenge} />}
         {tab === 'habits' && <HabitsScreen store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} progress={progress} todayLabel={todayLabel} onSubpage={setHabitsSub} openHabitId={habitToOpen} onOpenedHabit={() => setHabitToOpen(null)} startOnArchived={archivedFirst} onOpenedArchived={() => setArchivedFirst(false)} startOnSeasons={seasonsFirst} onOpenedSeasons={() => setSeasonsFirst(false)} />}
         {tab === 'progress' && <ProgressScreen goTo={setTab} progress={progress} todayLabel={todayLabel} data={live} today={todayKey} onOpenHabit={(id) => { setHabitToOpen(id); setTab('habits') }} store={store} openChallengeId={challengeToOpen} onOpenedChallenge={() => setChallengeToOpen(null)} />}
-        {tab === 'you' && <Suspense fallback={null}><YouScreen store={store} progress={progress} onOpenSeasons={() => { setSeasonsFirst(true); setTab('habits') }} onOpenArchived={() => { setArchivedFirst(true); setTab('habits') }} /></Suspense>}
+        {tab === 'you' && <Suspense fallback={null}><YouScreen store={store} progress={progress} onOpenSeasons={() => { setSeasonsFirst(true); setTab('habits') }} onOpenArchived={() => { setArchivedFirst(true); setTab('habits') }} onReplaySetup={() => setReplaying(true)} /></Suspense>}
       </div>
       </div>
       <Nav active={tab} onChange={setTab} />
       <ChallengeCloseout data={live} store={store} today={todayKey} onView={openChallenge} />
       <Fab hidden={dir === 'down' || tab === 'progress' || tab === 'you' || (tab === 'habits' && habitsSub)} open={adding} side={settings.addSide} onClick={adding ? closeAdd : openAdd} />
       {import.meta.env.DEV && <Sheet open={testToolsOpen} onClose={() => setTestToolsOpen(false)} title="Test data" footer={<button type="button" onClick={() => setTestToolsOpen(false)} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink">Close</button>}><TestTools store={store} onDone={() => setTestToolsOpen(false)} /></Sheet>}
+      {replaying && <Suspense fallback={null}><OnboardingFlow store={store} mode="replay" onClose={() => setReplaying(false)} /></Suspense>}
       {hasOpenedAdd && <Suspense fallback={null}><AddHabitSheet open={adding} onClose={closeAdd} store={store} habit={editing ? live.habits.find((h) => h.id === editing) ?? null : null} onViewHabits={() => setTab('habits')} initialSeasonId={temporarySeasonId} /></Suspense>}
     </>
   )

@@ -25,7 +25,7 @@ function Placeholder({ onBack }: { onBack: () => void }) {
   return <EmptyState title="Coming in the next batch" body="This page is being built. Nothing is lost in the meantime." action="Back to You" onAction={onBack} />
 }
 
-export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived }: { store: Store; progress?: HeaderProgress; onOpenSeasons?: () => void; onOpenArchived?: () => void }) {
+export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onReplaySetup }: { store: Store; progress?: HeaderProgress; onOpenSeasons?: () => void; onOpenArchived?: () => void; onReplaySetup?: () => void }) {
   const { data } = useStore(store)
   const reduced = useReducedMotion()
   const [page, setPage] = useState<YouPageId | null>(null)
@@ -81,7 +81,7 @@ export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived }: { 
         <SettingsGroup title="Reminders">{row('reminders')}</SettingsGroup>
         <SettingsGroup title="Data">{(['backup', 'restore', 'csv', 'archived', 'storage'] as const).map(row)}</SettingsGroup>
         <SettingsGroup title="Seasons and Pause">{(['seasons', 'pause'] as const).map(row)}</SettingsGroup>
-        <SettingsGroup title="About">{(['how', 'whatsnew'] as const).map(row)}<SettingsRow label="Version" value={APP_VERSION} /></SettingsGroup>
+        <SettingsGroup title="About">{(['how', 'whatsnew'] as const).map(row)}{onReplaySetup && <SettingsRow label="Replay setup" onClick={onReplaySetup} />}<SettingsRow label="Version" value={APP_VERSION} /></SettingsGroup>
         <div className="mt-12"><SettingsGroup><SettingsRow label={PAGE_TITLES.erase} danger onClick={() => setPage('erase')} /></SettingsGroup></div>
       </m.div>
     </Screen>
