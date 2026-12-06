@@ -1,0 +1,156 @@
+import { useEffect, useRef, useState } from 'react'
+import { GoalLine } from '../../components/GoalLine'
+import { ConfirmSheet, SettingsGroup, SettingsRow } from '../../components/settings'
+import { useToast } from '../../components/Toast'
+import type { Data, DateKey } from '../../domain/types'
+import { formatBytes, getStorageStatus, type StorageStatus } from '../../lib/storageStatus'
+import { BackupError, summarize } from '../../state/backup'
+import { requestPersistence } from '../../state/db'
+import type { Store } from '../../state/store'
+import { backUpNow, backupAgeDays, exportCsv, isIosBrowserTab, NUDGE_AFTER_DAYS, readBackupFile } from './dataActions'
+
+const primary = 'h-14 w-full rounded-control bg-ink font-semibold text-on-ink disabled:opacity-40'
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+
+function lastBackupText(at: string | undefined) {
+  const days = backupAgeDays(at)
+  if (days === null) return 'Never'
+  return days === 0 ? 'Today' : days === 1 ? 'Yesterday' : `${days} days ago`
+}
+
+export function BackupPage({ store, data }: { store: Store; data: Data }) {
+  const toast = useToast()
+  const [busy, setBusy] = useState(false)
+  const days = backupAgeDays(data.settings.lastBackupAt)
+  const s = summarize(data)
+  const run = async () => {
+    setBusy(true)
+    try { await backUpNow(store); toast({ message: 'Backup saved to your downloads' }) }
+    catch { toast({ message: 'Couldn’t create the backup. Try again.' }) }
+    finally { setBusy(false) }
+  }
+  return (
+    <div className="pb-8">
+      <section className="rounded-card bg-surface p-5" data-testid="backup-status">
+        <p className="text-xs font-semibold text-muted">Last backup</p>
+        <p className="serif mt-1 text-[24px] leading-7">{lastBackupText(data.settings.lastBackupAt)}</p>
+        <GoalLine value={days === null ? 0 : 1 - Math.min(days, NUDGE_AFTER_DAYS) / NUDGE_AFTER_DAYS} thick label="Backup freshness" className="mt-4" />
+        <p className="mt-2 text-xs text-muted">The line empties over a week. Back up before it runs out.</p>
+      </section>
+      <p className="mt-5 px-1 text-[15px] leading-6 text-muted">Your data lives only on this phone. A backup is one file with {plural(s.habits, 'habit')}, {plural(s.days, 'day')} of history, notes, Seasons, challenges and settings.</p>
+      <div className="mt-5"><button type="button" disabled={busy} onClick={() => void run()} className={primary}>{busy ? 'Working…' : 'Download backup'}</button></div>
+      <p className="mt-3 px-1 text-xs leading-5 text-muted">Keep the file somewhere other than this phone, such as your cloud drive or email.</p>
+    </div>
+  )
+}
+
+export function RestorePage({ store, today }: { store: Store; today: DateKey }) {
+  const toast = useToast()
+  const input = useRef<HTMLInputElement>(null)
+  const [error, setError] = useState('')
+  const [pending, setPending] = useState<Data | null>(null)
+  const [busy, setBusy] = useState(false)
+  const pick = async (file: File | undefined) => {
+    if (!file) return
+    setError('')
+    try { setPending(await readBackupFile(file, today)) }
+    catch (e) { setError(e instanceof BackupError ? e.message : 'Couldn’t read that file') }
+    if (input.current) input.current.value = ''
+  }
+  const confirm = async () => {
+    if (!pending) return
+    setBusy(true)
+    const previous = await store.restoreFromBackup(pending)
+    setBusy(false)
+    setPending(null)
+    if (!previous) { setError('Couldn’t restore that backup. Your data is unchanged.'); return }
+    toast({ message: 'Backup restored', action: { label: 'Undo', onClick: () => { void store.restoreFromBackup(previous).then((r) => { if (!r) toast({ message: 'Couldn’t undo. Restore your own backup file instead.' }) }) } } })
+  }
+  const sum = pending ? summarize(pending) : null
+  return (
+    <div className="pb-8">
+      <p className="px-1 text-[15px] leading-6 text-muted">Choose a Telos backup file. You will see what is in it before anything changes.</p>
+      <input ref={input} type="file" accept=".json,application/json" aria-label="Backup file" className="sr-only" tabIndex={-1} onChange={(e) => void pick(e.target.files?.[0])} />
+      <div className="mt-5"><button type="button" onClick={() => input.current?.click()} className={primary}>Choose backup file</button></div>
+      {error && <p role="alert" className="mt-4 rounded-card bg-tint p-4 text-[15px] leading-6 text-danger">{error}</p>}
+      <p className="mt-4 px-1 text-xs leading-5 text-muted">Restoring replaces everything on this phone. You get an Undo for a few seconds afterwards.</p>
+      <ConfirmSheet open={!!pending} onClose={() => setPending(null)} title="Restore this backup?" confirmLabel="Replace my data" busy={busy} onConfirm={() => void confirm()}
+        body={sum ? `This backup has ${plural(sum.habits, 'habit')} and ${plural(sum.days, 'day')} of history, and ${plural(pending!.seasons.length, 'Season')} and ${plural(pending!.challenges.length, 'challenge')}. It replaces everything on this phone.` : ''} />
+    </div>
+  )
+}
+
+export function CsvPage({ data }: { data: Data }) {
+  const toast = useToast()
+  const rows = data.logs.length
+  const go = () => { try { exportCsv(data); toast({ message: 'CSV saved to your downloads' }) } catch { toast({ message: 'Couldn’t create the CSV. Try again.' }) } }
+  return (
+    <div className="pb-8">
+      <p className="px-1 text-[15px] leading-6 text-muted">One row for each habit on each day you logged it, for spreadsheets. It does not include notes. Use a backup if you want to restore.</p>
+      <p className="mt-4 px-1 text-sm font-medium" data-testid="csv-count">{rows === 0 ? 'Nothing logged yet.' : `${plural(rows, 'row')} ready.`}</p>
+      <div className="mt-5"><button type="button" disabled={rows === 0} onClick={go} className={primary}>Download CSV</button></div>
+    </div>
+  )
+}
+
+export function StoragePage() {
+  const [st, setSt] = useState<StorageStatus | null>(null)
+  const [asked, setAsked] = useState(false)
+  const load = () => { void getStorageStatus().then(setSt) }
+  useEffect(load, [])
+  if (!st) return <p className="px-1 text-muted" role="status">Checking…</p>
+  const ask = async () => { await requestPersistence(); setAsked(true); load() }
+  return (
+    <div className="pb-8">
+      <section className="rounded-card bg-surface p-5" data-testid="storage-card">
+        <p className="text-xs font-semibold text-muted">Space used by Telos</p>
+        <p className="serif mt-1 text-[24px] leading-7">{st.usage === null ? 'Unknown' : formatBytes(st.usage)}</p>
+        <GoalLine value={st.fraction ?? 0} thick label="Storage used" className="mt-4" />
+        <p className="mt-2 text-xs text-muted">{st.quota === null ? 'This browser can’t say how much room there is.' : `of ${formatBytes(st.quota)} this browser allows`}</p>
+      </section>
+      <SettingsGroup title="Protection">
+        <SettingsRow label="Kept on this phone" value={st.persisted === null ? 'Can’t tell' : st.persisted ? 'Protected' : 'Not protected'} />
+        {st.persisted === false && <div className="p-4"><button type="button" onClick={() => void ask()} className="h-12 w-full rounded-control bg-tint font-semibold">Ask the browser to protect it</button>{asked && <p role="status" className="mt-2 text-sm text-muted">The browser said no. Installing Telos and backing up weekly are your best protection.</p>}</div>}
+      </SettingsGroup>
+      {isIosBrowserTab() && <p className="mt-4 rounded-card bg-tint p-4 text-[15px] leading-6" data-testid="ios-note">On iPhone, Safari can clear a website’s data after about 7 days without use. Tap Share, then Add to Home Screen, to install Telos, and back up weekly.</p>}
+      {!st.supported && <p className="mt-4 px-1 text-sm text-muted">This browser can’t report storage. Back up regularly.</p>}
+    </div>
+  )
+}
+
+export function ErasePage({ store, data, onDone }: { store: Store; data: Data; onDone: () => void }) {
+  const toast = useToast()
+  const [open, setOpen] = useState(false)
+  const [word, setWord] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [backing, setBacking] = useState(false)
+  const s = summarize(data)
+  const backup = async () => {
+    setBacking(true)
+    try { await backUpNow(store); toast({ message: 'Backup saved. Now you can erase safely.' }) } catch { toast({ message: 'Couldn’t create the backup. Try again.' }) }
+    setBacking(false)
+  }
+  const erase = async () => {
+    setBusy(true)
+    const ok = await store.eraseAll()
+    setBusy(false)
+    if (!ok) { toast({ message: 'Couldn’t erase. Nothing was changed.' }); return }
+    setOpen(false); setWord('')
+    toast({ message: 'All data erased' })
+    onDone()
+  }
+  return (
+    <div className="pb-8">
+      <p className="px-1 text-[15px] leading-6">This removes {plural(s.habits, 'habit')}, {plural(s.days, 'day')} of history, notes, Seasons, challenges and settings from this phone. It can’t be undone.</p>
+      <p className="mt-2 px-1 text-sm text-muted">Last backup: {lastBackupText(data.settings.lastBackupAt)}.</p>
+      <div className="mt-5"><button type="button" disabled={backing} onClick={() => void backup()} className={primary}>{backing ? 'Working…' : 'Back up first'}</button></div>
+      <button type="button" onClick={() => { setWord(''); setOpen(true) }} className="mt-3 h-14 w-full rounded-control font-semibold text-danger">Erase all data…</button>
+      <ConfirmSheet open={open} onClose={() => setOpen(false)} danger title="Erase everything?" confirmLabel="Erase all data" busy={busy} confirmDisabled={word.trim() !== 'DELETE'} onConfirm={() => void erase()}
+        body="Type DELETE to confirm. Your habits, history and settings will be gone from this phone.">
+        <label className="mt-4 block text-xs font-medium text-muted" htmlFor="erase-word">Type DELETE</label>
+        <input id="erase-word" value={word} onChange={(e) => setWord(e.target.value)} autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false}
+          className="mt-1 h-12 w-full rounded-control bg-tint px-3 text-[16px] font-semibold tracking-wide" />
+      </ConfirmSheet>
+    </div>
+  )
+}
