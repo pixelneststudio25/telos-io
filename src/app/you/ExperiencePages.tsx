@@ -4,6 +4,7 @@ import { GoalLine } from '../../components/GoalLine'
 import { ChoiceCard, SegmentedControl, SettingsGroup } from '../../components/settings'
 import type { Settings } from '../../domain/types'
 import { haptic } from '../../lib/haptics'
+import { setBackgrounds } from '../../lib/backgroundPref'
 import { playSound, type SoundKind } from '../../lib/sound'
 import { spring } from '../../motion/tokens'
 import type { Store } from '../../state/store'
@@ -161,6 +162,18 @@ export function SoundPage({ store, sound }: { store: Store; sound: boolean }) {
       </SettingsGroup>
       <p role="status" aria-live="polite" className="mt-3 min-h-6 px-1 text-sm text-muted">{note}</p>
       <p className="mt-2 px-1 text-xs leading-5 text-muted">Plays only while Telos is open. On iPhone it follows the ringer switch, so flip it to ring. Notifications use your phone’s own sound; web apps can’t change that.</p>
+    </div>
+  )
+}
+
+export function BackgroundsPage({ on }: { on: boolean }) {
+  const [note, setNote] = useState('')
+  return (
+    <div className="pb-8">
+      <SegmentedControl name="backgrounds" label="Backgrounds" value={on ? 'on' : 'off'} onChange={(v) => { setBackgrounds(v === 'on'); setNote(v === 'on' ? 'Backgrounds on' : 'Backgrounds off') }}
+        options={[{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }]} />
+      <p role="status" aria-live="polite" className="mt-3 min-h-6 px-1 text-sm text-muted">{note}</p>
+      <p className="mt-2 px-1 text-xs leading-5 text-muted">A soft colour glow behind each tab. Today follows the time of day, and a Season brings its own colours. It never sits behind text, and it is gentler in light mode. Off gives the plain look.</p>
     </div>
   )
 }

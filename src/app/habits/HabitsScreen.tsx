@@ -22,8 +22,10 @@ const Celebration = lazy(() => import('./Celebration'))
 type Segment = 'habits' | 'seasons'
 type Page = { kind: 'list' } | { kind: 'habit'; id: string } | { kind: 'season'; id: string }
 
-export function HabitsScreen({ onCreate, onEdit, store, onCreateTemporary, onSubpage, openHabitId, onOpenedHabit, startOnSeasons, onOpenedSeasons, startOnArchived, onOpenedArchived, resetSignal }: {
+export function HabitsScreen({ onSegment, onCreate, onEdit, store, onCreateTemporary, onSubpage, openHabitId, onOpenedHabit, startOnSeasons, onOpenedSeasons, startOnArchived, onOpenedArchived, resetSignal }: {
   onCreate: () => void; onEdit: (habit: Habit) => void; store: Store; onCreateTemporary: (seasonId: string) => void
+  /** Tells the shell which list is showing (Habits or Seasons), for the page background. */
+  onSegment?: (s: 'habits' | 'seasons') => void
   /** Tells the shell when the Add button should step aside: a detail is open, Seasons is showing, or Edit order is on. */
   onSubpage?: (open: boolean) => void
   /** Open this habit's detail on arrival (from a Progress bar). */
@@ -65,6 +67,7 @@ export function HabitsScreen({ onCreate, onEdit, store, onCreateTemporary, onSub
   const closePage = useCallback(() => setPage({ kind: 'list' }), [])
   const inDetail = page.kind !== 'list'
   useBackLayer(inDetail, closePage)
+  useEffect(() => { onSegment?.(segment); return () => onSegment?.('habits') }, [segment, onSegment])
   useEffect(() => { onSubpage?.(inDetail || segment === 'seasons' || list.editOrder); return () => onSubpage?.(false) }, [inDetail, segment, list.editOrder, onSubpage])
 
   // Returning to the list restores its scroll position and puts focus back on the row that opened the detail.

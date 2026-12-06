@@ -14,6 +14,9 @@ import { useNow } from '../hooks/useNow'
 import { useBoot } from '../state/boot'
 import { sampleData } from '../state/samples'
 import { emptyData, type Data, type TimerState } from '../domain/types'
+import { seasonStatus } from '../domain/habitsView'
+import { AppBackground } from '../components/AppBackground'
+import type { BackgroundContext } from '../lib/backgrounds'
 import { toKey } from '../domain/dates'
 import { isOnboarded } from '../domain/onboarding'
 import { buildDay, makeCtx } from '../domain/today'
@@ -97,6 +100,7 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
   }, [])
   const [adding, setAdding] = useState(false)
   const [habitsSub, setHabitsSub] = useState(false)
+  const [habitsView, setHabitsView] = useState<'habits' | 'seasons'>('habits')
   /** Bumped when the Habits tab is tapped while already open, so an open detail returns to the list. */
   const [habitsReset, setHabitsReset] = useState(0)
   const [hasOpenedAdd, setHasOpenedAdd] = useState(false)
@@ -117,6 +121,9 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
   const onboarded = isOnboarded(live)
   const minute = useNow(30_000)
   const todayKey = toKey(new Date(minute))
+  const hour = new Date(minute).getHours()
+  const seasonTheme = useMemo(() => live.seasons.filter((s) => seasonStatus(s, todayKey) === 'active').sort((a, b) => b.startsAt.localeCompare(a.startsAt))[0]?.theme ?? null, [live.seasons, todayKey])
+  const bgCtx = useMemo<BackgroundContext>(() => ({ tab, hour, habitsView, activeSeasonTheme: seasonTheme ? seasonTheme : live.seasons.some((s) => seasonStatus(s, todayKey) === 'active') ? 'fresh' : null }), [tab, hour, habitsView, seasonTheme, live.seasons, todayKey])
   const todayView = useMemo(() => buildDay(live, todayKey, todayKey, makeCtx(live)), [live, todayKey])
   const progress = headerProgress(todayView)
   const todayLabel = doneLabel(todayView, false, ' today')
@@ -190,12 +197,13 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
 
   return (
     <>
+      <AppBackground ctx={bgCtx} />
       <m.div id="scroller" initial={cameFromSetup.current ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={{ duration: 0.35 }}>
       <div id="page" className="mx-auto max-w-[480px] px-5">
         <OfflinePill />
         <UpdateBanner onRefresh={applyUpdate} />
         {tab === 'today' && <TodayScreen store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} showTestTools={import.meta.env.DEV} onTestTools={() => setTestToolsOpen(true)} onOpenChallenge={openChallenge} />}
-        {tab === 'habits' && <HabitsScreen store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} onSubpage={setHabitsSub} resetSignal={habitsReset} openHabitId={habitToOpen} onOpenedHabit={() => setHabitToOpen(null)} startOnArchived={archivedFirst} onOpenedArchived={() => setArchivedFirst(false)} startOnSeasons={seasonsFirst} onOpenedSeasons={() => setSeasonsFirst(false)} />}
+        {tab === 'habits' && <HabitsScreen onSegment={setHabitsView} store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} onSubpage={setHabitsSub} resetSignal={habitsReset} openHabitId={habitToOpen} onOpenedHabit={() => setHabitToOpen(null)} startOnArchived={archivedFirst} onOpenedArchived={() => setArchivedFirst(false)} startOnSeasons={seasonsFirst} onOpenedSeasons={() => setSeasonsFirst(false)} />}
         {tab === 'progress' && <ProgressScreen goTo={setTab} progress={progress} todayLabel={todayLabel} data={live} today={todayKey} onOpenHabit={(id) => { setHabitToOpen(id); setTab('habits') }} store={store} openChallengeId={challengeToOpen} onOpenedChallenge={() => setChallengeToOpen(null)} />}
         {tab === 'you' && <Suspense fallback={null}><YouScreen store={store} progress={progress} onOpenSeasons={() => { setSeasonsFirst(true); setTab('habits') }} onOpenArchived={() => { setArchivedFirst(true); setTab('habits') }} onReplaySetup={() => setReplaying(true)} /></Suspense>}
       </div>

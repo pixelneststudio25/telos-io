@@ -9,7 +9,7 @@ import { duration, ease } from '../../motion/tokens'
 import { useStore, type Store } from '../../state/store'
 import { Screen } from '../Screens'
 import { PAGE_TITLES, rowValue, type YouPageId } from './pages'
-import { AddSidePage, AppearancePage, HapticsPage, RewardPage, SoundPage, WeekStartPage } from './ExperiencePages'
+import { AddSidePage, AppearancePage, BackgroundsPage, HapticsPage, RewardPage, SoundPage, WeekStartPage } from './ExperiencePages'
 import { HowPage, WhatsNewPage } from './AboutPages'
 import { BackupPage, CsvPage, ErasePage, RestorePage, StoragePage } from './DataPages'
 import { backupNudge } from './dataActions'
@@ -22,6 +22,7 @@ import { ONBOARDING_COPY as C } from '../onboarding/copy'
 import { SeasonsPage } from './SeasonsPage'
 import { InstallCard } from './InstallCard'
 import { InstallPage } from './InstallPage'
+import { useBackgrounds } from '../../lib/backgroundPref'
 import { promptInstall, useInstallMode } from '../../lib/install'
 import { APP_VERSION } from '../../lib/version'
 
@@ -35,6 +36,7 @@ export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onRe
   const reduced = useReducedMotion()
   const [page, setPage] = useState<YouPageId | null>(null)
   const installMode = useInstallMode()
+  const backgroundsOn = useBackgrounds()
   const today = toKey(new Date())
   // A pushed page starts at the top, and the hub comes back where it was.
   useEffect(() => { (document.getElementById('scroller') as HTMLElement | null)?.scrollTo?.(0, 0) }, [page])
@@ -57,6 +59,7 @@ export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onRe
         case 'weekstart': return <WeekStartPage store={store} weekStart={s.weekStart} />
         case 'haptics': return <HapticsPage store={store} haptics={s.haptics} />
         case 'install': return <InstallPage />
+        case 'backgrounds': return <BackgroundsPage on={backgroundsOn} />
         case 'sound': return <SoundPage store={store} sound={s.sound} />
         case 'addside': return <AddSidePage store={store} addSide={s.addSide} />
         case 'reminders': return <RemindersPage store={store} />
@@ -80,7 +83,7 @@ export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onRe
   const installRow = installMode === 'installed'
     ? <SettingsRow label={PAGE_TITLES.install} value="Installed" />
     : <SettingsRow label={PAGE_TITLES.install} onClick={() => { if (installMode === 'prompt') void promptInstall(); else setPage('install') }} />
-  const row = (id: YouPageId) => <SettingsRow key={id} label={PAGE_TITLES[id]} value={rowValue(id, data, today)} onClick={() => (id === 'archived' && onOpenArchived ? onOpenArchived() : setPage(id))} />
+  const row = (id: YouPageId) => <SettingsRow key={id} label={PAGE_TITLES[id]} value={id === 'backgrounds' ? (backgroundsOn ? 'On' : 'Off') : rowValue(id, data, today)} onClick={() => (id === 'archived' && onOpenArchived ? onOpenArchived() : setPage(id))} />
   return (
     <Screen id="you">
       <m.div initial={reduced ? { opacity: 0 } : { opacity: 0, x: '-20%' }} animate={{ opacity: 1, x: 0 }} transition={{ duration: reduced ? duration.feedback : 0.35, ease: ease.out }}>
@@ -101,7 +104,7 @@ export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onRe
         )}
         <InstallCard />
         <SettingsGroup title="Profile">{row('name')}</SettingsGroup>
-        <SettingsGroup title="Experience">{(['appearance', 'reward', 'weekstart', 'haptics', 'sound', 'addside'] as const).map(row)}</SettingsGroup>
+        <SettingsGroup title="Experience">{(['appearance', 'reward', 'weekstart', 'haptics', 'sound', 'backgrounds', 'addside'] as const).map(row)}</SettingsGroup>
         <SettingsGroup title="Reminders">{row('reminders')}</SettingsGroup>
         <SettingsGroup title="Data">{(['backup', 'restore', 'csv', 'archived', 'storage'] as const).map(row)}</SettingsGroup>
         <SettingsGroup title="Seasons and Pause">{(['seasons', 'pause'] as const).map(row)}</SettingsGroup>

@@ -4,7 +4,7 @@ import { fmtDate } from '../challenges/shared'
 /** Every row on the You hub that opens a subscreen. Later batches replace the placeholder body for their ids. */
 export type YouPageId =
   | 'name'
-  | 'appearance' | 'reward' | 'weekstart' | 'haptics' | 'sound' | 'addside'
+  | 'appearance' | 'reward' | 'weekstart' | 'haptics' | 'sound' | 'backgrounds' | 'addside'
   | 'reminders' | 'install'
   | 'backup' | 'restore' | 'csv' | 'archived' | 'storage'
   | 'seasons' | 'pause'
@@ -12,7 +12,7 @@ export type YouPageId =
   | 'erase'
 
 export const PAGE_TITLES: Record<YouPageId, string> = {
-  name: 'Name', appearance: 'Appearance', reward: 'Reward style', weekstart: 'Week starts on', haptics: 'Haptics', sound: 'Sound', addside: 'Add button side',
+  name: 'Name', appearance: 'Appearance', reward: 'Reward style', weekstart: 'Week starts on', haptics: 'Haptics', sound: 'Sound', backgrounds: 'Backgrounds', addside: 'Add button side',
   reminders: 'Reminders', install: 'Install app',
   backup: 'Back up now', restore: 'Restore', csv: 'Export CSV', archived: 'Archived habits', storage: 'Storage status',
   seasons: 'Seasons', pause: 'Pause',
@@ -36,6 +36,7 @@ export function rowValue(id: YouPageId, data: Data, today: DateKey): string {
     case 'addside': return s.addSide === 'right' ? 'Right' : 'Left'
     case 'reminders': return s.remindersOn ? 'On' : 'Off'
     case 'install': return ''
+    case 'backgrounds': return '' // per device, so the hub row reads it live
     case 'backup': {
       if (!s.lastBackupAt) return 'Never'
       const d = new Date(s.lastBackupAt)

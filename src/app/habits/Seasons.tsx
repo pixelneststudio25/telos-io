@@ -33,7 +33,7 @@ function SeasonSheet({ open, onClose, template, data, store, today }: { open: bo
     const problem = validateSeasonDraft(name, picked)
     if (problem === 'name') { nameRef.current?.focus(); toast({ message: 'Give your season a name' }); return }
     if (problem === 'habits') { habitsRef.current?.querySelector<HTMLElement>('button')?.focus(); toast({ message: 'Pick at least one habit' }); return }
-    const season: Season = { id: newId(), name: name.trim(), startsAt, endsAt: addDays(startsAt, length - 1), habitIds: picked, ...(intention.trim() ? { intention: intention.trim() } : {}) }
+    const season: Season = { id: newId(), name: name.trim(), startsAt, endsAt: addDays(startsAt, length - 1), habitIds: picked, theme: template?.theme ?? 'fresh', ...(intention.trim() ? { intention: intention.trim() } : {}) }
     try {
       await store.saveSeasonWithHabits(season, picked, today)
       onClose()
