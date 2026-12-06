@@ -21,6 +21,9 @@ describe('Pass 10 platform files', () => {
     expect(h).toContain('rel="manifest"')
     expect(h).toContain('name="description"')
     expect(h).toContain('property="og:title"')
+    expect(h).toContain('content="https://telos-io.vercel.app/og-image.jpg"')
+    expect(h).toContain('content="summary_large_image"')
+    expect(h).toContain('property="og:image:width" content="1900"')
   })
   it('vercel.json parses and never caches the service worker', () => {
     const v = JSON.parse(vercelRaw)

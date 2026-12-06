@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Telos share image</title>
+<style>
+/*FONTS*/
+:root { --bg:#0B1220; --surface:#131C2E; --tint:#182339; --ink:#EAEFF7; --muted:#93A0B8; --accent:#5BA8CF; --gold:#D9A92E; --gold-from:#E8C25A; --gold-to:#C99A22; --on-gold:#0C1424; }
+* { box-sizing: border-box; margin: 0; }
+html, body { width: 1900px; height: 1400px; overflow: hidden; }
+body {
+  position: relative; color: var(--ink); font: 400 38px/1.35 "Figtree Variable", Figtree, "DM Sans", system-ui, sans-serif;
+  background:
+    radial-gradient(1000px 760px at 90% 6%, rgba(217,169,46,.30), transparent 70%),
+    radial-gradient(1200px 860px at 4% 98%, rgba(91,168,207,.24), transparent 70%),
+    radial-gradient(900px 600px at 52% 50%, rgba(91,168,207,.07), transparent 70%),
+    var(--bg);
+}
+.serif { font-family: "Newsreader Variable", Newsreader, Gelasio, Georgia, serif; font-weight: 500; font-variant-numeric: lining-nums; font-optical-sizing: auto; }
+/* Everything that matters sits inside this box (x 290-1610, y 225-1175), so a 1.91:1, 2:1 or square crop keeps it. */
+.safe { position: absolute; left: 290px; top: 225px; width: 1320px; height: 950px; display: flex; align-items: center; justify-content: space-between; }
+.copy { width: 620px; display: flex; flex-direction: column; }
+.brand { display: flex; align-items: center; gap: 22px; font-weight: 600; font-size: 46px; letter-spacing: .01em; }
+.brand svg { height: 84px; width: auto; }
+h1 { margin-top: 64px; font-size: 128px; line-height: 1.02; letter-spacing: -.01em; }
+h1 em { font-style: normal; color: var(--gold); }
+.rule { margin-top: 44px; width: 340px; height: 10px; border-radius: 5px; background: linear-gradient(90deg, var(--gold-from), var(--gold-to)); box-shadow: 0 0 40px rgba(217,169,46,.45); }
+.sub { margin-top: 40px; color: var(--muted); font-size: 38px; line-height: 1.38; }
+.url { margin-top: 56px; color: var(--accent); font-weight: 600; font-size: 32px; letter-spacing: .02em; }
+.card { width: 650px; padding: 52px; border-radius: 56px; background: var(--surface); border: 2px solid rgba(234,239,247,.08); box-shadow: 0 70px 140px -40px rgba(0,0,0,.7), 0 0 0 1px rgba(0,0,0,.2); }
+.head { display: flex; align-items: baseline; justify-content: space-between; }
+.head .serif { font-size: 72px; line-height: 1; }
+.head span:last-child { color: var(--muted); font-size: 30px; font-weight: 500; }
+.goal { margin-top: 40px; }
+.goal p { display: flex; justify-content: space-between; color: var(--muted); font-size: 30px; font-weight: 500; }
+.goal b { color: var(--ink); font-weight: 600; }
+.bar { margin-top: 16px; height: 16px; border-radius: 8px; background: var(--tint); overflow: hidden; }
+.bar i { display: block; width: 75%; height: 100%; border-radius: 8px; background: linear-gradient(90deg, var(--gold-from), var(--gold-to)); box-shadow: 0 0 30px rgba(217,169,46,.5); }
+.rows { margin-top: 40px; display: grid; gap: 16px; }
+.row { height: 104px; padding: 0 30px; border-radius: 32px; background: var(--tint); display: flex; align-items: center; gap: 24px; }
+.row .dot { flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; }
+.row .done { background: linear-gradient(135deg, var(--gold-from), var(--gold-to)); }
+.row .open { border: 4px solid rgba(147,160,184,.55); }
+.row .name { flex: 1; font-weight: 600; font-size: 34px; white-space: nowrap; }
+.row .when { color: var(--muted); font-size: 26px; font-weight: 500; }
+.row.later .name { color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="safe">
+  <div class="copy">
+    <div class="brand"><!--LOGO-->Telos</div>
+    <h1 class="serif">A <em>calm</em><br>habit<br>tracker.</h1>
+    <div class="rule"></div>
+    <p class="sub">Your habits stay on your phone.<br>No account needed.</p>
+    <p class="url">telos-io.vercel.app</p>
+  </div>
+  <div class="card">
+    <div class="head"><span class="serif">Today</span><span>Sat, 6 Dec</span></div>
+    <div class="goal"><p><span><b>3</b> of 4 done</span><span>75%</span></p><div class="bar"><i></i></div></div>
+    <div class="rows">
+      <div class="row"><span class="dot done"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0C1424" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="name">Read 20 pages</span><span class="when">7:40</span></div>
+      <div class="row"><span class="dot done"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0C1424" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="name">Morning walk</span><span class="when">8:15</span></div>
+      <div class="row"><span class="dot done"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0C1424" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="name">Drink water</span><span class="when">12:30</span></div>
+      <div class="row later"><span class="dot open"></span><span class="name">Evening stretch</span><span class="when">Later</span></div>
+    </div>
+  </div>
+</div>
+</body>
+</html>
