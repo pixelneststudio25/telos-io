@@ -9,7 +9,7 @@ import { duration, ease } from '../../motion/tokens'
 import { useStore, type Store } from '../../state/store'
 import { Screen } from '../Screens'
 import { PAGE_TITLES, rowValue, type YouPageId } from './pages'
-import { AddSidePage, AppearancePage, HapticsPage, RewardPage, WeekStartPage } from './ExperiencePages'
+import { AddSidePage, AppearancePage, HapticsPage, RewardPage, SoundPage, WeekStartPage } from './ExperiencePages'
 import { HowPage, WhatsNewPage } from './AboutPages'
 import { BackupPage, CsvPage, ErasePage, RestorePage, StoragePage } from './DataPages'
 import { backupNudge } from './dataActions'
@@ -21,6 +21,8 @@ import { markNamePromptSeen, shouldShowNamePrompt } from '../../lib/firstRun'
 import { ONBOARDING_COPY as C } from '../onboarding/copy'
 import { SeasonsPage } from './SeasonsPage'
 import { InstallCard } from './InstallCard'
+import { InstallPage } from './InstallPage'
+import { promptInstall, useInstallMode } from '../../lib/install'
 import { APP_VERSION } from '../../lib/version'
 
 /** Until a batch builds the real page, a pushed page says so plainly. Replace one id at a time. */
@@ -32,6 +34,7 @@ export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onRe
   const { data } = useStore(store)
   const reduced = useReducedMotion()
   const [page, setPage] = useState<YouPageId | null>(null)
+  const installMode = useInstallMode()
   const today = toKey(new Date())
   // A pushed page starts at the top, and the hub comes back where it was.
   useEffect(() => { (document.getElementById('scroller') as HTMLElement | null)?.scrollTo?.(0, 0) }, [page])
@@ -53,6 +56,8 @@ export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onRe
         case 'reward': return <RewardPage store={store} reward={s.reward} />
         case 'weekstart': return <WeekStartPage store={store} weekStart={s.weekStart} />
         case 'haptics': return <HapticsPage store={store} haptics={s.haptics} />
+        case 'install': return <InstallPage />
+        case 'sound': return <SoundPage store={store} sound={s.sound} />
         case 'addside': return <AddSidePage store={store} addSide={s.addSide} />
         case 'reminders': return <RemindersPage store={store} />
         case 'pause': return <PausePage store={store} pause={s.pause} today={today} />
@@ -71,6 +76,10 @@ export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onRe
   }
 
   const nudge = backupNudge(data)
+  // One tap installs when the browser has offered; otherwise the row opens the how-to. Installed shows a plain state.
+  const installRow = installMode === 'installed'
+    ? <SettingsRow label={PAGE_TITLES.install} value="Installed" />
+    : <SettingsRow label={PAGE_TITLES.install} onClick={() => { if (installMode === 'prompt') void promptInstall(); else setPage('install') }} />
   const row = (id: YouPageId) => <SettingsRow key={id} label={PAGE_TITLES[id]} value={rowValue(id, data, today)} onClick={() => (id === 'archived' && onOpenArchived ? onOpenArchived() : setPage(id))} />
   return (
     <Screen id="you">
@@ -92,8 +101,9 @@ export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onRe
         )}
         <InstallCard />
         <SettingsGroup title="Profile">{row('name')}</SettingsGroup>
-        <SettingsGroup title="Experience">{(['appearance', 'reward', 'weekstart', 'haptics', 'addside'] as const).map(row)}</SettingsGroup>
+        <SettingsGroup title="Experience">{(['appearance', 'reward', 'weekstart', 'haptics', 'sound', 'addside'] as const).map(row)}</SettingsGroup>
         <SettingsGroup title="Reminders">{row('reminders')}</SettingsGroup>
+        <SettingsGroup title="App">{installRow}</SettingsGroup>
         <SettingsGroup title="Data">{(['backup', 'restore', 'csv', 'archived', 'storage'] as const).map(row)}</SettingsGroup>
         <SettingsGroup title="Seasons and Pause">{(['seasons', 'pause'] as const).map(row)}</SettingsGroup>
         <SettingsGroup title="About">{(['how', 'whatsnew'] as const).map(row)}{onReplaySetup && <SettingsRow label="Replay setup" onClick={onReplaySetup} />}<SettingsRow label="Version" value={APP_VERSION} /></SettingsGroup>

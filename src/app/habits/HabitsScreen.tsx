@@ -6,6 +6,7 @@ import { Icon } from '../../icons'
 import { celebrationKey } from '../../domain/habitsView'
 import { habitPausedOn } from '../../domain/schedule'
 import type { Habit, Season } from '../../domain/types'
+import { playSound } from '../../lib/sound'
 import { haptic } from '../../lib/haptics'
 import { useStore, type Store } from '../../state/store'
 import { Screen } from '../Screens'
@@ -47,7 +48,7 @@ export function HabitsScreen({ onCreate, onEdit, store, onCreateTemporary, onSub
   const [page, setPage] = useState<Page>(() => openHabitId ? { kind: 'habit', id: openHabitId } : { kind: 'list' })
   const [editingSeason, setEditingSeason] = useState<Season | null>(null)
   const [seasonEditorOpen, setSeasonEditorOpen] = useState(false)
-  const [celebration, setCelebration] = useState<{ milestone: number; confetti: boolean } | null>(null)
+  const [celebration, setCelebration] = useState<{ milestone: number; particles: number; newBest: boolean } | null>(null)
   const [popBadge, setPopBadge] = useState<number | null>(null)
   const [announce, setAnnounce] = useState('')
   const celebrated = useRef(new Set<string>())
@@ -85,14 +86,15 @@ export function HabitsScreen({ onCreate, onEdit, store, onCreateTemporary, onSub
   useEffect(() => { if (page.kind === 'habit' && !selectedHabit) setPage({ kind: 'list' }) }, [page, selectedHabit])
   useEffect(() => { if (page.kind === 'season' && !selectedSeason) setPage({ kind: 'list' }) }, [page, selectedSeason])
 
-  const celebrate = useCallback((h: Habit, milestone: number, start: string): boolean => {
+  const celebrate = useCallback((h: Habit, milestone: number, start: string, newBest = false): boolean => {
     const key = celebrationKey(h.id, milestone, start)
     if (celebrated.current.has(key)) return false // the same run never celebrates the same badge twice
     celebrated.current.add(key)
     const reward = store.getSnapshot().data.settings.reward
     if (reward === 'quiet') return false
     haptic(store.getSnapshot().data.settings.haptics, 'success')
-    setCelebration({ milestone, confetti: reward === 'full' })
+    playSound(store.getSnapshot().data.settings.sound, 'milestone')
+    setCelebration({ milestone, particles: reward === 'full' ? 12 : 8, newBest })
     return true
   }, [store])
   const closeCelebration = useCallback(() => {
@@ -148,6 +150,6 @@ export function HabitsScreen({ onCreate, onEdit, store, onCreateTemporary, onSub
       </m.div>}
     </AnimatePresence>
     <SeasonEditor open={seasonEditorOpen} onClose={() => setSeasonEditorOpen(false)} store={store} existing={editingSeason} data={data} onSaved={(id) => { setSegment('seasons'); setPage({ kind: 'season', id }) }} />
-    {celebration && <Suspense fallback={null}><Celebration milestone={celebration.milestone} confetti={celebration.confetti} onClose={closeCelebration} /></Suspense>}
+    {celebration && <Suspense fallback={null}><Celebration milestone={celebration.milestone} particles={celebration.particles} newBest={celebration.newBest} onClose={closeCelebration} /></Suspense>}
   </Screen>
 }

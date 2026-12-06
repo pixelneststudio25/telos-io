@@ -4,6 +4,7 @@ import { GoalLine } from '../../components/GoalLine'
 import { ChoiceCard, SegmentedControl, SettingsGroup } from '../../components/settings'
 import type { Settings } from '../../domain/types'
 import { haptic } from '../../lib/haptics'
+import { playSound, type SoundKind } from '../../lib/sound'
 import { spring } from '../../motion/tokens'
 import type { Store } from '../../state/store'
 import { radioKeys } from '../challenges/shared'
@@ -139,6 +140,27 @@ export function HapticsPage({ store, haptics }: { store: Store; haptics: boolean
       </SettingsGroup>
       <p role="status" aria-live="polite" className="mt-3 min-h-6 px-1 text-sm text-muted">{note}</p>
       <p className="mt-2 px-1 text-xs leading-5 text-muted">Android phones vibrate. iPhones don’t allow web pages to vibrate, so on iPhone you will feel nothing here.</p>
+    </div>
+  )
+}
+
+export function SoundPage({ store, sound }: { store: Store; sound: boolean }) {
+  const [note, setNote] = useState('')
+  const test = (kind: SoundKind) => {
+    if (!sound) { setNote('Sound is off. Turn it on to hear it.'); return }
+    setNote(playSound(true, kind) ? 'Played.' : 'This device can’t play sound from a web page right now.')
+  }
+  return (
+    <div className="pb-8">
+      <SegmentedControl name="sound" label="Sound" value={sound ? 'on' : 'off'} onChange={(v) => { void store.updateSettings({ sound: v === 'on' }); setNote('') }}
+        options={[{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }]} />
+      <SettingsGroup title="Try it">
+        <button type="button" onClick={() => test('complete')} className="flex min-h-14 w-full items-center px-4 text-left text-[16px] font-medium active:bg-tint">Play the done sound</button>
+        <button type="button" onClick={() => test('milestone')} className="flex min-h-14 w-full items-center px-4 text-left text-[16px] font-medium active:bg-tint">Play the milestone sound</button>
+        <button type="button" onClick={() => test('timer')} className="flex min-h-14 w-full items-center px-4 text-left text-[16px] font-medium active:bg-tint">Play the timer sound</button>
+      </SettingsGroup>
+      <p role="status" aria-live="polite" className="mt-3 min-h-6 px-1 text-sm text-muted">{note}</p>
+      <p className="mt-2 px-1 text-xs leading-5 text-muted">Plays only while Telos is open. On iPhone it follows the ringer switch, so flip it to ring. Notifications use your phone’s own sound; web apps can’t change that.</p>
     </div>
   )
 }

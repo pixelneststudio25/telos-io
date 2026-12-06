@@ -61,6 +61,16 @@ export function longestStreak(h: Habit, ctx: Ctx, today: DateKey): number {
   return best
 }
 
+/**
+ * True when this completion carries the habit past its best EARLIER run, once, on the day it happens.
+ * Needs a real earlier run (3+ days), so a first streak is never "a new best". Weekly habits have no daily record.
+ * `start` is the first day of the current run; `before` and `after` are the streak around the completion.
+ */
+export function passedBest(h: Habit, ctx: Ctx, start: DateKey, before: number, after: number): boolean {
+  const prior = longestStreak(h, ctx, addDays(start, -1))
+  return prior >= 3 && before <= prior && after > prior
+}
+
 function nearRecord(data: Data, today: DateKey, ctx: Ctx): Insight[] {
   const out: Insight[] = []
   for (const h of data.habits) {

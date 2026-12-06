@@ -4,10 +4,12 @@ import { Sheet } from '../../components/Sheet'
 import { Icon } from '../../icons'
 import { habitContext, getHabitMetrics } from '../../domain/habitMetrics'
 import { celebrationFor, dayState, formatKind, formatSchedule, MILESTONES, milestoneCaption, pauseFrom, reachedMilestones, reminderLine, resumeOn, runStart, totalDone, type DayState } from '../../domain/habitsView'
-import { longestStreak } from '../../domain/insights'
+import { longestStreak, passedBest } from '../../domain/insights'
 import { habitPausedOn, isDone, scheduledDay } from '../../domain/schedule'
 import { currentStreak, weeklyStreak } from '../../domain/streak'
 import type { Data, DateKey, Habit } from '../../domain/types'
+import { haptic } from '../../lib/haptics'
+import { playSound } from '../../lib/sound'
 import type { Store } from '../../state/store'
 import { DaySheet } from './DaySheet'
 import { History } from './History'
@@ -20,7 +22,7 @@ const dayWord = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`
 export function HabitDetail({ habit, data, store, today, onBack, onEdit, celebrate, popBadge }: {
   habit: Habit; data: Data; store: Store; today: DateKey; onBack: () => void; onEdit: (habit: Habit) => void
   /** Returns true when a celebration took over from the toast. */
-  celebrate: (habit: Habit, milestone: number, start: DateKey) => boolean; popBadge: number | null
+  celebrate: (habit: Habit, milestone: number, start: DateKey, newBest?: boolean) => boolean; popBadge: number | null
 }) {
   const toast = useToast()
   const backRef = useRef<HTMLButtonElement>(null)
@@ -46,17 +48,28 @@ export function HabitDetail({ habit, data, store, today, onBack, onEdit, celebra
   const dayStateFor = (key: DateKey): DayState => dayState(habit, key, ctx, today)
 
   /** Run a change and, if it lifts the streak onto a milestone, celebrate. Returns true when the celebration took over from the toast. */
-  const run = (change: () => void, delay = 0): boolean => {
+  const run = (change: () => void, delay = 0, undo?: () => void): boolean => {
     const read = () => { const d = store.getSnapshot().data; const h = d.habits.find((x) => x.id === habit.id) ?? habit; return { h, c: habitContext(d) } }
     const before = (() => { const { h, c } = read(); return weekly || !h.trackStreak ? 0 : currentStreak(h, c, today, weekStart) })()
     change()
     const { h, c } = read()
     const after = weekly || !h.trackStreak ? 0 : currentStreak(h, c, today, weekStart)
     const m = celebrationFor(before, after)
-    if (m === null) return false
     const start = runStart(h, c, today, after)
-    if (delay) { setTimeout(() => celebrate(h, m, start), delay); return true }
-    return celebrate(h, m, start)
+    const newBest = after > before && passedBest(h, c, start, before, after)
+    if (m === null) {
+      if (!newBest) return false
+      // A record on a day with no milestone: a toast with Undo, in place of "Marked done".
+      const announce = () => {
+        const st = store.getSnapshot().data.settings
+        if (st.reward !== 'quiet') { haptic(st.haptics, 'success'); playSound(st.sound, 'milestone') }
+        toast({ message: `New best streak: ${dayWord(after)}`, action: undo ? { label: 'Undo', onClick: undo } : undefined })
+      }
+      if (delay) setTimeout(announce, delay); else announce()
+      return true
+    }
+    if (delay) { setTimeout(() => celebrate(h, m, start, newBest), delay); return true }
+    return celebrate(h, m, start, newBest)
   }
 
   const primary = () => {
@@ -67,7 +80,7 @@ export function HabitDetail({ habit, data, store, today, onBack, onEdit, celebra
       toast({ message: 'Marked not done', action: { label: 'Undo', onClick: () => store.restoreLog(habit, today, prev) } })
       return
     }
-    const shown = run(() => store.completeHabit(habit, today, Date.now()))
+    const shown = run(() => store.completeHabit(habit, today, Date.now()), 0, () => store.restoreLog(habit, today, prev))
     if (!shown) toast({ message: 'Marked done', action: { label: 'Undo', onClick: () => store.restoreLog(habit, today, prev) } })
   }
 

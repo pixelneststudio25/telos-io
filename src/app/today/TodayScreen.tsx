@@ -7,6 +7,7 @@ import { ScreenHeader } from '../../components/ScreenHeader'
 import { doneLabel, headerProgress } from '../dayProgress'
 import { useToast } from '../../components/Toast'
 import { useNow } from '../../hooks/useNow'
+import { playSound } from '../../lib/sound'
 import { haptic } from '../../lib/haptics'
 import { dismissHint, hintPending, showIntentionOn } from '../../lib/firstRun'
 import { addDays, fromKey, toKey } from '../../domain/dates'
@@ -101,12 +102,14 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
       const before = store.snapshotLog(h, date)
       const on = store.toggleDone(h, date)
       haptic(settings.haptics, 'tick')
+      if (on) playSound(settings.sound, 'complete')
       if (on) toast({ message: `${h.name} done`, action: { label: 'Undo', onClick: () => store.restoreLog(h, date, before) } })
     },
     complete: (h) => {
       const before = store.snapshotLog(h, date)
       store.completeHabit(h, date, Date.now())
       haptic(settings.haptics, 'success')
+      playSound(settings.sound, 'complete')
       toast({ message: `${h.name} done`, action: { label: 'Undo', onClick: () => store.restoreLog(h, date, before) } })
     },
     snooze: (h, hour) => {
@@ -115,11 +118,11 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
       haptic(settings.haptics, 'tick')
       toast({ message: `Snoozed to ${hourLabel(hour)}`, action: { label: 'Undo', onClick: () => store.restoreLog(h, date, before) } })
     },
-    setCount: (h, v) => { store.setCount(h, date, v); haptic(settings.haptics, v === h.goal ? 'success' : 'tick') },
+    setCount: (h, v) => { store.setCount(h, date, v); haptic(settings.haptics, v === h.goal ? 'success' : 'tick'); if (v === h.goal) playSound(settings.sound, 'complete') },
     toggleItem: (h, id) => { store.toggleItem(h, date, id); haptic(settings.haptics, 'tick') },
     start: (h) => { store.startTimer(h, date, Date.now()); haptic(settings.haptics, 'tick') },
     pause: () => { store.pauseTimer(Date.now()); haptic(settings.haptics, 'tick') },
-    finishTimer: (h) => { store.finishTimer(h, date, Date.now()); toast({ message: `${h.name} complete` }); haptic(settings.haptics, 'success') },
+    finishTimer: (h) => { store.finishTimer(h, date, Date.now()); toast({ message: `${h.name} complete` }); haptic(settings.haptics, 'success'); playSound(settings.sound, 'complete') },
     resetTimer: (h) => {
       const before = ctx.log(h.id, date)?.seconds ?? 0
       store.resetTimerLog(h, date)
@@ -240,7 +243,7 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
             onPause={api.pause} onAdd={() => store.addMinutes(timerHabit, timer.date, 5)}
             onFinish={() => api.finishTimer(timerHabit)}
             onTick={(t) => store.tickTimer(t)}
-            onAutoComplete={(h) => { toast({ message: `${h.name} complete` }); haptic(settings.haptics, 'success') }} />
+            onAutoComplete={(h) => { toast({ message: `${h.name} complete` }); haptic(settings.haptics, 'success'); playSound(settings.sound, 'timer') }} />
         )}
       </AnimatePresence>
 

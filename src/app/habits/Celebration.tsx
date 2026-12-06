@@ -2,26 +2,35 @@ import { useEffect, type CSSProperties } from 'react'
 import { MILESTONE_MESSAGES } from '../../domain/habitsView'
 
 const COLOURS = ['var(--accent)', 'var(--gold)', 'var(--ink)']
-const BITS = 24
+/** Up to 12 bits (spec). Balanced gets a lighter burst; Quiet gets none because it never reaches this screen. */
+export const MAX_PARTICLES = 12
 
 /**
- * Milestone moment. Tap anywhere to dismiss; it also leaves by itself after 2.8 s.
- * Confetti is decorative (aria-hidden) and plain CSS. Reduced motion hides it and the pop (see app.css).
+ * Milestone sheet. It rises from the bottom, the badge springs in, and gold sweeps across the number.
+ * Tap anywhere to dismiss; it also leaves by itself after 3 s. Particles are decorative (aria-hidden) plain CSS.
+ * Reduced motion drops the rise, spring, sweep and particles (see app.css).
  */
-export default function Celebration({ milestone, confetti, onClose }: { milestone: number; confetti: boolean; onClose: () => void }) {
-  useEffect(() => { const t = setTimeout(onClose, 2800); return () => clearTimeout(t) }, [onClose])
-  const bits = confetti ? Array.from({ length: BITS }, (_, i) => {
-    const angle = (i * 15 * Math.PI) / 180
-    const dist = 90 + Math.random() * 100
+export default function Celebration({ milestone, particles, newBest = false, onClose }: { milestone: number; particles: number; newBest?: boolean; onClose: () => void }) {
+  useEffect(() => { const t = setTimeout(onClose, 3000); return () => clearTimeout(t) }, [onClose])
+  const count = Math.max(0, Math.min(MAX_PARTICLES, Math.floor(particles)))
+  const bits = Array.from({ length: count }, (_, i) => {
+    const angle = ((i * 360) / Math.max(count, 1) - 90) * (Math.PI / 180)
+    const dist = 110 + (i % 3) * 28
     return { i, dx: Math.cos(angle) * dist, dy: Math.sin(angle) * dist }
-  }) : []
-  return <div role="status" data-testid="celebration" onClick={onClose} className="fixed inset-0 z-[70] grid place-items-center bg-[rgb(10_18_34/0.5)]" style={{ animation: 'pop-in .25s ease-out both' }}>
-    {bits.length > 0 && <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2">{bits.map((b) =>
-      <i key={b.i} data-testid="confetti-bit" className="confetti-bit absolute size-2 rounded-[2px]" style={{ background: COLOURS[b.i % 3], '--dx': `${b.dx}px`, '--dy': `${b.dy}px` } as CSSProperties} />)}</div>}
-    <div className="pop-in rounded-[28px] bg-bg px-9 py-7 text-center">
-      <p className="serif text-[72px] leading-[72px] text-gold">{milestone}</p>
-      <p className="font-semibold">day streak</p>
+  })
+  return <div role="status" data-testid="celebration" onClick={onClose} className="ms-scrim fixed inset-0 z-[70] flex items-end bg-[rgb(10_18_34/0.5)]">
+    <div className="ms-sheet relative w-full rounded-t-[28px] bg-bg px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-8 text-center">
+      <div className="relative mx-auto grid size-36 place-items-center">
+        {bits.length > 0 && <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2">{bits.map((b) =>
+          <i key={b.i} data-testid="confetti-bit" className="confetti-bit absolute size-2 rounded-[2px]" style={{ background: COLOURS[b.i % 3], '--dx': `${b.dx}px`, '--dy': `${b.dy}px` } as CSSProperties} />)}</div>}
+        <div className="ms-badge grid size-32 place-items-center rounded-full bg-tint shadow-[inset_0_0_0_3px_var(--gold)]">
+          <p className="ms-number serif text-[64px] leading-[64px]">{milestone}</p>
+        </div>
+      </div>
+      <p className="mt-4 font-semibold">day streak</p>
+      {newBest && <p data-testid="new-best" className="mx-auto mt-2 w-fit rounded-full bg-tint px-3 py-1 text-xs font-semibold text-gold">New best streak</p>}
       <p className="mt-1 text-sm text-muted">{MILESTONE_MESSAGES[milestone]}</p>
+      <p className="mt-5 text-xs text-muted">Tap anywhere to continue</p>
     </div>
   </div>
 }

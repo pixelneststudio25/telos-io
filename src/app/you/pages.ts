@@ -4,16 +4,16 @@ import { fmtDate } from '../challenges/shared'
 /** Every row on the You hub that opens a subscreen. Later batches replace the placeholder body for their ids. */
 export type YouPageId =
   | 'name'
-  | 'appearance' | 'reward' | 'weekstart' | 'haptics' | 'addside'
-  | 'reminders'
+  | 'appearance' | 'reward' | 'weekstart' | 'haptics' | 'sound' | 'addside'
+  | 'reminders' | 'install'
   | 'backup' | 'restore' | 'csv' | 'archived' | 'storage'
   | 'seasons' | 'pause'
   | 'how' | 'whatsnew'
   | 'erase'
 
 export const PAGE_TITLES: Record<YouPageId, string> = {
-  name: 'Name', appearance: 'Appearance', reward: 'Reward style', weekstart: 'Week starts on', haptics: 'Haptics', addside: 'Add button side',
-  reminders: 'Reminders',
+  name: 'Name', appearance: 'Appearance', reward: 'Reward style', weekstart: 'Week starts on', haptics: 'Haptics', sound: 'Sound', addside: 'Add button side',
+  reminders: 'Reminders', install: 'Install app',
   backup: 'Back up now', restore: 'Restore', csv: 'Export CSV', archived: 'Archived habits', storage: 'Storage status',
   seasons: 'Seasons', pause: 'Pause',
   how: 'How Telos works', whatsnew: 'What’s new',
@@ -32,8 +32,10 @@ export function rowValue(id: YouPageId, data: Data, today: DateKey): string {
     case 'reward': return REWARD[s.reward]
     case 'weekstart': return s.weekStart === 1 ? 'Monday' : 'Sunday'
     case 'haptics': return s.haptics ? 'On' : 'Off'
+    case 'sound': return s.sound ? 'On' : 'Off'
     case 'addside': return s.addSide === 'right' ? 'Right' : 'Left'
     case 'reminders': return s.remindersOn ? 'On' : 'Off'
+    case 'install': return ''
     case 'backup': {
       if (!s.lastBackupAt) return 'Never'
       const d = new Date(s.lastBackupAt)
