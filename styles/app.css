@@ -1,0 +1,103 @@
+@import "tailwindcss";
+
+/* Tokens. Light leads; dark is derived. Spacing scale: 4 8 12 16 24 32 48. Radius: 16 controls, 24 cards, 32 sheets. */
+:root {
+  --bg: #FAFBFD; --wash: #E8F0FB; --surface: #FFFFFF; --tint: #F1F6FB;
+  --ink: #0F1B33; --on-ink: #FFFFFF; --muted: #5E6779;
+  --accent: #2F7FA8; --accent-text: #276C90; --gold: #D9A92E; --gold-from: #E8C25A; --gold-to: #C99A22; --on-gold: #0C1424;
+  --danger: #B3261E; --line: rgb(15 27 51 / 0.06); --lightness: 40%;
+  --shadow-float: 0 10px 30px -14px rgb(15 27 51 / 0.22);
+  --r-control: 16px; --r-card: 24px; --r-sheet: 32px;
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px;
+  --nav-h: 64px; --safe-b: env(safe-area-inset-bottom, 0px); --safe-t: env(safe-area-inset-top, 0px); --keyboard-inset: 0px;
+  --bottom-space: calc(var(--nav-h) + var(--safe-b));
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0B1220; --wash: #13233D; --surface: #131C2E; --tint: #182339;
+    --ink: #EAEFF7; --on-ink: #0B1220; --muted: #93A0B8; --accent: #5BA8CF; --accent-text: #5BA8CF;
+    --danger: #F2877F; --line: rgb(234 239 247 / 0.08); --lightness: 70%; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0B1220; --wash: #13233D; --surface: #131C2E; --tint: #182339;
+  --ink: #EAEFF7; --on-ink: #0B1220; --muted: #93A0B8; --accent: #5BA8CF; --accent-text: #5BA8CF;
+  --danger: #F2877F; --line: rgb(234 239 247 / 0.08); --lightness: 70%; color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg); --color-surface: var(--surface); --color-tint: var(--tint);
+  --color-ink: var(--ink); --color-on-ink: var(--on-ink); --color-muted: var(--muted);
+  --color-accent: var(--accent); --color-accent-text: var(--accent-text); --color-gold: var(--gold); --color-danger: var(--danger);
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+  --font-serif: "Newsreader Variable", Georgia, serif;
+  --radius-control: var(--r-control); --radius-card: var(--r-card); --radius-sheet: var(--r-sheet);
+}
+
+/* App shell: the document itself never scrolls, only #scroller does. That keeps the bottom bar and Add button
+   truly fixed and stops phone browsers from resizing the screen as their own bars hide and show. */
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+/* Pin the page itself so a phone's bars or keyboard can never slide the bottom bar. */
+body { position: fixed; inset: 0; width: 100%; }
+#scroller { position: fixed; inset: var(--safe-t) 0 0 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scroll-padding-top: 56px; }
+html[data-sheet-open] #scroller { overflow-y: hidden; }
+/* No visible scrollbars anywhere: pages and sheets still scroll, the bar just isn't drawn. */
+* { scrollbar-width: none; -ms-overflow-style: none; }
+*::-webkit-scrollbar { display: none; width: 0; height: 0; }
+body {
+  margin: 0; background: linear-gradient(var(--wash), transparent 300px) no-repeat var(--bg);
+  color: var(--ink); font: 400 16px/24px var(--font-sans); transition: background-color .3s, color .3s;
+}
+/* Past-day tint (spec 5.2): while Today is showing an earlier day, the top wash turns a soft gold. Set as a
+   data attribute on the root by TodayScreen rather than scoped CSS, since the wash itself lives on `body`. */
+:root[data-past-day] { --wash: color-mix(in srgb, var(--gold) 16%, transparent); }
+.serif { font-family: var(--font-serif); font-weight: 500; font-variant-numeric: lining-nums; font-optical-sizing: auto; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+/* Loading, sheet depth */
+.skeleton { background: linear-gradient(90deg, var(--tint) 0%, color-mix(in srgb, var(--tint) 50%, var(--surface)) 50%, var(--tint) 100%); background-size: 200% 100%; animation: sweep 1.2s linear infinite; }
+@keyframes sweep { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+#page { transform-origin: 50% 0; transition: transform .4s cubic-bezier(.2,.8,.2,1), opacity .4s; }
+html[data-sheet-open] #page { transform: scale(.96); opacity: .85; }
+
+/* Live timer dot */
+.live-dot { animation: live 1.6s ease-in-out infinite; }
+@keyframes live { 0%, 100% { opacity: 1; } 50% { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .live-dot { animation: none; } }
+
+/* Theme change: colors cross-fade for 300 ms. The attribute is set only while fading (src/lib/theme.ts). */
+:root[data-fading], :root[data-fading] *, :root[data-fading] *::before, :root[data-fading] *::after {
+  transition: background-color .3s ease, color .3s ease, border-color .3s ease, fill .3s ease, stroke .3s ease, box-shadow .3s ease !important;
+}
+@media (prefers-reduced-motion: reduce) { :root[data-fading], :root[data-fading] * { transition: none !important; } }
+
+/* Habits tab: history state fills, used by strips, the heatmap, the month grid and the legend. */
+:root { --miss: #D8706A; }
+.hs-done { background: var(--accent); color: var(--on-ink); }
+.hs-miss { background: color-mix(in srgb, var(--miss) 70%, var(--surface)); }
+.hs-skip { background: color-mix(in srgb, var(--muted) 40%, var(--surface)); }
+.hs-open { background: color-mix(in srgb, var(--muted) 16%, var(--surface)); }
+.hs-off { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--muted) 28%, transparent); }
+.hs-pre { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--muted) 10%, transparent); }
+.hs-fut { visibility: hidden; pointer-events: none; }
+.hs-today { box-shadow: 0 0 0 2px var(--ink); }
+/* Milestone celebration */
+@keyframes pop-in { from { transform: scale(.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes badge-pop { 0% { transform: scale(1); } 45% { transform: scale(1.12); } 100% { transform: scale(1); } }
+@keyframes confetti-fly { to { transform: translate(var(--dx), var(--dy)) scale(.4); opacity: 0; } }
+.pop-in { animation: pop-in .6s cubic-bezier(.34,1.2,.5,1) both; }
+/* Milestone sheet: scrim fades, sheet rises, badge springs in, gold sweeps across the number (600 ms in all) */
+@keyframes scrim-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sheet-rise { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes badge-spring { 0% { transform: scale(.5); opacity: 0; } 60% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes gold-sweep { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+.ms-scrim { animation: scrim-in .25s ease-out both; }
+.ms-sheet { animation: sheet-rise .4s cubic-bezier(.2,.8,.2,1) both; }
+.ms-badge { animation: badge-spring .6s cubic-bezier(.34,1.2,.5,1) .2s both; }
+.ms-number { color: var(--gold); background-image: linear-gradient(100deg, var(--gold) 38%, #fff6d8 50%, var(--gold) 62%); background-size: 200% 100%; background-position: 100% 0; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: gold-sweep .9s ease-in-out .5s both; }
+.badge-pop { animation: badge-pop .5s cubic-bezier(.34,1.2,.5,1); }
+.confetti-bit { animation: confetti-fly 1.1s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) { .pop-in, .badge-pop, .ms-sheet, .ms-badge { animation: none; } .ms-scrim { animation: scrim-in .15s ease-out both; } .ms-number { animation: none; background-position: 0% 0; } .confetti-bit { display: none; } }
