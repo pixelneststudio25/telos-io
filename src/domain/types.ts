@@ -49,6 +49,8 @@ export interface Habit {
   archiveAtSeasonEnd?: boolean
   /** Identifies the exact archive stamp applied automatically by a Season. */
   seasonAutoArchive?: { seasonId: string; date: DateKey }
+  /** Per-habit pauses. Paused days are neutral: they never break a streak. `to` is absent while paused. */
+  pauses?: { from: DateKey; to?: DateKey }[]
   order: number
 }
 
@@ -74,6 +76,8 @@ export interface Season {
   habitIds: string[]
   /** Local date on which the user acknowledged the Season close-out. */
   closeoutSeenAt?: DateKey
+  /** Set when the person ended the Season early. `endsAt` is moved to the same day. */
+  endedAt?: DateKey
 }
 
 export type ChallengeLength = 7 | 30 | 66
@@ -134,7 +138,7 @@ export interface TimerState { habitId: string; date: DateKey; startedAt: number 
 
 export interface Note { date: DateKey; text: string }
 /** A private, local-only journal entry belonging to one habit. */
-export interface HabitNote { id: string; habitId: string; date: DateKey; text: string; createdAt: string; updatedAt: string }
+export interface HabitNote { id: string; habitId: string; date: DateKey; text: string; createdAt: string; updatedAt: string; /** Soft delete (ISO). Supports Undo today and sync later. */ deletedAt?: string | null }
 export interface Shield { habitId: string; date: DateKey }
 
 export interface Data {

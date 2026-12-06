@@ -13,7 +13,8 @@ const habit = z.object({
   icon: z.string(), hue: z.number(), createdAt: key, archivedAt: key.optional(), endsAt: key.optional(),
   allowedMisses: z.union([z.literal(0), z.literal(1), z.literal(2)]), trackStreak: z.boolean(),
   seasonId: z.string().optional(), intention: z.string().optional(), cue: z.string().optional(),
-  archiveAtSeasonEnd: z.boolean().optional(), seasonAutoArchive: z.object({ seasonId: z.string(), date: key }).optional(), order: z.number(),
+  archiveAtSeasonEnd: z.boolean().optional(), seasonAutoArchive: z.object({ seasonId: z.string(), date: key }).optional(),
+  pauses: z.array(z.object({ from: key, to: key.optional() })).optional(), order: z.number(),
 })
 const log = z.object({ habitId: z.string(), date: key, done: z.boolean(), value: z.number().optional(), seconds: z.number().optional(), skipped: z.boolean().optional(), items: z.array(z.string()).optional(), snoozedTo: z.number().int().min(0).max(23).optional() })
 const settings = z.object({
@@ -27,8 +28,8 @@ const settings = z.object({
   // Added in v6.
   onboarded: z.boolean().optional(), intention: z.string().max(200).optional(),
 })
-const habitNote = z.object({ id: z.string(), habitId: z.string(), date: key, text: z.string(), createdAt: z.string(), updatedAt: z.string() })
-const season = z.object({ id: z.string(), name: z.string(), startsAt: key, endsAt: key, intention: z.string().optional(), habitIds: z.array(z.string()), closeoutSeenAt: key.optional() })
+const habitNote = z.object({ id: z.string(), habitId: z.string(), date: key, text: z.string(), createdAt: z.string(), updatedAt: z.string(), deletedAt: z.string().nullable().optional() })
+const season = z.object({ id: z.string(), name: z.string(), startsAt: key, endsAt: key, intention: z.string().optional(), habitIds: z.array(z.string()), closeoutSeenAt: key.optional(), endedAt: key.optional() })
 const challenge = z.object({
   id: z.string(), name: z.string(), length: z.union([z.literal(7), z.literal(30), z.literal(66)]), habitIds: z.array(z.string()), startsAt: key,
   intention: z.string().optional(),

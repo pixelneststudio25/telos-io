@@ -25,15 +25,27 @@ export function itemsForDay(h: Habit, key: DateKey): ChecklistItem[] {
     .sort((a, b) => a.order - b.order)
 }
 
-export function isScheduled(h: Habit, key: DateKey, ctx: Pick<Ctx, 'paused'>): boolean {
+/** True when the habit is paused on this day (its own pause, not the global one). */
+export function habitPausedOn(h: Habit, key: DateKey): boolean {
+  return !!h.pauses?.some((p) => key >= p.from && (!p.to || key <= p.to))
+}
+
+/** The habit's own rhythm for a day, ignoring every kind of pause. */
+export function scheduledDay(h: Habit, key: DateKey): boolean {
   if (key < h.createdAt) return false
   if (h.endsAt && key > h.endsAt) return false
   if (h.archivedAt && key >= h.archivedAt) return false
-  if (ctx.paused(key)) return false
   if (h.weeklyTarget) return h.type === 'checklist' ? itemsForDay(h, key).length > 0 : true
   if (h.type === 'checklist' && h.daysMode === 'derived') return itemsForDay(h, key).length > 0
   if (!h.days.includes(dow(key))) return false
   if (h.type === 'checklist') return itemsForDay(h, key).length > 0
+  return true
+}
+
+export function isScheduled(h: Habit, key: DateKey, ctx: Pick<Ctx, 'paused'>): boolean {
+  if (!scheduledDay(h, key)) return false
+  if (habitPausedOn(h, key)) return false
+  if (ctx.paused(key)) return false
   return true
 }
 

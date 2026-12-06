@@ -11,7 +11,7 @@ import type { DateKey, Season } from '../../domain/types'
 import type { DayView } from '../../domain/today'
 
 export const activeSeason = (seasons: Season[], key: DateKey): Season | undefined =>
-  [...seasons].filter((s) => s.startsAt <= key && key <= s.endsAt).sort((a, b) => b.startsAt.localeCompare(a.startsAt))[0]
+  [...seasons].filter((s) => s.startsAt <= key && key <= s.endsAt && (!s.endedAt || key < s.endedAt)).sort((a, b) => b.startsAt.localeCompare(a.startsAt))[0]
 
 export function sentence(v: DayView, isToday: boolean, isFuture: boolean): string {
   if (v.paused) return 'Habits are resting. Your streaks keep their place.'

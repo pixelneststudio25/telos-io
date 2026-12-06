@@ -166,6 +166,34 @@ export class Store {
     this.commit({ data: { ...d, habits: nextHabits, seasons: nextSeasons } })
   }
 
+
+  /** Replace a habit's pauses (undefined clears them). Used by Pause, Resume and their Undo. */
+  setHabitPauses(habitId: string, pauses: Habit['pauses']) {
+    const h = this.snap.data.habits.find((x) => x.id === habitId)
+    if (!h) return
+    const next: Habit = { ...h, pauses: pauses && pauses.length ? pauses : undefined }
+    this.updateHabit(next)
+  }
+
+  /** End a Season now. It keeps its history; `endedAt` lets screens treat it as finished today. */
+  async endSeason(seasonId: string, today: DateKey): Promise<Season | undefined> {
+    const season = this.snap.data.seasons.find((s) => s.id === seasonId)
+    if (!season) return undefined
+    await this.updateSeasonAndReconcile({ ...season, endsAt: today < season.endsAt ? today : season.endsAt, endedAt: today }, today)
+    return season
+  }
+
+  /** Remove a Season completely and detach its habits. Only for Undo of a Season that was just started. */
+  async discardSeason(seasonId: string) {
+    const d = this.snap.data
+    const nextHabits = d.habits.map((h) => h.seasonId === seasonId ? { ...h, seasonId: undefined, archiveAtSeasonEnd: false, seasonAutoArchive: undefined } : h)
+    await this.db.transaction('rw', [this.db.habits, this.db.seasons], async () => {
+      await this.db.seasons.delete(seasonId)
+      await this.db.habits.bulkPut(nextHabits.filter((h, i) => h !== d.habits[i]))
+    })
+    this.commit({ data: { ...d, habits: nextHabits, seasons: d.seasons.filter((s) => s.id !== seasonId) } })
+  }
+
   async archiveHabit(habitId: string, today: DateKey, nowMs = Date.now()) {
     const d = this.snap.data
     const h = d.habits.find((x) => x.id === habitId)

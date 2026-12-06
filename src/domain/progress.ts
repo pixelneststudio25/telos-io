@@ -305,7 +305,7 @@ export function dayDetail(data: Data, date: DateKey, today: DateKey, ctx: Ctx = 
   const notes: DayNoteLine[] = []
   for (const n of data.notes) if (n.date === date && n.text.trim()) notes.push({ label: null, text: n.text.trim() })
   const names = new Map(data.habits.map((h) => [h.id, h.name]))
-  const habitNotes = data.habitNotes.filter((n) => n.date === date && n.text.trim()).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+  const habitNotes = data.habitNotes.filter((n) => n.date === date && !n.deletedAt && n.text.trim()).sort((a, b) => a.createdAt.localeCompare(b.createdAt))
   for (const n of habitNotes) notes.push({ label: names.get(n.habitId) ?? 'Habit note', text: n.text.trim() })
   return { date, done: t.done, open: t.open, total: t.done + t.missed + t.open, perfect: date <= today && isPerfect(t), today: date === today, notes }
 }
