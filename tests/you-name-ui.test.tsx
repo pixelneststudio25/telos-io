@@ -24,7 +24,8 @@ describe('You: Name', () => {
   it('sits in its own Profile group and shows a prompt when empty', async () => {
     await mount()
     expect(screen.getByText('Profile')).toBeTruthy()
-    expect(screen.getByText('Add your name')).toBeTruthy()
+    const row = screen.getByText('Name', { selector: 'span' }).closest('button')!
+    expect(within(row).getByText('Add your name')).toBeTruthy()
   })
   it('shows the saved name as the row value', async () => {
     await mount('Ada Obi')
