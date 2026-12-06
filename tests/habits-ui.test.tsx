@@ -196,14 +196,14 @@ describe('Habit detail', () => {
     expect((await screen.findByRole('button', { name: 'Not scheduled today' }) as HTMLButtonElement).disabled).toBe(true)
   })
 
-  it('celebrates a 3-day streak once, with confetti only on Full reward, and never replays after Undo', async () => {
+  it('celebrates a 3-day streak once, with 12 particles on Full reward, and never replays after Undo', async () => {
     const { store } = await mount(undefined, [], { logs: doneLogs(D.wed, D.thu), settings: { ...emptyData().settings, reward: 'full' } })
     openHabit('Read')
     fireEvent.click(await screen.findByRole('button', { name: 'Mark today done' }))
     const overlay = await screen.findByTestId('celebration')
     expect(within(overlay).getByText('3')).toBeTruthy()
     expect(within(overlay).getByText('A rhythm is forming.')).toBeTruthy()
-    expect(document.querySelectorAll('[data-testid="confetti-bit"]')).toHaveLength(24)
+    expect(document.querySelectorAll('[data-testid="confetti-bit"]')).toHaveLength(12)
     fireEvent.click(overlay)
     await waitFor(() => expect(screen.queryByTestId('celebration')).toBeNull())
     fireEvent.click(screen.getByRole('button', { name: 'Done today · Undo' }))
@@ -213,12 +213,12 @@ describe('Habit detail', () => {
     expect(screen.queryByTestId('celebration')).toBeNull()
   })
 
-  it('balanced reward shows the card without confetti; quiet shows only the toast', async () => {
+  it('balanced reward shows the card with a lighter burst of 8; quiet shows only the toast', async () => {
     await mount(undefined, [], { logs: doneLogs(D.wed, D.thu) })
     openHabit('Read')
     fireEvent.click(await screen.findByRole('button', { name: 'Mark today done' }))
     await screen.findByTestId('celebration')
-    expect(document.querySelectorAll('[data-testid="confetti-bit"]')).toHaveLength(0)
+    expect(document.querySelectorAll('[data-testid="confetti-bit"]')).toHaveLength(8)
     cleanup()
     await mount(undefined, [], { logs: doneLogs(D.wed, D.thu), settings: { ...emptyData().settings, reward: 'quiet' } })
     openHabit('Read')
