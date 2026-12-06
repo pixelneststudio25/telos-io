@@ -78,7 +78,10 @@ export interface Season {
   closeoutSeenAt?: DateKey
   /** Set when the person ended the Season early. `endsAt` is moved to the same day. */
   endedAt?: DateKey
+  /** Mood of the page background while this Season is active. Missing means 'fresh'. */
+  theme?: SeasonTheme
 }
+export type SeasonTheme = 'ramadan' | 'advent' | 'lent' | 'fresh'
 
 export type ChallengeLength = 7 | 30 | 66
 export type ChallengeEndReason = 'missed' | 'habits-removed' | 'stopped'

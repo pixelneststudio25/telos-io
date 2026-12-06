@@ -1,7 +1,7 @@
 import { addDays, dow, fromKey, toKey, weekStartKey } from './dates'
 import { habitPausedOn, isDone, scheduledDay, type Ctx } from './schedule'
 import { currentStreak } from './streak'
-import type { DateKey, Habit, Season } from './types'
+import type { DateKey, Habit, Season, SeasonTheme } from './types'
 
 /**
  * Pure view logic for the Habits tab. It wraps the app's existing schedule and streak rules
@@ -216,14 +216,14 @@ export const streakOf = (h: Habit, ctx: Ctx, today: DateKey, weekStart: 0 | 1): 
 
 // ---- Seasons ---------------------------------------------------------------------------------------------
 
-export interface SeasonTemplate { name: string; days: number; blurb: string }
+export interface SeasonTemplate { name: string; days: number; blurb: string; theme: SeasonTheme }
 export const SEASON_TEMPLATES: SeasonTemplate[] = [
-  { name: '30-day reading sprint', days: 30, blurb: 'Read a little, every day.' },
-  { name: 'Advent', days: 24, blurb: 'Prepare and slow down through December.' },
-  { name: 'Lent', days: 40, blurb: 'Forty days of intentional focus.' },
-  { name: 'Ramadan', days: 30, blurb: 'A month of rhythm and reflection.' },
-  { name: 'Exam prep', days: 21, blurb: 'Protect study time for three weeks.' },
-  { name: 'January reset', days: 31, blurb: 'A fresh start, one habit at a time.' },
+  { name: '30-day reading sprint', days: 30, blurb: 'Read a little, every day.', theme: 'fresh' },
+  { name: 'Advent', days: 24, blurb: 'Prepare and slow down through December.', theme: 'advent' },
+  { name: 'Lent', days: 40, blurb: 'Forty days of intentional focus.', theme: 'lent' },
+  { name: 'Ramadan', days: 30, blurb: 'A month of rhythm and reflection.', theme: 'ramadan' },
+  { name: 'Exam prep', days: 21, blurb: 'Protect study time for three weeks.', theme: 'fresh' },
+  { name: 'January reset', days: 31, blurb: 'A fresh start, one habit at a time.', theme: 'fresh' },
 ]
 export const SEASON_LENGTHS = [7, 14, 21, 30, 40, 60]
 export const SEASON_NAME_MAX = 40

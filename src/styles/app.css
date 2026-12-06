@@ -5,7 +5,7 @@
   --bg: #FAFBFD; --wash: #E8F0FB; --surface: #FFFFFF; --tint: #F1F6FB;
   --ink: #0F1B33; --on-ink: #FFFFFF; --muted: #5E6779;
   --accent: #2F7FA8; --accent-text: #276C90; --gold: #D9A92E; --gold-from: #E8C25A; --gold-to: #C99A22; --on-gold: #0C1424;
-  --danger: #B3261E; --line: rgb(15 27 51 / 0.06); --lightness: 40%;
+  --danger: #B3261E; --line: rgb(15 27 51 / 0.06); --lightness: 40%; --bgk: .4;
   --shadow-float: 0 10px 30px -14px rgb(15 27 51 / 0.22);
   --r-control: 16px; --r-card: 24px; --r-sheet: 32px;
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px;
@@ -17,13 +17,13 @@
   :root:not([data-theme="light"]) {
     --bg: #0B1220; --wash: #13233D; --surface: #131C2E; --tint: #182339;
     --ink: #EAEFF7; --on-ink: #0B1220; --muted: #93A0B8; --accent: #5BA8CF; --accent-text: #5BA8CF;
-    --danger: #F2877F; --line: rgb(234 239 247 / 0.08); --lightness: 70%; color-scheme: dark;
+    --danger: #F2877F; --line: rgb(234 239 247 / 0.08); --lightness: 70%; --bgk: .6; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0B1220; --wash: #13233D; --surface: #131C2E; --tint: #182339;
   --ink: #EAEFF7; --on-ink: #0B1220; --muted: #93A0B8; --accent: #5BA8CF; --accent-text: #5BA8CF;
-  --danger: #F2877F; --line: rgb(234 239 247 / 0.08); --lightness: 70%; color-scheme: dark;
+  --danger: #F2877F; --line: rgb(234 239 247 / 0.08); --lightness: 70%; --bgk: .6; color-scheme: dark;
 }
 
 @theme inline {
@@ -52,6 +52,21 @@ body {
 /* Past-day tint (spec 5.2): while Today is showing an earlier day, the top wash turns a soft gold. Set as a
    data attribute on the root by TodayScreen rather than scoped CSS, since the wash itself lives on `body`. */
 :root[data-past-day] { --wash: color-mix(in srgb, var(--gold) 16%, transparent); }
+/* Backgrounds (per-tab atmosphere). On: the layer replaces the plain top wash, except on a past day, where the gold wash stays. */
+#root { isolation: isolate; }
+.bg { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+.bg-layer { position: absolute; inset: 0; opacity: 0; transition: opacity .45s ease; }
+.bg-layer.is-on { opacity: 1; }
+.bg::after { content: ""; position: absolute; inset: 0; opacity: .05; mix-blend-mode: overlay; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+html[data-bg="off"] .bg { display: none; }
+html[data-bg="on"] body { background: var(--bg); }
+html[data-bg="on"][data-past-day] body { background: linear-gradient(var(--wash), transparent 300px) no-repeat var(--bg); }
+@media (prefers-reduced-motion: reduce) { .bg-layer { transition: none; } }
+@media (prefers-contrast: more) {
+  :root, :root:not([data-theme="light"]), :root[data-theme="dark"] { --bgk: .25; }
+  .bg::after { display: none; }
+}
+@media (forced-colors: active) { .bg { display: none; } }
 .serif { font-family: var(--font-serif); font-weight: 500; font-variant-numeric: lining-nums; font-optical-sizing: auto; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

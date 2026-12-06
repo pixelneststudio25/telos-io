@@ -29,7 +29,7 @@ const settings = z.object({
   onboarded: z.boolean().optional(), intention: z.string().max(200).optional(),
 })
 const habitNote = z.object({ id: z.string(), habitId: z.string(), date: key, text: z.string(), createdAt: z.string(), updatedAt: z.string(), deletedAt: z.string().nullable().optional() })
-const season = z.object({ id: z.string(), name: z.string(), startsAt: key, endsAt: key, intention: z.string().optional(), habitIds: z.array(z.string()), closeoutSeenAt: key.optional(), endedAt: key.optional() })
+const season = z.object({ id: z.string(), name: z.string(), startsAt: key, endsAt: key, intention: z.string().optional(), habitIds: z.array(z.string()), closeoutSeenAt: key.optional(), endedAt: key.optional(), theme: z.enum(['ramadan', 'advent', 'lent', 'fresh']).optional() })
 const challenge = z.object({
   id: z.string(), name: z.string(), length: z.union([z.literal(7), z.literal(30), z.literal(66)]), habitIds: z.array(z.string()), startsAt: key,
   intention: z.string().optional(),

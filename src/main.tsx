@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import '@fontsource-variable/figtree'
 import '@fontsource-variable/newsreader/opsz.css'
 import './styles/app.css'
+import './lib/backgroundPref'
 import { LazyMotion } from 'motion/react'
 import { AppShell } from './app/AppShell'
 
