@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { YouScreen } from '../src/app/you/YouScreen'
 import { rowValue } from '../src/app/you/pages'
@@ -28,7 +28,8 @@ describe('You: Name', () => {
   })
   it('shows the saved name as the row value', async () => {
     await mount('Ada Obi')
-    expect(screen.getByText('Ada Obi')).toBeTruthy()
+    const row = screen.getByText('Name', { selector: 'span' }).closest('button')!
+    expect(within(row).getByText('Ada Obi')).toBeTruthy()
   })
   it('applies as you type, and the preview shows the first name and initial', async () => {
     const store = await mount()
