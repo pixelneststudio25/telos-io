@@ -1,8 +1,55 @@
-/* Telos service worker. Push only: no caching, no offline logic. */
+/* Telos service worker: keeps the app for offline use, and handles push. */
 const PATTERNS = { habit: [200, 80, 200], summary: [120, 60, 120, 60, 120], recap: [80, 40, 80, 40, 220], timer: [300, 120, 300] }
+// Stamped at build time by scripts/precache.mjs. In development the list is empty and nothing is cached.
+const BUILD = { version: 'dev', files: [] }
+const PREFIX = 'telos-shell-'
+const CACHE = PREFIX + BUILD.version
+const RUNTIME = /^\/(assets|icons)\//
 
-self.addEventListener('install', () => self.skipWaiting())
-self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()))
+self.addEventListener('install', (event) => {
+  if (!BUILD.files.length) { self.skipWaiting(); return }
+  event.waitUntil((async () => {
+    // The very first caching worker has no stale app to protect, so it takes over at once.
+    // Later versions wait for the person to tap "Refresh" (see the update banner).
+    const first = !(await caches.keys()).some((k) => k.startsWith(PREFIX))
+    const cache = await caches.open(CACHE)
+    await cache.addAll(BUILD.files)
+    if (first) self.skipWaiting()
+  })())
+})
+
+self.addEventListener('activate', (event) => event.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k.startsWith(PREFIX) && k !== CACHE) await caches.delete(k)
+  await self.clients.claim()
+})()))
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'skip-waiting') self.skipWaiting()
+})
+
+self.addEventListener('fetch', (event) => {
+  const req = event.request
+  if (req.method !== 'GET' || !BUILD.files.length) return
+  const url = new URL(req.url)
+  if (url.origin !== self.location.origin || url.pathname === '/sw.js') return
+  if (req.mode === 'navigate') { event.respondWith(shell(req)); return }
+  if (RUNTIME.test(url.pathname) || BUILD.files.includes(url.pathname)) event.respondWith(assetFirst(req))
+})
+
+/** Every page is the same app, so any address (including /?add=1) opens the saved copy. Network only if nothing is saved. */
+async function shell(req) {
+  const hit = await caches.match('/', { cacheName: CACHE })
+  return hit || fetch(req)
+}
+
+async function assetFirst(req) {
+  const cache = await caches.open(CACHE)
+  const hit = await cache.match(req)
+  if (hit) return hit
+  const res = await fetch(req)
+  if (res.ok && res.type === 'basic') await cache.put(req, res.clone())
+  return res
+}
 
 self.addEventListener('push', (event) => {
   let p = null
