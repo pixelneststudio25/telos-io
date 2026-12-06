@@ -1,5 +1,6 @@
 import { permissionState, type Permission } from './reminders'
 import { buildPushSnapshot, ensureSubscription, postToServer } from './push'
+import { playSound } from './sound'
 import { haptic } from './haptics'
 import { toKey } from '../domain/dates'
 import { makeCtx } from '../domain/today'
@@ -71,7 +72,11 @@ export function listenForPush(store: Store): () => void {
   }
   const onMessage = (e: MessageEvent) => {
     const m = e.data as { type?: string; kind?: string; habitId?: string } | undefined
-    if (m?.type === 'telos-push') haptic(store.getSnapshot().data.settings.haptics, 'success')
+    if (m?.type === 'telos-push') {
+      const st = store.getSnapshot().data.settings
+      haptic(st.haptics, 'success')
+      if (m.kind === 'timer') playSound(st.sound, 'timer')
+    }
     if (m?.type === 'telos-done' && m.habitId) markDone(m.habitId)
   }
   if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', onMessage)

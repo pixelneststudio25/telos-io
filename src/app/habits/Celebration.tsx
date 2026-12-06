@@ -1,5 +1,6 @@
-import { useEffect, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { MILESTONE_MESSAGES } from '../../domain/habitsView'
+import { drawMilestoneCard, MILESTONE_SIZE, renderCardBlob, shareImage } from '../../lib/shareCard'
 
 const COLOURS = ['var(--accent)', 'var(--gold)', 'var(--ink)']
 /** Up to 12 bits (spec). Balanced gets a lighter burst; Quiet gets none because it never reaches this screen. */
@@ -11,7 +12,17 @@ export const MAX_PARTICLES = 12
  * Reduced motion drops the rise, spring, sweep and particles (see app.css).
  */
 export default function Celebration({ milestone, particles, newBest = false, onClose }: { milestone: number; particles: number; newBest?: boolean; onClose: () => void }) {
-  useEffect(() => { const t = setTimeout(onClose, 3000); return () => clearTimeout(t) }, [onClose])
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const [note, setNote] = useState('')
+  useEffect(() => { timer.current = setTimeout(onClose, 3000); return () => clearTimeout(timer.current) }, [onClose])
+  // Sharing keeps the sheet open until the person taps it away, so the share dialog is never cut off.
+  const share = async () => {
+    clearTimeout(timer.current)
+    const blob = await renderCardBlob(MILESTONE_SIZE, (ctx) => drawMilestoneCard(ctx, milestone, MILESTONE_MESSAGES[milestone] ?? '', newBest))
+    if (!blob) { setNote('Couldn’t make the card here.'); return }
+    const r = await shareImage(blob, `telos-${milestone}-day-streak.png`, `${milestone} day streak on Telos`)
+    setNote(r === 'saved' ? 'Saved to your downloads.' : r === 'failed' ? 'Couldn’t share or save.' : '')
+  }
   const count = Math.max(0, Math.min(MAX_PARTICLES, Math.floor(particles)))
   const bits = Array.from({ length: count }, (_, i) => {
     const angle = ((i * 360) / Math.max(count, 1) - 90) * (Math.PI / 180)
@@ -30,7 +41,8 @@ export default function Celebration({ milestone, particles, newBest = false, onC
       <p className="mt-4 font-semibold">day streak</p>
       {newBest && <p data-testid="new-best" className="mx-auto mt-2 w-fit rounded-full bg-tint px-3 py-1 text-xs font-semibold text-gold">New best streak</p>}
       <p className="mt-1 text-sm text-muted">{MILESTONE_MESSAGES[milestone]}</p>
-      <p className="mt-5 text-xs text-muted">Tap anywhere to continue</p>
+      <button type="button" onClick={(e) => { e.stopPropagation(); void share() }} className="mx-auto mt-5 h-12 rounded-control bg-ink px-8 font-semibold text-on-ink">Share this</button>
+      <p aria-live="polite" className="mt-3 min-h-4 text-xs text-muted">{note || 'Tap anywhere to continue'}</p>
     </div>
   </div>
 }

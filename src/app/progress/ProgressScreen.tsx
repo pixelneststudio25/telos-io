@@ -23,6 +23,7 @@ import { BadgesCard } from './BadgesCard'
 import { Heatmap } from './Heatmap'
 import { InsightCard } from './InsightCard'
 import { RecapCard } from './RecapCard'
+import { YearCard } from './YearCard'
 import { useInsight } from './useInsight'
 import { RangeControl } from './RangeControl'
 
@@ -136,6 +137,7 @@ export function ProgressScreen({ goTo, progress, todayLabel, data, today, onOpen
               {recap.complete && recap.daysWithScore > 0 && <RecapCard week={recap} reward={data.settings.reward} />}
               {store && <ChallengeSection data={data} today={today} onOpen={(id) => setPage({ kind: 'challenge', id })} onStart={(prefill) => setStarting({ prefill: prefill ?? null })} onHistory={() => setPage({ kind: 'history' })} />}
               <BadgesCard badges={badges} />
+              <YearCard data={data} today={today} />
             </m.div>
           </m.div>
         </>

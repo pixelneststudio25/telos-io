@@ -320,3 +320,53 @@ export function habitWindow(h: Habit, ctx: Ctx, from: DateKey, to: DateKey, toda
   }
   return { done, eligible }
 }
+
+/* ---------- Telos Year ---------- */
+
+export interface YearStats {
+  year: number
+  from: DateKey
+  to: DateKey
+  /** Habit-days done (shields count, skips do not). */
+  completed: number
+  /** Days with at least one habit done. */
+  activeDays: number
+  perfectDays: number
+  /** Longest run of done scheduled days for any one daily habit, inside the year. */
+  bestStreak: number
+  topHabit: { name: string; days: number } | null
+  /** 0 = nothing done, 1 = some, 2 = perfect. Only days from the first habit to today are present. */
+  levels: Record<DateKey, 0 | 1 | 2>
+}
+
+/** The year so far (or the whole year once it is over). Pure; uses the same truth rules as the rest of Progress. */
+export function yearStats(data: Data, year: number, today: DateKey, ctx: Ctx = makeCtx(data)): YearStats {
+  const jan1 = `${year}-01-01`
+  const dec31 = `${year}-12-31`
+  const first = data.habits.reduce<DateKey>((min, h) => (h.createdAt < min ? h.createdAt : min), dec31)
+  const from = first > jan1 ? first : jan1
+  const to = today < dec31 ? today : dec31
+  const out: YearStats = { year, from, to, completed: 0, activeDays: 0, perfectDays: 0, bestStreak: 0, topHabit: null, levels: {} }
+  if (from > to) return out
+  const runs = new Map<string, { run: number; best: number; done: number }>()
+  for (const h of data.habits) runs.set(h.id, { run: 0, best: 0, done: 0 })
+  for (const key of eachDay(from, to)) {
+    const t = tallyDay(data.habits, ctx, key, today)
+    out.completed += t.done
+    if (t.done > 0) out.activeDays++
+    if (isPerfect(t)) out.perfectDays++
+    const scored = t.done + t.missed + t.open
+    out.levels[key] = t.done === 0 ? 0 : t.done / scored < 0.5 ? 1 : 2
+    for (const h of data.habits) {
+      const r = runs.get(h.id)!
+      const e = entryOn(h, ctx, key, today)
+      if (e === 'done') { r.run++; r.done++; if (r.run > r.best) r.best = r.run } else if (e === 'missed') r.run = 0
+    }
+  }
+  for (const h of data.habits) {
+    const r = runs.get(h.id)!
+    if (!h.weeklyTarget && r.best > out.bestStreak) out.bestStreak = r.best
+    if (r.done > 0 && (!out.topHabit || r.done > out.topHabit.days)) out.topHabit = { name: h.name, days: r.done }
+  }
+  return out
+}

@@ -13,3 +13,19 @@ export function downloadText(filename: string, text: string, mime: string) {
     setTimeout(() => URL.revokeObjectURL(url), 10_000)
   }
 }
+
+/** Hand any file (an image, say) to the browser as a download. Throws if the browser refuses. */
+export function downloadBlob(filename: string, blob: Blob) {
+  const url = URL.createObjectURL(blob)
+  try {
+    const a = document.createElement('a')
+    a.href = url
+    a.download = filename
+    a.rel = 'noopener'
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+  } finally {
+    setTimeout(() => URL.revokeObjectURL(url), 10_000)
+  }
+}
