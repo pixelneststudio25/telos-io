@@ -8,6 +8,7 @@ import { doneLabel, headerProgress } from '../dayProgress'
 import { useToast } from '../../components/Toast'
 import { useNow } from '../../hooks/useNow'
 import { haptic } from '../../lib/haptics'
+import { dismissHint, hintPending, showIntentionOn } from '../../lib/firstRun'
 import { addDays, fromKey, toKey } from '../../domain/dates'
 import { accessOf, bestStreak, buildDay, makeCtx, shieldsLeft, MAX_DAYS_BACK } from '../../domain/today'
 import { daySlide, spring } from '../../motion/tokens'
@@ -48,6 +49,8 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
   const [date, setDate] = useState(today)
   const [dir, setDir] = useState<1 | -1>(1)
   const [monthOpen, setMonthOpen] = useState(false)
+  /** The first-run hint: pending only after setup finished on this device, gone at the first completion or a tap. */
+  const [hint, setHint] = useState(hintPending)
 
   // When midnight passes while viewing today, follow it.
   const prevToday = useRef(today)
@@ -77,6 +80,11 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
     }
     prev.current = { date, complete }
   }, [date, complete, settings.reward, settings.haptics])
+
+  const doneToday = useMemo(() => buildDay(data, today, today, ctx).done, [data, today, ctx])
+  useEffect(() => { if (hint && doneToday > 0) { dismissHint(); setHint(false) } }, [hint, doneToday])
+  const closeHint = () => { dismissHint(); setHint(false) }
+  const intention = settings.intention?.trim() ?? ''
 
   const go = (key: string) => { setDir(key > date ? 1 : -1); setDate(key); haptic(settings.haptics, 'tick') }
 
@@ -178,6 +186,8 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
         )}
       </div>
 
+      {isToday && intention && showIntentionOn(today) && <p data-testid="intention" className="serif mt-3 text-[17px] leading-6 text-muted">{intention}</p>}
+
       {forceSkeleton() ? <TodaySkeleton /> : !hasHabits ? (
         <EmptyState title="Start with one habit" body="Habits you add appear here, grouped by time of day." action="Create habit" onAction={onCreate} />
       ) : (
@@ -214,7 +224,7 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
                   <EmptyState title="A free day" body="Nothing is scheduled. Enjoy the space, or add a habit." action="Add habit" onAction={onCreate} />
                 ) : (
                   <DayList view={view} date={date} today={today} access={access} nowHour={new Date(minute).getHours()}
-                    timer={timer} api={api} shieldsLeft={shieldsLeft(data, date)} />
+                    timer={timer} api={api} shieldsLeft={shieldsLeft(data, date)} hint={hint && isToday && access === 'editable'} onHint={closeHint} />
                 )}
               </m.div>
             </AnimatePresence>

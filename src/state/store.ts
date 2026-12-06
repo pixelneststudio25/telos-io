@@ -6,9 +6,10 @@ import { addDays, toKey } from '../domain/dates'
 import { itemsForDay } from '../domain/schedule'
 import { emptyData } from '../domain/types'
 import { TelosDB, replaceAll } from './db'
+import { HINT_KEY, NAME_PROMPT_KEY } from '../lib/firstRun'
 
 /** Small per-device conveniences kept in localStorage. Erasing everything clears them too, including the old pre-redesign state. */
-export const DEVICE_KEYS = ['telos.v1', 'telos.insight.last', 'telos.greetedOn']
+export const DEVICE_KEYS = ['telos.v1', 'telos.insight.last', 'telos.greetedOn', HINT_KEY, NAME_PROMPT_KEY]
 
 const newChallengeId = () => typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `c-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 

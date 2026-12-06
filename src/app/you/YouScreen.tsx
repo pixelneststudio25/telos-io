@@ -17,6 +17,8 @@ import { PausePage } from './PausePage'
 import { NamePage } from './NamePage'
 import { RemindersPage } from './RemindersPage'
 import { useBackLayer } from '../../lib/backstack'
+import { markNamePromptSeen, shouldShowNamePrompt } from '../../lib/firstRun'
+import { ONBOARDING_COPY as C } from '../onboarding/copy'
 import { SeasonsPage } from './SeasonsPage'
 import { APP_VERSION } from '../../lib/version'
 
@@ -35,6 +37,10 @@ export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onRe
 
   // The phone's Back button and back gesture close a pushed page, like Progress and Habits.
   useBackLayer(page !== null, () => setPage(null))
+
+  // Someone who skipped their name gets one soft prompt here, shown once and never again.
+  const [askName] = useState(() => shouldShowNamePrompt(data.settings.name))
+  useEffect(() => { if (askName) markNamePromptSeen() }, [askName])
 
   if (page) {
     const back = () => setPage(null)
@@ -74,6 +80,13 @@ export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onRe
             <p className="font-semibold">{nudge.days === null ? 'You haven’t backed up yet' : `Your last backup was ${nudge.days} days ago`}</p>
             <p className="mt-1 text-sm leading-5 text-muted">Your habits live only on this phone. One file keeps them safe.</p>
             <button type="button" onClick={() => setPage('backup')} className="mt-3 h-12 w-full rounded-control bg-ink font-semibold text-on-ink">Back up today</button>
+          </section>
+        )}
+        {askName && !data.settings.name.trim() && (
+          <section data-testid="name-prompt" className="mt-6 rounded-card bg-surface p-5">
+            <p className="font-semibold">{C.namePrompt.title}</p>
+            <p className="mt-1 text-sm leading-5 text-muted">{C.namePrompt.body}</p>
+            <button type="button" onClick={() => setPage('name')} className="mt-3 h-12 w-full rounded-control bg-ink font-semibold text-on-ink">{C.namePrompt.action}</button>
           </section>
         )}
         <SettingsGroup title="Profile">{row('name')}</SettingsGroup>

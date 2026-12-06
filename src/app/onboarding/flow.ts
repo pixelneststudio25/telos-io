@@ -24,7 +24,7 @@ export function stepsFor(draft: Draft, mode: FlowMode): StepId[] {
 
 /** "Step 2 of 4" counts every step except Welcome. Welcome has no number. */
 export function stepNumbers(steps: StepId[], step: StepId): { n: number; total: number } | null {
-  const numbered = steps.filter((s) => s !== 'welcome')
+  const numbered: StepId[] = steps.filter((s) => s !== 'welcome')
   const i = numbered.indexOf(step)
   return i === -1 ? null : { n: i + 1, total: numbered.length }
 }

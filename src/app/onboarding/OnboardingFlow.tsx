@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { ConfirmSheet } from '../../components/settings'
 import { Logo } from '../../components/Logo'
 import { useToast } from '../../components/Toast'
@@ -8,6 +9,8 @@ import type { Data } from '../../domain/types'
 import { HABIT_PALETTE } from '../../domain/palette'
 import { Icon } from '../../icons'
 import { useBackLayer } from '../../lib/backstack'
+import { markHintPending } from '../../lib/firstRun'
+import { duration, slideStep, spring, stagger } from '../../motion/tokens'
 import { BackupError, summarize } from '../../state/backup'
 import type { Store } from '../../state/store'
 import { readBackupFile } from '../you/dataActions'
@@ -20,6 +23,12 @@ import {
 } from './flow'
 
 const newId = () => typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `h-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
+
+/** Steps in their fixed order, so a move is sideways forward or back whatever the path taken. */
+const ORDER: readonly StepId[] = ['welcome', 'areas', 'starters', 'name', 'intention']
+/** Starter rows rise one after another after the step has slid in, at most five staggered. */
+const ROW_DELAY = 0.18
+const ROW_STAGGER_MAX = 5
 
 const primary = 'h-14 w-full rounded-control bg-ink font-semibold text-on-ink disabled:opacity-40'
 const quiet = 'h-12 w-full rounded-control font-semibold text-muted'
@@ -39,12 +48,14 @@ function BackLayer({ onBack }: { onBack: () => void }) { useBackLayer(true, onBa
  * Setup: Welcome, Areas, Starters, Name, Intention. Runs full screen, over everything.
  * mode "first" is the first run. mode "replay" starts at Areas, keeps the current name, and only ever adds habits.
  */
-export function OnboardingFlow({ store, mode, onClose }: { store: Store; mode: FlowMode; onClose?: () => void }) {
+export function OnboardingFlow({ store, mode, onClose, revealed = true }: { store: Store; mode: FlowMode; onClose?: () => void; /** False while the splash still covers the app, so Welcome's goal line draws once it can be seen. */ revealed?: boolean }) {
   const toast = useToast()
+  const reduced = useReducedMotion()
   const settings = store.getSnapshot().data.settings
   const [initial] = useState(() => loadDraft(mode, settings.name, settings.intention ?? ''))
   const [draft, setDraft] = useState<Draft>(initial.draft)
   const [step, setStep] = useState<StepId>(initial.step)
+  const [dir, setDir] = useState<1 | -1>(1)
   const [layerKey, setLayerKey] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
@@ -53,8 +64,8 @@ export function OnboardingFlow({ store, mode, onClose }: { store: Store; mode: F
   const steps = stepsFor(draft, mode)
   const idx = Math.max(0, steps.indexOf(step))
   const numbers = stepNumbers(steps, step)
-  const stepRef = useRef({ idx, steps })
-  stepRef.current = { idx, steps }
+  const stepRef = useRef({ idx, steps, step })
+  stepRef.current = { idx, steps, step }
 
   useEffect(() => {
     if (mode !== 'first') return
@@ -62,7 +73,7 @@ export function OnboardingFlow({ store, mode, onClose }: { store: Store; mode: F
   }, [draft, step, mode])
   useEffect(() => { title.current?.focus() }, [step])
 
-  const go = (s: StepId) => { setError(false); setStep(s) }
+  const go = (s: StepId) => { setError(false); setDir(ORDER.indexOf(s) >= ORDER.indexOf(stepRef.current.step) ? 1 : -1); setStep(s) }
   const next = () => { const { idx: i, steps: st } = stepRef.current; if (st[i + 1]) go(st[i + 1]) }
   const back = () => {
     const { idx: i, steps: st } = stepRef.current
@@ -79,6 +90,7 @@ export function OnboardingFlow({ store, mode, onClose }: { store: Store; mode: F
     setBusy(false)
     if (!ok) { setError(true); return }
     clearDraft()
+    if (mode === 'first') markHintPending()
     if (mode === 'replay') { toast({ message: habits.length ? `Added ${habits.length} ${habits.length === 1 ? 'habit' : 'habits'}` : 'Nothing added' }); onClose?.() }
   }
 
@@ -110,7 +122,10 @@ export function OnboardingFlow({ store, mode, onClose }: { store: Store; mode: F
 
   const shell = (h1: string, body: string, content: ReactNode, footer: ReactNode) => (
     <div className="flex min-h-[100dvh] flex-col">
-      <header className="flex h-14 items-center justify-between pt-[var(--safe-t)]">
+      <header className="relative flex h-14 items-center justify-between pt-[var(--safe-t)]">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 flex h-14 items-center justify-center text-ink">
+          <m.div layoutId={reduced ? undefined : 'telos-mark'} transition={reduced ? undefined : spring.soft}><Logo height={22} /></m.div>
+        </div>
         {idx > 0 || mode === 'replay'
           ? <button type="button" onClick={back} aria-label={idx > 0 ? 'Back' : 'Close'} className="-ml-3 grid size-12 place-items-center text-muted"><Icon name={idx > 0 ? 'chevronLeft' : 'close'} size={22} /></button>
           : <span className="size-12" />}
@@ -131,7 +146,7 @@ export function OnboardingFlow({ store, mode, onClose }: { store: Store; mode: F
     screen = (
       <div className="flex min-h-[100dvh] flex-col pb-[calc(var(--safe-b)+12px)] pt-[calc(var(--safe-t)+24px)]">
         <main className="flex flex-1 flex-col items-center justify-center text-center">
-          <div className="text-ink"><Logo height={88} /></div>
+          <m.div className="text-ink" layoutId={reduced ? undefined : 'telos-mark'} transition={reduced ? undefined : spring.soft}><Logo key={revealed ? 'drawn' : 'waiting'} height={88} drawLine /></m.div>
           <h1 ref={title} tabIndex={-1} className="serif mt-8 text-[34px] leading-[38px] outline-none">{C.welcome.title}</h1>
           <p className="mx-auto mt-3 max-w-[30ch] text-[16px] leading-6 text-muted">{C.welcome.body}</p>
         </main>
@@ -164,6 +179,7 @@ export function OnboardingFlow({ store, mode, onClose }: { store: Store; mode: F
       </>)
   } else if (step === 'starters') {
     const full = draft.picks.length >= MAX_STARTERS
+    let rowOrder = 0
     const hueOf = (s: Starter) => { const i = draft.picks.findIndex((p) => p.id === s.id); return i === -1 ? null : HABIT_PALETTE[i % HABIT_PALETTE.length] }
     screen = shell(C.starters.title, C.starters.body,
       <>
@@ -176,8 +192,11 @@ export function OnboardingFlow({ store, mode, onClose }: { store: Store; mode: F
                 const pick = draft.picks.find((p) => p.id === s.id)
                 const hue = hueOf(s)
                 const blocked = full && !pick
+                const order = Math.min(rowOrder++, ROW_STAGGER_MAX - 1)
                 return (
-                  <li key={s.id} className={`rounded-card bg-surface ring-2 ${pick ? 'ring-[var(--accent)]' : 'ring-transparent'}`}>
+                  <m.li key={s.id} className={`rounded-card bg-surface ring-2 ${pick ? 'ring-[var(--accent)]' : 'ring-transparent'}`}
+                    initial={reduced ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={reduced ? { duration: duration.feedback } : { ...spring.soft, delay: ROW_DELAY + order * stagger.step }}>
                     <button type="button" role="checkbox" aria-checked={!!pick} aria-disabled={blocked || undefined} onClick={() => { if (!blocked) setDraft((d) => togglePick(d, s.id)) }}
                       className={`flex min-h-14 w-full items-center gap-3 p-3 text-left ${blocked ? 'opacity-45' : ''}`}>
                       <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-[14px] bg-tint text-muted"
@@ -193,7 +212,7 @@ export function OnboardingFlow({ store, mode, onClose }: { store: Store; mode: F
                         ))}
                       </div>
                     )}
-                  </li>
+                  </m.li>
                 )
               })}
             </ul>
@@ -244,7 +263,11 @@ export function OnboardingFlow({ store, mode, onClose }: { store: Store; mode: F
 
   return (
     <div className="fixed inset-0 z-[60] overflow-y-auto overflow-x-hidden bg-[var(--bg)]">
-      <div className="mx-auto max-w-[480px] px-5">{screen}</div>
+      <div className="relative mx-auto max-w-[480px] px-5">
+        <AnimatePresence mode="popLayout" custom={dir} initial={false}>
+          <m.div key={step} custom={dir} variants={slideStep(reduced)} initial="enter" animate="center" exit="exit">{screen}</m.div>
+        </AnimatePresence>
+      </div>
       {idx > 0 && <BackLayer key={layerKey} onBack={systemBack} />}
       <ConfirmSheet open={!!pending} onClose={() => setPending(null)} title="Import this backup?" confirmLabel="Import" busy={restoring} onConfirm={() => void confirmRestore()}
         body={sum ? `It has ${sum.habits} ${sum.habits === 1 ? 'habit' : 'habits'} and ${sum.days} ${sum.days === 1 ? 'day' : 'days'} of history. It replaces whatever is saved on this phone.` : ''} />

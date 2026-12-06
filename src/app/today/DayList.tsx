@@ -3,6 +3,7 @@ import { LayoutGroup, m, useReducedMotion } from 'motion/react'
 import { Collapsible } from '../../components/Collapsible'
 import { Icon } from '../../icons'
 import { spring } from '../../motion/tokens'
+import { FIRST_HINT } from '../../lib/firstRun'
 import { useNow } from '../../hooks/useNow'
 import { sectionRows, timerSeconds, type Access, type DayView, type Row } from '../../domain/today'
 import type { TimerState } from '../../domain/types'
@@ -14,6 +15,8 @@ export const SINK_DELAY = 450
 interface Props {
   view: DayView; date: string; today: string; access: Access; nowHour: number
   timer: TimerState | null; api: RowApi; shieldsLeft: number
+  /** Show the one-time "tap the circle" hint under the first row. A tap on it dismisses it. */
+  hint?: boolean; onHint?: () => void
 }
 
 /**
@@ -96,7 +99,10 @@ export function DayList(p: Props) {
       <section aria-label="Now">
         <Heading title="Now" right={g.now.length > 0 ? `${g.now.length} to do` : undefined} />
         {g.now.length > 0
-          ? <ul className="m-0 p-0">{g.now.map((r) => renderRow(r, r.habit.id === heroId ? 'hero' : 'normal'))}</ul>
+          ? <ul className="m-0 p-0">{g.now.flatMap((r, i) => {
+              const row = renderRow(r, r.habit.id === heroId ? 'hero' : 'normal')
+              return p.hint && i === 0 ? [row, <FirstHint key="first-hint" onDismiss={() => p.onHint?.()} />] : [row]
+            })}</ul>
           : <p className="mb-2 mt-1 text-sm text-muted">{dayComplete ? 'Day complete. Rest well.' : 'Nothing due right now. Enjoy the space.'}</p>}
       </section>
 
@@ -116,6 +122,15 @@ export function DayList(p: Props) {
         </section>
       )}
     </LayoutGroup>
+  )
+}
+
+/** One quiet line under the first habit. Fades in after the row has settled. */
+function FirstHint({ onDismiss }: { onDismiss: () => void }) {
+  return (
+    <m.li initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5, duration: 0.3 }} className="list-none">
+      <button type="button" onClick={onDismiss} data-testid="first-hint" className="flex min-h-12 w-full items-center px-1 text-left text-sm font-medium text-accent-text">{FIRST_HINT}</button>
+    </m.li>
   )
 }
 

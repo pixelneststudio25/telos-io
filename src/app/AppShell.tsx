@@ -61,8 +61,10 @@ function TestTools({ store, onDone }: { store: Store; onDone: () => void }) {
   </div>
 }
 
-function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState | null }) {
+function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: TimerState | null; revealed: boolean }) {
   const toast = useToast()
+  /** True when this launch began in setup, so the app fades in once setup is done instead of cutting. */
+  const cameFromSetup = useRef(!isOnboarded(data))
   const [store] = useState(() => new Store(db, data, timer, () => toast({ message: 'Couldn’t save that. Try again.' })))
   const { data: live } = useStore(store)
   const [tab, setTabRaw] = useState<TabId>('today')
@@ -156,11 +158,11 @@ function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState
   const createTemporary = useCallback((seasonId: string) => { setEditing(null); setTemporarySeasonId(seasonId); setHasOpenedAdd(true); setAdding(true) }, [])
 
   // First run: setup replaces the whole app until it is finished or skipped.
-  if (!onboarded) return <Suspense fallback={<div className="fixed inset-0 z-[60] bg-[var(--bg)]" />}><OnboardingFlow store={store} mode="first" /></Suspense>
+  if (!onboarded) return <Suspense fallback={<div className="fixed inset-0 z-[60] bg-[var(--bg)]" />}><OnboardingFlow store={store} mode="first" revealed={revealed} /></Suspense>
 
   return (
     <>
-      <div id="scroller">
+      <m.div id="scroller" initial={cameFromSetup.current ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={{ duration: 0.35 }}>
       <div id="page" className="mx-auto max-w-[480px] px-5">
         <OfflinePill />
         {tab === 'today' && <TodayScreen store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} showTestTools={import.meta.env.DEV} onTestTools={() => setTestToolsOpen(true)} onOpenChallenge={openChallenge} />}
@@ -168,7 +170,7 @@ function Ready({ db, data, timer }: { db: TelosDB; data: Data; timer: TimerState
         {tab === 'progress' && <ProgressScreen goTo={setTab} progress={progress} todayLabel={todayLabel} data={live} today={todayKey} onOpenHabit={(id) => { setHabitToOpen(id); setTab('habits') }} store={store} openChallengeId={challengeToOpen} onOpenedChallenge={() => setChallengeToOpen(null)} />}
         {tab === 'you' && <Suspense fallback={null}><YouScreen store={store} progress={progress} onOpenSeasons={() => { setSeasonsFirst(true); setTab('habits') }} onOpenArchived={() => { setArchivedFirst(true); setTab('habits') }} onReplaySetup={() => setReplaying(true)} /></Suspense>}
       </div>
-      </div>
+      </m.div>
       <Nav active={tab} onChange={setTab} />
       <ChallengeCloseout data={live} store={store} today={todayKey} onView={openChallenge} />
       <Fab hidden={dir === 'down' || tab === 'progress' || tab === 'you' || (tab === 'habits' && habitsSub)} open={adding} side={settings.addSide} onClick={adding ? closeAdd : openAdd} />
@@ -197,7 +199,7 @@ export function AppShell() {
           </main>
         </div>
       )}
-      {state.status === 'ready' && <Ready db={state.db} data={state.data} timer={state.timer} />}
+      {state.status === 'ready' && <Ready db={state.db} data={state.data} timer={state.timer} revealed={ready} />}
       <Splash visible={!ready} />
     </ToastProvider>
   )
