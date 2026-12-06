@@ -103,10 +103,9 @@ export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onRe
         <SettingsGroup title="Profile">{row('name')}</SettingsGroup>
         <SettingsGroup title="Experience">{(['appearance', 'reward', 'weekstart', 'haptics', 'sound', 'addside'] as const).map(row)}</SettingsGroup>
         <SettingsGroup title="Reminders">{row('reminders')}</SettingsGroup>
-        <SettingsGroup title="App">{installRow}</SettingsGroup>
         <SettingsGroup title="Data">{(['backup', 'restore', 'csv', 'archived', 'storage'] as const).map(row)}</SettingsGroup>
         <SettingsGroup title="Seasons and Pause">{(['seasons', 'pause'] as const).map(row)}</SettingsGroup>
-        <SettingsGroup title="About">{(['how', 'whatsnew'] as const).map(row)}{onReplaySetup && <SettingsRow label="Replay setup" onClick={onReplaySetup} />}<SettingsRow label="Version" value={APP_VERSION} /></SettingsGroup>
+        <SettingsGroup title="About">{installRow}{(['how', 'whatsnew'] as const).map(row)}{onReplaySetup && <SettingsRow label="Replay setup" onClick={onReplaySetup} />}<SettingsRow label="Version" value={APP_VERSION} /></SettingsGroup>
         <div className="mt-12"><SettingsGroup><SettingsRow label={PAGE_TITLES.erase} danger onClick={() => setPage('erase')} /></SettingsGroup></div>
       </m.div>
     </Screen>
