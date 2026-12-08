@@ -40,7 +40,7 @@ const chipLabel = (key: string, today: string) => {
   return `${d.toLocaleDateString('en-US', { weekday: 'short' })} · ${d.getDate()} ${d.toLocaleDateString('en-US', { month: 'short' })}`
 }
 
-export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = false, onTestTools, onOpenChallenge }: { store: Store; goTo: (t: TabId) => void; onCreate: () => void; onEdit: (id: string) => void; showTestTools?: boolean; onTestTools?: () => void; onOpenChallenge?: (id: string) => void }) {
+export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = false, onTestTools, onOpenChallenge, onCompletion, completionDelayMs = 1500 }: { store: Store; goTo: (t: TabId) => void; onCreate: () => void; onEdit: (id: string) => void; showTestTools?: boolean; onTestTools?: () => void; onOpenChallenge?: (id: string) => void; onCompletion?: () => void; completionDelayMs?: number }) {
   const { data, timer } = useStore(store)
   const settings = data.settings
   const toast = useToast()
@@ -84,6 +84,18 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
 
   const doneToday = useMemo(() => buildDay(data, today, today, ctx).done, [data, today, ctx])
   useEffect(() => { if (hint && doneToday > 0) { dismissHint(); setHint(false) } }, [hint, doneToday])
+  // A completion just happened (the count of done habits went up): tell the shell after a short pause, so nothing covers the
+  // Undo toast. Undoing, or leaving Today, cancels it. Opening the app with habits already done does not count.
+  const prevDone = useRef(doneToday)
+  const onCompletionRef = useRef(onCompletion)
+  onCompletionRef.current = onCompletion
+  useEffect(() => {
+    const increased = doneToday > prevDone.current
+    prevDone.current = doneToday
+    if (!increased) return
+    const t = setTimeout(() => onCompletionRef.current?.(), completionDelayMs)
+    return () => clearTimeout(t)
+  }, [doneToday, completionDelayMs])
   const closeHint = () => { dismissHint(); setHint(false) }
   const intention = settings.intention?.trim() ?? ''
 

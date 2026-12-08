@@ -32,6 +32,10 @@ import { Store, useStore } from '../state/store'
 import type { TelosDB } from '../state/db'
 import { spring } from '../motion/tokens'
 import { registerServiceWorker } from '../lib/sw'
+import { installDismissed, installMode } from '../lib/install'
+import { INSTALL_OFFER_DELAY_MS, shouldOfferInstall } from '../lib/installPrompt'
+import { claimSessionPrompt, sessionPromptFree } from '../lib/sessionPrompt'
+import { InstallPrompt } from './InstallPrompt'
 import { runLaunchShortcut } from './shortcuts'
 const AddHabitSheet = lazy(() => import('./add/AddHabitSheet').then((module) => ({ default: module.AddHabitSheet })))
 
@@ -182,6 +186,14 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
   const [applyUpdate, setApplyUpdate] = useState<(() => void) | null>(null)
   useEffect(() => registerServiceWorker({ onUpdate: (apply) => setApplyUpdate(() => apply) }), [])
 
+  // Offer installing right after a completion: once per session, never stacked on another sheet, never inside the 30-day pause.
+  const [installOpen, setInstallOpen] = useState(false)
+  const offerInstall = useCallback(() => {
+    const closeoutOpen = live.challenges.some((c) => c.completedAt && !c.closeoutSeenAt)
+    if (!shouldOfferInstall({ mode: installMode(), dismissed: installDismissed(), sessionBusy: !sessionPromptFree(), blocked: closeoutOpen || adding || replaying })) return
+    if (claimSessionPrompt()) setInstallOpen(true)
+  }, [live.challenges, adding, replaying])
+
   const closeAdd = useCallback(() => { setAdding(false); setEditing(null); setTemporarySeasonId('') }, [])
   const openAdd = useCallback(() => { setEditing(null); setTemporarySeasonId(''); setHasOpenedAdd(true); setAdding(true) }, [])
   const edit = useCallback((id: string) => { setEditing(id); setTemporarySeasonId(''); setHasOpenedAdd(true); setAdding(true) }, [])
@@ -202,7 +214,7 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
       <div id="page" className="mx-auto max-w-[480px] px-5">
         <OfflinePill />
         <UpdateBanner onRefresh={applyUpdate} />
-        {tab === 'today' && <TodayScreen store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} showTestTools={import.meta.env.DEV} onTestTools={() => setTestToolsOpen(true)} onOpenChallenge={openChallenge} />}
+        {tab === 'today' && <TodayScreen store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} showTestTools={import.meta.env.DEV} onTestTools={() => setTestToolsOpen(true)} onOpenChallenge={openChallenge} onCompletion={offerInstall} completionDelayMs={INSTALL_OFFER_DELAY_MS} />}
         {tab === 'habits' && <HabitsScreen onSegment={setHabitsView} store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} onSubpage={setHabitsSub} resetSignal={habitsReset} openHabitId={habitToOpen} onOpenedHabit={() => setHabitToOpen(null)} startOnArchived={archivedFirst} onOpenedArchived={() => setArchivedFirst(false)} startOnSeasons={seasonsFirst} onOpenedSeasons={() => setSeasonsFirst(false)} />}
         {tab === 'progress' && <ProgressScreen goTo={setTab} progress={progress} todayLabel={todayLabel} data={live} today={todayKey} onOpenHabit={(id) => { setHabitToOpen(id); setTab('habits') }} store={store} openChallengeId={challengeToOpen} onOpenedChallenge={() => setChallengeToOpen(null)} />}
         {tab === 'you' && <Suspense fallback={null}><YouScreen store={store} progress={progress} onOpenSeasons={() => { setSeasonsFirst(true); setTab('habits') }} onOpenArchived={() => { setArchivedFirst(true); setTab('habits') }} onReplaySetup={() => setReplaying(true)} /></Suspense>}
@@ -210,6 +222,7 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
       </m.div>
       <Nav active={tab} onChange={(t) => { if (t === 'habits' && tab === 'habits') setHabitsReset((n) => n + 1); else setTab(t) }} />
       <ChallengeCloseout data={live} store={store} today={todayKey} onView={openChallenge} />
+      <InstallPrompt open={installOpen} onClose={() => setInstallOpen(false)} reward={settings.reward} haptics={settings.haptics} />
       <Fab hidden={dir === 'down' || tab === 'progress' || tab === 'you' || (tab === 'habits' && habitsSub)} open={adding} side={settings.addSide} onClick={adding ? closeAdd : openAdd} />
       {import.meta.env.DEV && <Sheet open={testToolsOpen} onClose={() => setTestToolsOpen(false)} title="Test data" footer={<button type="button" onClick={() => setTestToolsOpen(false)} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink">Close</button>}><TestTools store={store} onDone={() => setTestToolsOpen(false)} /></Sheet>}
       {replaying && <Suspense fallback={null}><OnboardingFlow store={store} mode="replay" onClose={() => setReplaying(false)} /></Suspense>}
