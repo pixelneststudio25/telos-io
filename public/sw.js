@@ -1,5 +1,5 @@
 /* Telos service worker: keeps the app for offline use, and handles push. */
-const PATTERNS = { habit: [200, 80, 200], summary: [120, 60, 120, 60, 120], recap: [80, 40, 80, 40, 220], timer: [300, 120, 300] }
+const PATTERNS = { habit: [200, 80, 200], summary: [120, 60, 120, 60, 120], recap: [80, 40, 80, 40, 220], timer: [300, 120, 300], test: [200, 80, 200, 80, 300] }
 // Stamped at build time by scripts/precache.mjs. In development the list is empty and nothing is cached.
 const BUILD = { version: 'dev', files: [] }
 const PREFIX = 'telos-shell-'
@@ -58,12 +58,12 @@ self.addEventListener('push', (event) => {
   event.waitUntil((async () => {
     const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
     const visible = list.find((c) => c.visibilityState === 'visible')
-    if (visible) { // The app is open: let the page play its own haptic instead of a banner.
+    if (visible && p.kind !== 'test') { // The app is open: let the page play its own haptic instead of a banner. A test always shows.
       visible.postMessage({ type: 'telos-push', kind: p.kind })
       return
     }
     const options = {
-      body: p.body, tag: p.tag, renotify: false, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png',
+      body: p.body, tag: p.tag, renotify: false, icon: '/icons/icon-192.png', badge: '/icons/badge-96.png',
       vibrate: PATTERNS[p.kind] || PATTERNS.habit, data: { habitId: p.habitId, kind: p.kind },
     }
     if (p.canDone && p.habitId) options.actions = [{ action: 'done', title: 'Mark done' }]
