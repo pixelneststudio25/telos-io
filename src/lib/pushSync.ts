@@ -1,5 +1,6 @@
 import { permissionState, type Permission } from './reminders'
-import { buildPushSnapshot, ensureSubscription, postToServer } from './push'
+import { buildPushSnapshot, ensureSubscription, postToServerDetailed } from './push'
+import { recordSync } from './pushDiagnostics'
 import { playSound } from './sound'
 import { haptic } from './haptics'
 import { toKey } from '../domain/dates'
@@ -13,7 +14,7 @@ export interface SyncDeps {
   post: (body: Record<string, unknown>) => Promise<boolean>
   now: () => number
 }
-const realDeps: SyncDeps = { permission: permissionState, subscribe: () => ensureSubscription(), post: (b) => postToServer(b), now: () => Date.now() }
+const realDeps: SyncDeps = { permission: permissionState, subscribe: () => ensureSubscription(), post: async (b) => { const r = await postToServerDetailed(b); recordSync(r); return r.ok }, now: () => Date.now() }
 
 /**
  * Keeps the server's copy of the reminder schedule in step with the phone. Reminders on and allowed: send the schedule.

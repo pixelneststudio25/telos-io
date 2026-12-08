@@ -6,6 +6,10 @@ import './styles/app.css'
 import './lib/backgroundPref'
 import { LazyMotion } from 'motion/react'
 import { AppShell } from './app/AppShell'
+import { startInstallCapture } from './lib/install'
+
+// The browser offers installation once, early. Listen before anything renders so the offer is never missed.
+startInstallCapture()
 
 createRoot(document.getElementById('root')!).render(<StrictMode>
     <LazyMotion features={() => import('./motion/features').then((r) => r.default)} strict>

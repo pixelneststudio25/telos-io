@@ -6,6 +6,7 @@ import type { Habit } from '../../domain/types'
 import { DAY_NAMES, DEFAULT_QUIET, askPermission, deliveryLive, clock12, defaultReminder, permissionState, type Permission } from '../../lib/reminders'
 import { useStore, type Store } from '../../state/store'
 import { isIosBrowserTab } from './dataActions'
+import { failureCopy, readPushStatus, sendTestNotification, type PushStatus, type TestResult } from '../../lib/pushDiagnostics'
 
 type Editing = { kind: 'habit'; id: string } | { kind: 'summary' } | { kind: 'quietFrom' } | { kind: 'quietTo' } | { kind: 'recap' } | null
 
@@ -33,6 +34,42 @@ export function StatusCard({ permission, onAsk }: { permission: Permission; onAs
       {!deliveryLive() && <p className="mt-2 text-sm leading-6 text-muted">Delivery switches on in the next update. Your choices are saved now.</p>}
       {permission === 'default' && <button type="button" onClick={onAsk} className="mt-3 h-12 w-full rounded-control bg-ink font-semibold text-on-ink">Allow notifications</button>}
     </div>
+  )
+}
+
+const ago = (at: number, now = Date.now()) => {
+  const m = Math.max(0, Math.round((now - at) / 60000))
+  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`
+}
+
+/** Plain facts about this phone's notification setup, and a button that sends one real test through the whole pipeline. */
+export function Troubleshooting({ store, permission }: { store: Store; permission: Permission }) {
+  const [status, setStatus] = useState<PushStatus | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [result, setResult] = useState<TestResult | null>(null)
+  const load = useCallback(() => { void readPushStatus().then(setStatus) }, [])
+  useEffect(load, [load, permission])
+
+  const test = async () => {
+    setBusy(true); setResult(null)
+    try { setResult(await sendTestNotification(store)) } finally { setBusy(false); load() }
+  }
+  const yesNo = (v: boolean | null) => v === null ? 'Unknown' : v ? 'Yes' : 'No'
+  const last = status?.last
+  return (
+    <SettingsGroup title="Troubleshooting" footer="Sends one real notification through the same route reminders use. Leave the app to see it appear.">
+      <SettingsRow label="Notifications allowed" value={status ? (status.permission === 'granted' ? 'Yes' : status.permission === 'denied' ? 'Blocked' : 'Not yet') : '…'} />
+      <SettingsRow label="Notification service set up" value={status ? yesNo(status.configured) : '…'} />
+      <SettingsRow label="This phone registered" value={status ? yesNo(status.subscribed) : '…'} />
+      <SettingsRow label="Last sync" value={last ? `${last.ok ? 'OK' : 'Failed'} · ${ago(last.at)}` : 'Not yet'} />
+      <div className="px-4 py-3">
+        <button type="button" onClick={test} disabled={busy} className="h-12 w-full rounded-control bg-ink font-semibold text-on-ink disabled:opacity-60">{busy ? 'Sending…' : 'Send test notification'}</button>
+        <div role="status" aria-live="polite" className="mt-2 text-sm leading-6 text-muted">
+          {result?.ok && 'Sent. It should arrive in a few seconds. If it does not, check Android’s notification settings for Telos.'}
+          {result && !result.ok && <>{failureCopy[result.reason]}{result.detail ? <span className="block text-xs">{result.detail}</span> : null}</>}
+        </div>
+      </div>
+    </SettingsGroup>
   )
 }
 
@@ -111,7 +148,9 @@ export function RemindersPage({ store }: { store: Store }) {
         <ToggleRow label="Hide habit names in notifications" checked={s.hideNames} onChange={() => void store.updateSettings({ hideNames: !s.hideNames })} />
       </SettingsGroup>
 
-      <p className="mt-6 px-1 text-xs leading-5 text-muted">Vibration: Android vibrates with each notification. iPhone uses its system sound, because web pages cannot set vibration there.</p>
+      <Troubleshooting store={store} permission={permission} />
+
+      <p className="mt-6 px-1 text-xs leading-5 text-muted">Vibration: Telos asks Android to vibrate with each notification, but your phone has the last word. Press and hold a Telos notification, open its settings and make sure Vibration is on. iPhone uses its system sound, because web pages cannot set vibration there.</p>
 
       {sheet && <TimeSheet open title={sheet.title} value={sheet.value} day={sheet.day} withDay={sheet.withDay} onClose={() => setEditing(null)} onSave={sheet.save} />}
     </div>

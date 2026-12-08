@@ -48,28 +48,52 @@ function keyBytes(base64Url: string): Uint8Array<ArrayBuffer> {
   return out
 }
 
-/** Register the worker and return this phone's push subscription, creating it if needed. Null when anything is missing. */
+function sameKey(current: ArrayBuffer | null | undefined, wanted: Uint8Array): boolean {
+  if (!current) return true // some browsers do not expose the key; nothing to compare
+  const a = new Uint8Array(current)
+  return a.length === wanted.length && a.every((v, i) => v === wanted[i])
+}
+
+/**
+ * Register the worker and return this phone's push subscription, creating it if needed. Null when anything is missing.
+ * A subscription made with a different public key (an old setup, or a changed key) is silently refused by the push
+ * service, so it is replaced rather than reused.
+ */
 export async function ensureSubscription(vapid = pushConfig().vapid): Promise<PushSubscription | null> {
   if (!vapid || typeof navigator === 'undefined' || !('serviceWorker' in navigator) || typeof PushManager === 'undefined') return null
   const reg = await navigator.serviceWorker.register('/sw.js')
   await navigator.serviceWorker.ready
+  const wanted = keyBytes(vapid)
   const existing = await reg.pushManager.getSubscription()
-  if (existing) return existing
+  if (existing) {
+    if (sameKey(existing.options?.applicationServerKey, wanted)) return existing
+    try { await existing.unsubscribe() } catch { /* a fresh subscribe below will still be tried */ }
+  }
   try {
-    return await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(vapid) })
+    return await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: wanted })
   } catch {
     return null
   }
 }
 
-export async function postToServer(body: Record<string, unknown>, cfg = pushConfig(), fetcher: typeof fetch = fetch): Promise<boolean> {
-  if (!cfg.url || !cfg.anon) return false
+export interface PostResult { ok: boolean; status: number; error?: string; code?: string | null }
+
+/** Like postToServer, but says what went wrong. The server answers with a short error word and, for database trouble, a code. */
+export async function postToServerDetailed(body: Record<string, unknown>, cfg = pushConfig(), fetcher: typeof fetch = fetch): Promise<PostResult> {
+  if (!cfg.url || !cfg.anon) return { ok: false, status: 0, error: 'not_configured' }
   try {
     const res = await fetcher(`${cfg.url}/functions/v1/push-sync`, {
       method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg.anon, Authorization: `Bearer ${cfg.anon}` }, body: JSON.stringify(body),
     })
-    return res.ok
+    if (res.ok) return { ok: true, status: res.status }
+    let detail: { error?: string; code?: string | null } = {}
+    try { detail = await res.json() } catch { /* not JSON: a gateway or JWT rejection */ }
+    return { ok: false, status: res.status, error: detail.error ?? (res.status === 401 ? 'unauthorized' : 'server'), code: detail.code ?? null }
   } catch {
-    return false
+    return { ok: false, status: 0, error: 'network' }
   }
+}
+
+export async function postToServer(body: Record<string, unknown>, cfg = pushConfig(), fetcher: typeof fetch = fetch): Promise<boolean> {
+  return (await postToServerDetailed(body, cfg, fetcher)).ok
 }
