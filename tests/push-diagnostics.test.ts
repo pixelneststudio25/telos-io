@@ -75,6 +75,8 @@ describe('sendTestNotification', () => {
 
   it('explains each way it can fail before reaching the server', async () => {
     const s = await store()
+    // Start from a build with no push settings, whatever the machine running the tests has set.
+    vi.stubEnv('VITE_SUPABASE_URL', ''); vi.stubEnv('VITE_SUPABASE_ANON_KEY', ''); vi.stubEnv('VITE_VAPID_PUBLIC_KEY', '')
     expect(await sendTestNotification(s)).toEqual({ ok: false, reason: 'not_configured' })
     configure()
     vi.stubGlobal('Notification', { permission: 'default' })

@@ -1,5 +1,5 @@
 import { MotionGlobalConfig } from 'motion/react'
-import { afterEach } from 'vitest'
+import { afterEach, beforeEach, vi } from 'vitest'
 
 MotionGlobalConfig.skipAnimations = true
 if (typeof window !== 'undefined' && !window.matchMedia) {
@@ -45,3 +45,11 @@ if (!storageWorks()) {
 
 // Insights remember the last one shown on this device. Keep tests independent.
 afterEach(() => { if (storageWorks()) localStorage.clear() })
+
+/**
+ * Push delivery reads three VITE_ settings. Vercel (and a developer's .env) may provide them, which would make
+ * tests behave differently from one machine to the next. Every test starts with them blank; a test that needs
+ * them sets them itself with vi.stubEnv, and the blanks are applied again before the next test.
+ */
+const PUSH_ENV = ['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY', 'VITE_VAPID_PUBLIC_KEY']
+beforeEach(() => { for (const k of PUSH_ENV) vi.stubEnv(k, '') })
