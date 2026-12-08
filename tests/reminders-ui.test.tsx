@@ -111,7 +111,7 @@ describe('Reminders page', () => {
     fireEvent.click(screen.getByRole('switch', { name: 'Timer alert' }))
     fireEvent.click(screen.getByRole('switch', { name: 'Hide habit names in notifications' }))
     await waitFor(() => { expect(settings(store).timerAlert).toBe(true); expect(settings(store).hideNames).toBe(true) })
-    expect(screen.getByText(/Android vibrates/)).toBeTruthy()
+    expect(screen.getByText(/asks Android to vibrate/)).toBeTruthy()
     expect(screen.getByText(/iPhone uses its system sound/)).toBeTruthy()
   })
 

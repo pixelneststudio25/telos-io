@@ -13,6 +13,11 @@ const icon = (size, markH, radius, bg, fg) => {
   const s = markH / H, w = W * s, x = (size - w) / 2, y = (size - markH) / 2
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${grad}<rect width="${size}" height="${size}" rx="${radius}" fill="${bg}"/><g transform="translate(${x} ${y}) scale(${s})">${mark(fg)}</g></svg>`
 }
+/** Android's notification badge uses only the shape (alpha), so it is plain white on transparent. */
+const badge = (size, markH) => {
+  const s = markH / H, w = W * s, x = (size - w) / 2, y = (size - markH) / 2
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><g transform="translate(${x} ${y}) scale(${s})"><g transform="translate(-38.6 0)"><path fill="#fff" transform="translate(0 1504.8) scale(1 -1)" d="${T}"/><rect x="38.6" y="1640" width="1396.8" height="76" rx="38" fill="#fff"/></g></g></svg>`
+}
 const INK = '#0C1424', CREAM = '#EDEAE0'
 const out = [
   ['public/icons/icon-192.png', icon(192, 124, 42, INK, CREAM)],
@@ -20,6 +25,7 @@ const out = [
   ['public/icons/maskable-512.png', icon(512, 300, 0, INK, CREAM)], // mark inside the 80% safe circle
   ['public/icons/apple-touch-icon.png', icon(180, 112, 0, INK, CREAM)],
   ['public/icons/icon-light-512.png', icon(512, 330, 112, '#FAFBFD', '#0F1B33')],
+  ['public/icons/badge-96.png', badge(96, 72)],
 ]
 for (const [path, svg] of out) await sharp(Buffer.from(svg)).png().toFile(path)
 writeFileSync('public/favicon.svg', icon(64, 40, 14, INK, CREAM))

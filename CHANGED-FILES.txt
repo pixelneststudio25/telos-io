@@ -1,0 +1,28 @@
+added   	DEVICE-CHECKLIST-P10A.md
+added   	public/icons/badge-96.png
+modified	public/sw.js
+modified	scripts/make-icons.mjs
+modified	src/app/add/AddHabitSheet.tsx
+modified	src/app/you/RemindersPage.tsx
+added   	src/components/NumberField.tsx
+modified	src/lib/push.ts
+added   	src/lib/pushDiagnostics.ts
+modified	src/lib/pushSync.ts
+modified	src/main.tsx
+added   	supabase/README.md
+modified	supabase/functions/_shared/due.ts
+added   	supabase/functions/_shared/endpoint.ts
+modified	supabase/functions/push-send/index.ts
+modified	supabase/functions/push-sync/index.ts
+modified	supabase/push.sql
+added   	tests/number-field.test.tsx
+added   	tests/push-diagnostics.test.ts
+added   	tests/push-endpoint.test.ts
+added   	tests/push-window.test.ts
+added   	tests/reminders-troubleshooting.test.tsx
+modified	tests/reminders-ui.test.tsx
+added   	tests/startup-wiring.test.ts
+modified	tests/sw-worker.test.ts
+modified	vite.config.ts
+
+docs/TELOS-PLAN-NEXT.md (updated plan, not part of the code repo patch)

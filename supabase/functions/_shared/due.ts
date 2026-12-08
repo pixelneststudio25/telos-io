@@ -13,7 +13,7 @@ export interface PushPrefs {
   today: { date: string; openCount: number; doneIds: string[] }
 }
 
-export interface Payload { kind: 'habit' | 'summary' | 'recap' | 'timer'; title: string; body: string; tag: string; habitId?: string; canDone?: boolean }
+export interface Payload { kind: 'habit' | 'summary' | 'recap' | 'timer' | 'test'; title: string; body: string; tag: string; habitId?: string; canDone?: boolean }
 export interface LocalNow { dow: number; hhmm: string; date: string }
 
 const DOWS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -56,5 +56,29 @@ export function dueNotifications(prefs: PushPrefs, now: LocalNow): Payload[] {
   return out
 }
 
+/** Longest stretch one run will look back over, so a long outage never replays old reminders. */
+export const MAX_CATCHUP_MINUTES = 10
+
+/**
+ * Everything that fell due in the minutes after `fromMs` up to and including `toMs`.
+ * Walks minute by minute so a late or skipped cron tick still delivers the reminder, once.
+ * The caller stores `toMs` as the next run's `fromMs`, which is what stops repeats.
+ */
+export function dueInWindow(prefs: PushPrefs, tz: string, fromMs: number, toMs: number): Payload[] {
+  const first = Math.max(fromMs, toMs - MAX_CATCHUP_MINUTES * 60_000)
+  const out: Payload[] = []
+  const seen = new Set<string>()
+  for (let tick = (Math.floor(first / 60_000) + 1) * 60_000; tick <= toMs; tick += 60_000) {
+    for (const p of dueNotifications(prefs, localNow(tz, tick))) {
+      const key = `${p.tag}@${tick}`
+      if (!seen.has(key)) { seen.add(key); out.push(p) }
+    }
+  }
+  return out
+}
+
 export const timerPayload = (label: string | null): Payload =>
   ({ kind: 'timer', tag: 'timer', title: 'Timer finished', body: label ? `${label} is done.` : 'Your timer has ended.' })
+
+export const testPayload = (): Payload =>
+  ({ kind: 'test', tag: 'test', title: 'Telos test', body: 'Notifications are working on this phone.' })

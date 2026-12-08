@@ -111,3 +111,28 @@ describe('service worker', () => {
     expect(w.request('/', { mode: 'navigate' })).toBeUndefined()
   })
 })
+
+describe('service worker push', () => {
+  const payload = (p: Record<string, unknown>) => ({ data: { json: () => p } })
+  const shown = (w: ReturnType<typeof boot>) => { const fn = vi.fn(async () => {}); w.self.registration.showNotification = fn as never; return fn }
+  const withWindow = (w: ReturnType<typeof boot>, visible: boolean) => {
+    const postMessage = vi.fn()
+    w.self.clients.matchAll = (async () => [{ visibilityState: visible ? 'visible' : 'hidden', postMessage }]) as never
+    return postMessage
+  }
+
+  it('shows the Telos mark as a monochrome badge and the colour logo as the icon', async () => {
+    const w = boot(); const show = shown(w); withWindow(w, false)
+    await w.run('push', payload({ kind: 'habit', title: 'Read', body: 'Time for this one.', tag: 'habit-a' }))
+    expect(show).toHaveBeenCalledWith('Read', expect.objectContaining({ icon: '/icons/icon-192.png', badge: '/icons/badge-96.png' }))
+  })
+
+  it('holds back the banner while the app is open, but a test notification always shows', async () => {
+    const w = boot(); const show = shown(w); const post = withWindow(w, true)
+    await w.run('push', payload({ kind: 'habit', title: 'Read', body: 'b', tag: 'habit-a' }))
+    expect(show).not.toHaveBeenCalled()
+    expect(post).toHaveBeenCalledWith({ type: 'telos-push', kind: 'habit' })
+    await w.run('push', payload({ kind: 'test', title: 'Telos test', body: 'Notifications are working on this phone.', tag: 'test' }))
+    expect(show).toHaveBeenCalledWith('Telos test', expect.objectContaining({ vibrate: [200, 80, 200, 80, 300] }))
+  })
+})

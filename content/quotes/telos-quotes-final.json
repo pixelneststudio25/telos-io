@@ -1,0 +1,1575 @@
+[
+  {
+    "id": "q001",
+    "text": "Protect your attention like a skill you’re training, because it is one.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "focus"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q002",
+    "text": "A habit is a small piece of the life you’re building. Place it with care.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "steady",
+      "focus"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q003",
+    "text": "What I must do is all that concerns me, not what the people think.",
+    "author": "Ralph Waldo Emerson",
+    "source": "\"Self-Reliance\", Essays: First Series, 1841",
+    "kind": "classic",
+    "confidence": "high",
+    "tone": [
+      "focus",
+      "steady"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q004",
+    "text": "Choose a cue, a place, a small action. Let the rest be easy.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "start",
+      "focus"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q005",
+    "text": "It is a long road that has no turning.",
+    "author": "Proverb",
+    "source": null,
+    "kind": "proverb",
+    "confidence": "high",
+    "tone": [
+      "resilience",
+      "gentle"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q006",
+    "text": "One honest check-in beats a perfect streak.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "steady",
+      "gentle"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q007",
+    "text": "Well done is better than well said.",
+    "author": "Benjamin Franklin",
+    "source": "Poor Richard's Almanack, 1737",
+    "kind": "classic",
+    "confidence": "high",
+    "tone": [
+      "steady",
+      "focus"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q008",
+    "text": "Today only asks for today’s effort.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "steady",
+      "start"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q009",
+    "text": "Skill is built from small, repeated, attentive reps. There is no shortcut and no secret.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "focus",
+      "steady"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q010",
+    "text": "Write down what really happened. That’s all the method there is.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "steady",
+      "focus"
+    ],
+    "moment": "evening",
+    "faith": false
+  },
+  {
+    "id": "q011",
+    "text": "When a man does not know what harbour he is making for, no wind is the right wind.",
+    "author": "Seneca",
+    "source": "Epistles 71, tr. Richard Gummere, 1925",
+    "kind": "classic",
+    "confidence": "medium",
+    "tone": [
+      "focus",
+      "start"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q012",
+    "text": "Start where your hands already are.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "start",
+      "focus"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q013",
+    "text": "Well begun is half done.",
+    "author": "Proverb",
+    "source": null,
+    "kind": "proverb",
+    "confidence": "high",
+    "tone": [
+      "start"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q014",
+    "text": "Mastery is mostly showing up while the work is still unremarkable.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "steady",
+      "focus"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q015",
+    "text": "One swallow does not make a summer, nor does one day.",
+    "author": "Aristotle",
+    "source": "Nicomachean Ethics 1.7, tr. W. D. Ross, 1925",
+    "kind": "classic",
+    "confidence": "medium",
+    "tone": [
+      "gentle",
+      "steady"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q016",
+    "text": "A missed day is just a day. The habit is still yours.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "gentle",
+      "resilience"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q017",
+    "text": "Direction beats speed. Walk slowly toward something that matters.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "focus",
+      "gentle"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q018",
+    "text": "Know why you’re doing it. On hard days, a clear reason carries more than willpower.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "focus",
+      "resilience"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q019",
+    "text": "The journey of a thousand li commenced with a single step.",
+    "author": "Lao Tzu",
+    "source": "Tao Te Ching 64, tr. James Legge, 1891",
+    "kind": "classic",
+    "confidence": "high",
+    "tone": [
+      "start",
+      "steady"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q020",
+    "text": "Consistency isn’t intensity. It is returning, again and again, to something small.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "steady",
+      "gentle"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q021",
+    "text": "Dripping water hollows out stone.",
+    "author": "Proverb",
+    "source": null,
+    "kind": "proverb",
+    "confidence": "high",
+    "tone": [
+      "steady",
+      "resilience"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q022",
+    "text": "Not every day needs a result. Some days just need you to stay in the game.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "gentle",
+      "resilience"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q023",
+    "text": "Be like the promontory against which the waves continually break; but it stands firm and tames the fury of the water around it.",
+    "author": "Marcus Aurelius",
+    "source": "Meditations 4.49, tr. George Long, 1862",
+    "kind": "classic",
+    "confidence": "medium",
+    "tone": [
+      "resilience",
+      "steady"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q024",
+    "text": "The days you almost skipped are the ones that build trust in yourself.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "resilience",
+      "steady"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q025",
+    "text": "Missing a day tells you something. It doesn’t tell you who you are.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "gentle",
+      "resilience"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q026",
+    "text": "Celebrate quietly. A nod to yourself is enough.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "celebrate",
+      "gentle"
+    ],
+    "moment": "evening",
+    "faith": false
+  },
+  {
+    "id": "q027",
+    "text": "Such as are thy habitual thoughts, such also will be the character of thy mind; for the soul is dyed by the thoughts.",
+    "author": "Marcus Aurelius",
+    "source": "Meditations 5.16, tr. George Long, 1862",
+    "kind": "classic",
+    "confidence": "high",
+    "tone": [
+      "focus",
+      "steady"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q028",
+    "text": "Small habits, counted honestly, add up to something real.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "steady",
+      "celebrate"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q029",
+    "text": "It is better to light a candle than to curse the darkness.",
+    "author": "Proverb",
+    "source": null,
+    "kind": "proverb",
+    "confidence": "high",
+    "tone": [
+      "start",
+      "gentle"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q030",
+    "text": "Let your habits be a kindness you do for your future self.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "steady",
+      "start"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q031",
+    "text": "My experience is what I agree to attend to.",
+    "author": "William James",
+    "source": "The Principles of Psychology, 1890, ch. 11",
+    "kind": "classic",
+    "confidence": "high",
+    "tone": [
+      "focus"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q032",
+    "text": "A clear reason makes a small habit feel lighter.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "focus",
+      "start"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q033",
+    "text": "You get good at what you notice. Pay attention to how today went.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "focus",
+      "celebrate"
+    ],
+    "moment": "evening",
+    "faith": false
+  },
+  {
+    "id": "q034",
+    "text": "Improvement hides inside repetition. Trust it before you can see it.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "steady",
+      "resilience"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q035",
+    "text": "Great works are performed, not by strength, but by perseverance.",
+    "author": "Samuel Johnson",
+    "source": "Rasselas, ch. 13, 1759",
+    "kind": "classic",
+    "confidence": "medium",
+    "tone": [
+      "resilience",
+      "steady"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q036",
+    "text": "Pride is allowed. You did something you said you would do.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "celebrate"
+    ],
+    "moment": "evening",
+    "faith": false
+  },
+  {
+    "id": "q037",
+    "text": "This too shall pass.",
+    "author": "Proverb",
+    "source": null,
+    "kind": "proverb",
+    "confidence": "high",
+    "tone": [
+      "gentle",
+      "resilience"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q038",
+    "text": "Keep the promise small enough that you’ll keep it.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "steady",
+      "start"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q039",
+    "text": "The true art of memory is the art of attention.",
+    "author": "Samuel Johnson",
+    "source": "The Idler, No. 74, 1759",
+    "kind": "classic",
+    "confidence": "high",
+    "tone": [
+      "focus"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q040",
+    "text": "You are allowed to be a beginner for as long as it takes.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "gentle",
+      "start"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q041",
+    "text": "You don’t need a streak to begin. You only need today.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "start",
+      "gentle"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q042",
+    "text": "A good habit survives bad days by being small.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "resilience",
+      "steady"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q043",
+    "text": "In the morning when thou risest unwillingly, let this thought be present: I am rising to the work of a human being.",
+    "author": "Marcus Aurelius",
+    "source": "Meditations 5.1, tr. George Long, 1862",
+    "kind": "classic",
+    "confidence": "medium",
+    "tone": [
+      "start",
+      "gentle"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q044",
+    "text": "Start with the smallest version. It still counts.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "start",
+      "gentle"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q045",
+    "text": "Little by little, the bird builds its nest.",
+    "author": "French proverb",
+    "source": null,
+    "kind": "proverb",
+    "confidence": "high",
+    "tone": [
+      "steady",
+      "start"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q046",
+    "text": "Keep the standard high and the steps small.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "steady",
+      "focus"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q047",
+    "text": "No longer talk at all about the kind of man that a good man ought to be, but be such.",
+    "author": "Marcus Aurelius",
+    "source": "Meditations 10.16, tr. George Long, 1862",
+    "kind": "classic",
+    "confidence": "medium",
+    "tone": [
+      "focus",
+      "steady"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q048",
+    "text": "Progress doesn’t announce itself. Look at the weeks, not the minutes.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "steady",
+      "gentle"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q049",
+    "text": "Do it carefully, even when it’s small. Care is how skill begins.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "focus",
+      "start"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q050",
+    "text": "Let the morning be simple: one habit, done gently.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "start",
+      "gentle"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q051",
+    "text": "Nothing can bring you peace but yourself.",
+    "author": "Ralph Waldo Emerson",
+    "source": "\"Self-Reliance\", Essays: First Series, 1841",
+    "kind": "classic",
+    "confidence": "high",
+    "tone": [
+      "rest",
+      "focus"
+    ],
+    "moment": "evening",
+    "faith": false
+  },
+  {
+    "id": "q052",
+    "text": "One steady week is built from seven ordinary days.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "steady",
+      "celebrate"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q053",
+    "text": "Fall seven times, stand up eight.",
+    "author": "Japanese proverb",
+    "source": null,
+    "kind": "proverb",
+    "confidence": "high",
+    "tone": [
+      "resilience",
+      "gentle"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q054",
+    "text": "End the day by naming one thing you did, not what you didn’t.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "gentle",
+      "celebrate",
+      "rest"
+    ],
+    "moment": "evening",
+    "faith": false
+  },
+  {
+    "id": "q055",
+    "text": "Some things are in our control, and others not.",
+    "author": "Epictetus",
+    "source": "Enchiridion 1, tr. Elizabeth Carter, 1758",
+    "kind": "classic",
+    "confidence": "medium",
+    "tone": [
+      "focus",
+      "gentle"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q056",
+    "text": "Competence grows where curiosity and repetition meet.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "focus",
+      "steady"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q057",
+    "text": "Trust the slow things. They tend to last.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "steady",
+      "resilience"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q058",
+    "text": "One focused action now is worth more than a perfect plan later.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "start",
+      "focus"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q059",
+    "text": "Difficulties are things that show what men are.",
+    "author": "Epictetus",
+    "source": "Discourses 1.24, tr. George Long, 1877",
+    "kind": "classic",
+    "confidence": "medium",
+    "tone": [
+      "resilience",
+      "focus"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q060",
+    "text": "Progress is quieter than you expect, and it is still progress.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "steady",
+      "celebrate"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q061",
+    "text": "Patience is bitter, but its fruit is sweet.",
+    "author": "Proverb",
+    "source": null,
+    "kind": "proverb",
+    "confidence": "high",
+    "tone": [
+      "steady",
+      "gentle"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q062",
+    "text": "Three honest minutes are worth more than an hour of pretending.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "steady",
+      "focus"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q063",
+    "text": "We must make automatic and habitual, as early as possible, as many useful actions as we can.",
+    "author": "William James",
+    "source": "The Principles of Psychology, 1890, ch. 4",
+    "kind": "classic",
+    "confidence": "high",
+    "tone": [
+      "steady",
+      "start"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q064",
+    "text": "Meaning is built, not found: a little attention to what matters, every day.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "focus",
+      "steady"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q065",
+    "text": "Quiet the noise, choose one thing, do it with care.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "focus",
+      "start"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q066",
+    "text": "Let progress be boring. Boring is sustainable.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "steady"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q067",
+    "text": "Nothing will ever be attempted, if all possible objections must first be overcome.",
+    "author": "Samuel Johnson",
+    "source": "Rasselas, ch. 13, 1759",
+    "kind": "classic",
+    "confidence": "high",
+    "tone": [
+      "start"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q068",
+    "text": "Aim to be reliable to yourself, not impressive to anyone else.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "steady",
+      "focus"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q069",
+    "text": "You showed up for your life today. That deserves a pause.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "celebrate",
+      "rest"
+    ],
+    "moment": "evening",
+    "faith": false
+  },
+  {
+    "id": "q070",
+    "text": "The creation of a thousand forests is in one acorn.",
+    "author": "Ralph Waldo Emerson",
+    "source": "\"History\", Essays: First Series, 1841",
+    "kind": "classic",
+    "confidence": "medium",
+    "tone": [
+      "start",
+      "steady"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q071",
+    "text": "What you practise, you get better at. That is the whole promise, and it is enough.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "steady",
+      "celebrate"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q072",
+    "text": "What you repeat quietly becomes ordinary, and ordinary is the goal.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "steady",
+      "focus"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q073",
+    "text": "Return without apology. The door was never locked.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "gentle",
+      "resilience"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q074",
+    "text": "I was, by the endeavour, a better and a happier man than I otherwise should have been if I had not attempted it.",
+    "author": "Benjamin Franklin",
+    "source": "The Autobiography of Benjamin Franklin, 1791",
+    "kind": "classic",
+    "confidence": "medium",
+    "tone": [
+      "gentle",
+      "celebrate"
+    ],
+    "moment": "evening",
+    "faith": false
+  },
+  {
+    "id": "q075",
+    "text": "A focused ten minutes can teach you more than a distracted hour.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "focus"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q076",
+    "text": "You are not late. You are exactly where today’s step begins.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "gentle",
+      "start"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q077",
+    "text": "Do the thing, and you shall have the power.",
+    "author": "Ralph Waldo Emerson",
+    "source": "\"Spiritual Laws\", Essays: First Series, 1841",
+    "kind": "classic",
+    "confidence": "medium",
+    "tone": [
+      "start",
+      "steady"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q078",
+    "text": "Attention is the habit beneath every habit.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "focus"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q079",
+    "text": "You don’t need more motivation. You need a smaller first step.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "start",
+      "gentle"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q080",
+    "text": "A day well spent is one that matched what you care about, not one that was full.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "focus",
+      "celebrate"
+    ],
+    "moment": "evening",
+    "faith": false
+  },
+  {
+    "id": "q081",
+    "text": "To affect the quality of the day, that is the highest of arts.",
+    "author": "Henry David Thoreau",
+    "source": "Walden, \"Where I Lived\", 1854",
+    "kind": "classic",
+    "confidence": "high",
+    "tone": [
+      "focus",
+      "start"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q082",
+    "text": "The habit isn’t broken. It’s just waiting where you left it.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "gentle",
+      "resilience"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q083",
+    "text": "Start the task and focus often follows. Waiting for it rarely works.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "start",
+      "focus"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q084",
+    "text": "Begin at once to live, and count each separate day as a separate life.",
+    "author": "Seneca",
+    "source": "Epistles 101, tr. Richard Gummere, 1917",
+    "kind": "classic",
+    "confidence": "medium",
+    "tone": [
+      "start",
+      "gentle"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q085",
+    "text": "Each small promise you keep teaches you that your word to yourself means something.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "steady",
+      "celebrate"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q086",
+    "text": "If the plan was too big, make it smaller. That isn’t failing.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "gentle",
+      "start"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q087",
+    "text": "Your best on a tired day is still your best.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "resilience",
+      "gentle"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q088",
+    "text": "Is it not pleasant to learn with a constant perseverance and application?",
+    "author": "Confucius",
+    "source": "Analects 1.1, tr. James Legge, 1861",
+    "kind": "classic",
+    "confidence": "high",
+    "tone": [
+      "steady",
+      "focus"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q089",
+    "text": "Think of today as one stitch. The pattern shows later.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "steady",
+      "focus"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q090",
+    "text": "Purpose gets clearer by doing. Take one honest step toward what matters.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "start",
+      "focus"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q091",
+    "text": "First say to thyself what thou wouldst be; and then do what thou hast to do.",
+    "author": "Epictetus",
+    "source": "Discourses 3.23, tr. George Long, 1877",
+    "kind": "classic",
+    "confidence": "medium",
+    "tone": [
+      "focus",
+      "start"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q092",
+    "text": "If today fell apart, tomorrow still begins clean.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "gentle",
+      "rest"
+    ],
+    "moment": "evening",
+    "faith": false
+  },
+  {
+    "id": "q093",
+    "text": "Let today’s list be short and true.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "focus",
+      "start"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q094",
+    "text": "Decide what matters, then protect a small corner of the day for it.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "focus",
+      "start"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q095",
+    "text": "No great thing is created suddenly, any more than a bunch of grapes or a fig.",
+    "author": "Epictetus",
+    "source": "Discourses 1.15, tr. George Long, 1877",
+    "kind": "classic",
+    "confidence": "high",
+    "tone": [
+      "steady",
+      "gentle"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q096",
+    "text": "The goal is not a perfect record. It’s a steady relationship.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "steady",
+      "gentle"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q097",
+    "text": "Rest is not a reward you earn. It’s something you’re allowed.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "rest",
+      "gentle"
+    ],
+    "moment": "evening",
+    "faith": false
+  },
+  {
+    "id": "q098",
+    "text": "We become just by doing just acts, temperate by doing temperate acts, brave by doing brave acts.",
+    "author": "Aristotle",
+    "source": "Nicomachean Ethics 2.1, tr. W. D. Ross, 1925",
+    "kind": "classic",
+    "confidence": "medium",
+    "tone": [
+      "steady",
+      "start"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q099",
+    "text": "Some days the win is simply showing up for two minutes.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "gentle",
+      "start"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q100",
+    "text": "Pick one thing. Give it your attention. That is enough for now.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "focus",
+      "gentle"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q101",
+    "text": "Habits grow the way trees do, mostly where no one is watching.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "steady",
+      "rest"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q102",
+    "text": "Morning is when I am awake and there is a dawn in me.",
+    "author": "Henry David Thoreau",
+    "source": "Walden, \"Where I Lived\", 1854",
+    "kind": "classic",
+    "confidence": "high",
+    "tone": [
+      "start",
+      "celebrate"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q103",
+    "text": "Competence is quiet. It is the sum of ordinary days you didn’t skip.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "steady",
+      "celebrate"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q104",
+    "text": "Doing a little on a hard day is its own quiet strength.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "resilience",
+      "gentle"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q105",
+    "text": "Write it on your heart that every day is the best day in the year.",
+    "author": "Ralph Waldo Emerson",
+    "source": "\"Works and Days\", Society and Solitude, 1870",
+    "kind": "classic",
+    "confidence": "medium",
+    "tone": [
+      "start",
+      "celebrate"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q106",
+    "text": "Do the small thing now, then let the day carry on.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "start",
+      "focus"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q107",
+    "text": "Give this moment your whole attention. It is the only place habits are built.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "focus"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q108",
+    "text": "Make today’s step clear enough that you can’t argue with it.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "start",
+      "focus"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q109",
+    "text": "Little strokes fell great oaks.",
+    "author": "Benjamin Franklin",
+    "source": "Poor Richard's Almanack, 1750",
+    "kind": "classic",
+    "confidence": "medium",
+    "tone": [
+      "steady",
+      "resilience"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q110",
+    "text": "You can be tired and still be moving in the right direction.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "resilience",
+      "gentle"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q111",
+    "text": "Imperfect and done is a fine place to begin.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "start",
+      "gentle"
+    ],
+    "moment": "morning",
+    "faith": false
+  },
+  {
+    "id": "q112",
+    "text": "Skills compound quietly. So does the habit of showing up.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "steady",
+      "celebrate"
+    ],
+    "moment": "any",
+    "faith": false
+  },
+  {
+    "id": "q113",
+    "text": "Tonight, put the day down. It was enough.",
+    "author": null,
+    "source": null,
+    "kind": "original",
+    "confidence": "high",
+    "tone": [
+      "rest",
+      "gentle"
+    ],
+    "moment": "evening",
+    "faith": false
+  }
+]
