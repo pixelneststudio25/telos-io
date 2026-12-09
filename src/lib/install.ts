@@ -32,10 +32,24 @@ export const isStandalone = (): boolean =>
   (typeof navigator !== 'undefined' && (navigator as Navigator & { standalone?: boolean }).standalone === true)
 
 export type InstallMode = 'installed' | 'prompt' | 'ios' | 'none'
-export function installMode(ua = typeof navigator !== 'undefined' ? navigator.userAgent : ''): InstallMode {
+
+/** Which kind of iPhone or iPad browser this is. Home Screen install is only dependable from Safari itself. */
+export type IosKind = 'safari' | 'browser' | 'webview'
+export function iosKind(
+  ua = typeof navigator !== 'undefined' ? navigator.userAgent : '',
+  touchPoints = typeof navigator !== 'undefined' ? navigator.maxTouchPoints ?? 0 : 0,
+): IosKind | null {
+  // iPadOS reports a Mac. A Mac with a touch screen is an iPad.
+  if (!/iPhone|iPad|iPod/.test(ua) && !(/Macintosh/.test(ua) && touchPoints > 1)) return null
+  if (/FBAN|FBAV|Instagram|Line\/|MicroMessenger|Snapchat|TikTok|Twitter|LinkedInApp|GSA\//.test(ua)) return 'webview'
+  if (/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/.test(ua)) return 'browser'
+  return /Safari\//.test(ua) ? 'safari' : 'webview'
+}
+
+export function installMode(ua = typeof navigator !== 'undefined' ? navigator.userAgent : '', touchPoints = typeof navigator !== 'undefined' ? navigator.maxTouchPoints ?? 0 : 0): InstallMode {
   if (isStandalone()) return 'installed'
   if (deferred) return 'prompt'
-  if (/iPhone|iPad|iPod/.test(ua)) return 'ios'
+  if (iosKind(ua, touchPoints)) return 'ios'
   return 'none'
 }
 

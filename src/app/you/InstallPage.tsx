@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { promptInstall, useInstallMode } from '../../lib/install'
+import { iosKind, promptInstall, useInstallMode } from '../../lib/install'
+import { IosGuide } from '../IosGuide'
 
 const primary = 'h-14 w-full rounded-control bg-ink font-semibold text-on-ink disabled:opacity-40'
 
@@ -17,11 +18,7 @@ export function InstallPage() {
         </>
       )}
       {mode === 'ios' && (
-        <ol data-testid="install-ios" className="list-decimal space-y-2 px-6 text-[15px] leading-6">
-          <li>Open Telos in Safari.</li>
-          <li>Tap Share, then Add to Home Screen.</li>
-          <li>Open Telos from the new icon. Reminders need this, and Safari won’t clear your habits.</li>
-        </ol>
+        <div data-testid="install-ios"><IosGuide kind={iosKind() ?? 'safari'} /></div>
       )}
       {mode === 'none' && (
         <div data-testid="install-manual" className="space-y-2 px-1 text-[15px] leading-6">

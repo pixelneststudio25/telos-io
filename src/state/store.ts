@@ -8,9 +8,10 @@ import { emptyData } from '../domain/types'
 import { TelosDB, replaceAll } from './db'
 import { HINT_KEY, NAME_PROMPT_KEY } from '../lib/firstRun'
 import { INSTALL_DISMISS_KEY } from '../lib/install'
+import { NOTIFY_ASKED_KEY } from '../lib/notifyAsk'
 
 /** Small per-device conveniences kept in localStorage. Erasing everything clears them too, including the old pre-redesign state. */
-export const DEVICE_KEYS = ['telos.v1', 'telos.insight.last', 'telos.greetedOn', HINT_KEY, NAME_PROMPT_KEY, INSTALL_DISMISS_KEY]
+export const DEVICE_KEYS = ['telos.v1', 'telos.insight.last', 'telos.greetedOn', HINT_KEY, NAME_PROMPT_KEY, INSTALL_DISMISS_KEY, NOTIFY_ASKED_KEY]
 
 const newChallengeId = () => typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `c-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 
