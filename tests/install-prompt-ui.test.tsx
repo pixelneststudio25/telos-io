@@ -2,7 +2,9 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { INSTALL_CONFIRM_MS, InstallPrompt } from '../src/app/InstallPrompt'
+import { NotifyAsk } from '../src/app/NotifyAsk'
 import { ToastProvider } from '../src/components/Toast'
+import { NOTIFY_ASKED_KEY } from '../src/lib/notifyAsk'
 import { TodayScreen } from '../src/app/today/TodayScreen'
 import { toKey } from '../src/domain/dates'
 import { INSTALL_DISMISS_KEY, resetInstallForTests, startInstallCapture } from '../src/lib/install'
@@ -171,5 +173,137 @@ describe('InstallPrompt', () => {
     }
     expect(await sweeps('balanced')).toBe(1)
     expect(await sweeps('quiet')).toBe(0)
+  })
+})
+
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1'
+const CHROME_IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/120.0 Mobile/15E148 Safari/604.1'
+const INSTAGRAM = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/21A329 Instagram 300.0.0'
+
+describe('The iPhone guide', () => {
+  beforeEach(() => { localStorage.removeItem(INSTALL_DISMISS_KEY); resetInstallForTests(); vi.stubGlobal('matchMedia', () => ({ matches: false })) })
+  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
+  const as = (ua: string) => vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(ua)
+
+  it('shows the illustrated Safari steps, and Got it starts the 30-day pause', () => {
+    as(IPHONE)
+    const onClose = vi.fn()
+    render(<InstallPrompt open onClose={onClose} />)
+    expect(screen.getByTestId('install-guide-safari')).toBeTruthy()
+    expect(screen.getByText('Add Telos to your Home Screen')).toBeTruthy()
+    expect(screen.getAllByText(/Add to Home Screen/).length).toBeGreaterThan(1)
+    expect(screen.queryByRole('button', { name: 'Install' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Got it' }))
+    expect(onClose).toHaveBeenCalled()
+    expect(localStorage.getItem(INSTALL_DISMISS_KEY)).not.toBeNull()
+  })
+
+  it('sends Chrome on iPhone to Safari, with a link to copy', async () => {
+    as(CHROME_IOS)
+    const writeText = vi.fn(async () => {})
+    vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { clipboard: { writeText } }))
+    render(<InstallPrompt open onClose={() => {}} />)
+    expect(screen.getByTestId('install-guide-other')).toBeTruthy()
+    expect(screen.getByText(/works best from Safari/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Copy link' }))
+    await waitFor(() => expect(screen.getByText('Link copied')).toBeTruthy())
+    expect(writeText).toHaveBeenCalledWith(window.location.origin)
+  })
+
+  it('says so when a browser inside another app cannot install, and still lets the link be copied by hand', async () => {
+    as(INSTAGRAM)
+    vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { clipboard: { writeText: async () => { throw new Error('no') } } }))
+    render(<InstallPrompt open onClose={() => {}} />)
+    expect(screen.getByText(/inside another app/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Copy link' }))
+    await waitFor(() => expect(screen.getByText('Press and hold the link to copy it.')).toBeTruthy())
+  })
+})
+
+describe('Reminders after installing', () => {
+  let n = 0
+  let stop = () => {}
+  beforeEach(() => {
+    localStorage.removeItem(INSTALL_DISMISS_KEY); localStorage.removeItem(NOTIFY_ASKED_KEY); resetInstallForTests()
+    stop = startInstallCapture(window)
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://x.supabase.co'); vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'k'); vi.stubEnv('VITE_VAPID_PUBLIC_KEY', 'AQID')
+  })
+  afterEach(() => { stop(); vi.unstubAllGlobals() })
+
+  async function newStore() {
+    const data = dataWith({})
+    const db = new TelosDB(`after-install-${n++}`)
+    await replaceAll(db, data)
+    return new Store(db, data)
+  }
+  function notification(answer: 'granted' | 'denied') {
+    const N = { permission: 'default', requestPermission: vi.fn(async () => { N.permission = answer }) }
+    vi.stubGlobal('Notification', N)
+    return N
+  }
+  async function installNow(store: Store, onClose = vi.fn()) {
+    let resolve: (v: { outcome: 'accepted' }) => void = () => {}
+    const choice = new Promise<{ outcome: 'accepted' }>((r) => { resolve = r })
+    act(() => { const e = new Event('beforeinstallprompt', { cancelable: true }) as Event & Record<string, unknown>; e.prompt = async () => {}; e.userChoice = choice; window.dispatchEvent(e) })
+    render(<InstallPrompt open onClose={onClose} store={store} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Install' }))
+    await act(async () => { resolve({ outcome: 'accepted' }); await Promise.resolve() })
+    act(() => { window.dispatchEvent(new Event('appinstalled')) })
+    return onClose
+  }
+
+  it('offers to turn reminders on after a successful install, and uses it up', async () => {
+    const store = await newStore(); const N = notification('granted')
+    const onClose = await installNow(store)
+    expect(screen.getByTestId('install-notify')).toBeTruthy()
+    expect(localStorage.getItem(NOTIFY_ASKED_KEY)).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Turn on reminders' }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(N.requestPermission).toHaveBeenCalledTimes(1)
+    expect(store.getSnapshot().data.settings.remindersOn).toBe(true)
+  })
+
+  it('Not now leaves Reminders off and does not ask the browser', async () => {
+    const store = await newStore(); const N = notification('granted')
+    const onClose = await installNow(store)
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }))
+    expect(onClose).toHaveBeenCalled()
+    expect(N.requestPermission).not.toHaveBeenCalled()
+    expect(store.getSnapshot().data.settings.remindersOn).toBe(false)
+  })
+
+  it('does not ask a second time', async () => {
+    const store = await newStore(); notification('granted')
+    localStorage.setItem(NOTIFY_ASKED_KEY, '1')
+    await installNow(store)
+    expect(screen.queryByTestId('install-notify')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy()
+  })
+
+  it('does not ask where delivery is not set up', async () => {
+    const store = await newStore(); notification('granted')
+    vi.stubEnv('VITE_VAPID_PUBLIC_KEY', '')
+    await installNow(store)
+    expect(screen.queryByTestId('install-notify')).toBeNull()
+  })
+
+  it('the installed-app sheet turns reminders on from a tap, or leaves them off on Not now', async () => {
+    const store = await newStore(); const N = notification('denied')
+    const onClose = vi.fn()
+    render(<ToastProvider><NotifyAsk open onClose={onClose} store={store} /></ToastProvider>)
+    expect(screen.getByTestId('notify-ask')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Turn on reminders' }))
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(N.requestPermission).toHaveBeenCalledTimes(1)
+    expect(store.getSnapshot().data.settings.remindersOn).toBe(false)
+  })
+
+  it('the installed-app sheet closes on Not now without asking the browser', async () => {
+    const store = await newStore(); const N = notification('granted')
+    const onClose = vi.fn()
+    render(<NotifyAsk open onClose={onClose} store={store} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }))
+    expect(onClose).toHaveBeenCalled()
+    expect(N.requestPermission).not.toHaveBeenCalled()
   })
 })

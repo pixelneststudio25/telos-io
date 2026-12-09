@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { INSTALL_DISMISS_DAYS, INSTALL_DISMISS_KEY, dismissInstall, installDismissed, installMode, promptInstall, resetInstallForTests, startInstallCapture } from '../src/lib/install'
+import { INSTALL_DISMISS_DAYS, INSTALL_DISMISS_KEY, dismissInstall, installDismissed, installMode, iosKind, promptInstall, resetInstallForTests, startInstallCapture } from '../src/lib/install'
 import { nextTickable } from '../src/domain/today'
 import { dataWith, D, habit, item } from './helpers'
 
@@ -89,5 +89,36 @@ describe('nextTickable (Complete next shortcut)', () => {
     expect(nextTickable(done, D.fri, 10)).toBeUndefined()
     const paused = dataWith({ habits: [habit({ id: 'a' })], settings: { ...dataWith().settings, pause: { from: D.thu } } })
     expect(nextTickable(paused, D.fri, 10)).toBeUndefined()
+  })
+})
+
+describe('iPhone and iPad browsers', () => {
+  const CHROME_IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/120.0 Mobile/15E148 Safari/604.1'
+  const FIREFOX_IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) FxiOS/120.0 Mobile/15E148 Safari/605.1.15'
+  const EDGE_IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) EdgiOS/120.0 Version/17.0 Mobile/15E148 Safari/605.1.15'
+  const INSTAGRAM = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/21A329 Instagram 300.0.0 (iPhone14,5; iOS 17_0)'
+  const FACEBOOK = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBAV/430.0]'
+  const SAFARI_IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15'
+  beforeEach(() => { resetInstallForTests(); vi.stubGlobal('matchMedia', () => ({ matches: false })) })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('knows Safari on iPhone', () => { expect(iosKind(IPHONE, 0)).toBe('safari') })
+  it('knows other iPhone browsers', () => {
+    expect(iosKind(CHROME_IOS, 0)).toBe('browser')
+    expect(iosKind(FIREFOX_IOS, 0)).toBe('browser')
+    expect(iosKind(EDGE_IOS, 0)).toBe('browser')
+  })
+  it('knows browsers inside other apps', () => {
+    expect(iosKind(INSTAGRAM, 0)).toBe('webview')
+    expect(iosKind(FACEBOOK, 0)).toBe('webview')
+  })
+  it('knows an iPad, which reports itself as a Mac with a touch screen', () => {
+    expect(iosKind(SAFARI_IPAD, 5)).toBe('safari')
+    expect(installMode(SAFARI_IPAD, 5)).toBe('ios')
+  })
+  it('does not mistake a real Mac or an Android phone for an iPhone', () => {
+    expect(iosKind(SAFARI_IPAD, 0)).toBeNull()
+    expect(installMode(SAFARI_IPAD, 0)).toBe('none')
+    expect(iosKind(ANDROID, 5)).toBeNull()
   })
 })

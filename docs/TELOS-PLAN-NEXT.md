@@ -1,6 +1,6 @@
 # Telos: next plan (post-audit)
 
-Status: **v0.6, 8 December 2026** (Pass 10a built; Pass 10b batches B1 and B2 built). Decisions are tagged LOCKED (agreed) or PENDING (proposal only). Sections marked LOCKED are agreed. Sections marked PENDING are proposals, not decisions, and must not be built until Daniel confirms them.
+Status: **v0.7, 9 December 2026** (Pass 10a built; Pass 10b batches B1 to B3 built). Decisions are tagged LOCKED (agreed) or PENDING (proposal only). Sections marked LOCKED are agreed. Sections marked PENDING are proposals, not decisions, and must not be built until Daniel confirms them.
 
 Audit baseline: `tsc` clean, 681 tests pass, 65 test files. Playwright specs and the device checklist have not been run on a real device. Stack: Vite, React 19, TypeScript, Tailwind v4, Motion, Dexie (IndexedDB), Zod, Supabase (push only today), Vercel at `telos-io.vercel.app`.
 
@@ -197,7 +197,7 @@ The bottom nav today is four tabs: Today, Habits, Progress, You. Challenges alre
 **Pass 10b: Install modal**
 - B1. Trigger after the first habit completion, 30-day backoff, one interruption per session. **BUILT.** LOCKED details: fires on the first completion of each session (any rise in today's done count, after 1.5 s, cancelled by Undo); Android/Chrome only until B3; never while a challenge closeout, Add habit or setup replay is open; "Not now" in any form starts the shared 30-day pause. The session limit lives in `src/lib/sessionPrompt.ts` for the tour and the notification ask to reuse.
 - B2. Android flow: pre-prompt, premium loader, `appinstalled` success state. **BUILT.** Stages: offer, loader while the browser's dialog is open, loader while it installs, success ("Find Telos on your home screen") on `appinstalled`. If no report arrives in 15 s it says "Telos is on its way" rather than claiming success. Declining starts the 30-day pause; closing mid-install is not a refusal. The loader holds still with reduced motion; Quiet reward style gets no gold sweep.
-- B3. iPhone illustrated guide and non-Chrome fallback; notification ask after install.
+- B3. iPhone illustrated guide and non-Chrome fallback; notification ask after install. **BUILT.** LOCKED details: the iPhone/iPad guide uses the same trigger and 30-day pause as Android ("Got it" starts the pause); Safari gets illustrated steps, other iPhone browsers and in-app browsers get "open in Safari" with Copy link; iPad is detected (Mac user-agent plus touch). Reminders ask: once per device (`telos.notifyAsked`, cleared by Erase); on Android it is the second step of the success sheet; on iPhone and desktop it is its own sheet on the first completion in the installed app; "Turn on reminders" asks the browser and only switches Reminders on if allowed; Not now means never asked again by this flow. One interruption per session covers all of it.
 - B4. Tests and device checklist.
 
 **Pass 10c: Habit bulk actions** (WS15)

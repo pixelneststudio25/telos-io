@@ -39,7 +39,7 @@ describe('store: restore and erase', () => {
     expect(stored.logs).toEqual([])
     expect(stored.notes).toEqual([])
     expect(stored.settings).toEqual(emptyData().settings)
-    expect(removed.sort()).toEqual(['telos.firstHint', 'telos.greetedOn', 'telos.insight.last', 'telos.installDismissed', 'telos.namePromptSeen', 'telos.v1'])
+    expect(removed.sort()).toEqual(['telos.firstHint', 'telos.greetedOn', 'telos.insight.last', 'telos.installDismissed', 'telos.namePromptSeen', 'telos.notifyAsked', 'telos.v1'])
   })
 
   it('changes nothing and says so when the database cannot be written', async () => {
