@@ -1,6 +1,6 @@
 # Telos: next plan (post-audit)
 
-Status: **v0.7, 9 December 2026** (Pass 10a built; Pass 10b batches B1 to B3 built). Decisions are tagged LOCKED (agreed) or PENDING (proposal only). Sections marked LOCKED are agreed. Sections marked PENDING are proposals, not decisions, and must not be built until Daniel confirms them.
+Status: **v0.8, 9 December 2026** (Pass 10a built; Pass 10b batches B1 to B3 built; Pass 10c batch C1 built). Decisions are tagged LOCKED (agreed) or PENDING (proposal only). Sections marked LOCKED are agreed. Sections marked PENDING are proposals, not decisions, and must not be built until Daniel confirms them.
 
 Audit baseline: `tsc` clean, 681 tests pass, 65 test files. Playwright specs and the device checklist have not been run on a real device. Stack: Vite, React 19, TypeScript, Tailwind v4, Motion, Dexie (IndexedDB), Zod, Supabase (push only today), Vercel at `telos-io.vercel.app`.
 
@@ -201,7 +201,7 @@ The bottom nav today is four tabs: Today, Habits, Progress, You. Challenges alre
 - B4. Tests and device checklist.
 
 **Pass 10c: Habit bulk actions** (WS15)
-- C1. Batched store methods with Undo. C2. Select mode UI and action bar. C3. Delete from Archived with tombstones. C4. Tests and accessibility.
+- C1. Batched store methods with Undo. **BUILT:** `archiveHabits`, `setHabitsPauses`, `pauseHabits`, `resumeHabits`, `assignHabitsToSeason` in `src/state/store.ts`; each runs in one transaction and one commit, returns `{ changed, skipped, undo }`, and Undo restores exactly what it changed (later edits are left alone). LOCKED for 10c: delete has a confirmation and no Undo; tombstones live in a separate `tombstones` table (Dexie v4), not a flag on `Habit`; Move to Season skips habits already in another Season and says how many; selection hides the filters and search; the Archived list's select mode offers Delete only (Restore stays per row). C2. Select mode UI and action bar. C3. Delete from Archived with tombstones. C4. Tests and accessibility.
 
 **Pass 9: Celebrations** (existing plan; owner confirms placement).
 
