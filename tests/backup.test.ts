@@ -58,12 +58,18 @@ describe('backup', () => {
     expect(bad((d) => { d.challenges[0].startsAt = 'soon' })).toThrow(BackupError)
     expect(bad((d) => { d.challenges[1].endReason = undefined })).toThrow(BackupError)
     expect(bad((d) => { d.challenges[0].endedAt = '2026-11-09'; d.challenges[0].endReason = 'stopped' })).toThrow(BackupError)
-    expect(bad((d) => { d.challenges[1].habitIds = ['ghost'] })).toThrow(BackupError)
+    expect(bad((d) => { d.challenges[2].habitIds = ['ghost'] })).toThrow(BackupError) // an open challenge must point at habits that exist
     expect(bad((d) => { d.challenges[1].habitIds = [] })).toThrow(BackupError)
     expect(bad((d) => { d.challenges[1].id = 'c-done' })).toThrow(BackupError)
     expect(bad((d) => { d.challenges.push(challenge({ id: 'second-open', habitIds: ['a'], startsAt: '2026-12-03' })) })).toThrow(BackupError)
     const missing = JSON.parse(serializeBackup(full())); delete missing.data.challenges
     expect(() => parseBackup(JSON.stringify(missing), '2026-12-03')).toThrow(BackupError)
+  })
+  it('accepts a finished challenge that names a habit deleted later, and keeps it as it was', () => {
+    const d = full(); d.challenges[1].habitIds = ['ghost', ...d.challenges[1].habitIds]
+    const back = parseBackup(serializeBackup(d), '2026-12-03')
+    expect(back.challenges[1].habitIds[0]).toBe('ghost')
+    expect(back.challenges[1]).toMatchObject({ endedAt: '2026-11-14', endReason: 'missed' })
   })
   it('imports v2 backups and defaults HabitNotes to an empty array', () => {
     const v2 = { ...full(), habitNotes: undefined } as unknown as Record<string, unknown>

@@ -1,6 +1,6 @@
 # Telos: next plan (post-audit)
 
-Status: **v0.8, 9 December 2026** (Pass 10a built; Pass 10b batches B1 to B3 built; Pass 10c batch C1 built). Decisions are tagged LOCKED (agreed) or PENDING (proposal only). Sections marked LOCKED are agreed. Sections marked PENDING are proposals, not decisions, and must not be built until Daniel confirms them.
+Status: **v0.10, 10 December 2026** (Pass 10a built; Pass 10b batches B1 to B3 built; Pass 10c batches C1 to C3 built). Decisions are tagged LOCKED (agreed) or PENDING (proposal only). Sections marked LOCKED are agreed. Sections marked PENDING are proposals, not decisions, and must not be built until Daniel confirms them.
 
 Audit baseline: `tsc` clean, 681 tests pass, 65 test files. Playwright specs and the device checklist have not been run on a real device. Stack: Vite, React 19, TypeScript, Tailwind v4, Motion, Dexie (IndexedDB), Zod, Supabase (push only today), Vercel at `telos-io.vercel.app`.
 
@@ -166,7 +166,7 @@ Proposal:
 - Fields: `id`, `text`, `author` (null for originals), `source`, `kind` (classic, proverb, original), `confidence`, `tone` tags, `moment` (morning, evening, any), `faith` flag.
 - Built by us into a lazy `src/domain/quotes.ts` with a validation script (schema, length, duplicates) that runs in CI.
 
-### WS15. Bulk actions on habits (PENDING P12)
+### WS15. Bulk actions on habits (LOCKED, P12 approved)
 
 Today (verified in code): the Habits tab has filters (All, Today, Streaking, Paused), search, a rows or cards view, an Edit order mode with arrows, and an Archived list with Restore. Archive and Pause exist only one habit at a time (in the habit detail). There is no permanent delete: `store.ts` has `archiveHabit`, `restoreHabit` and `setHabitPauses`, but nothing that removes a habit.
 
@@ -179,7 +179,7 @@ Proposal:
 - **Warnings:** if a selected habit belongs to a running challenge or an active Season, say so before archiving.
 - Screen-reader announcements for counts, 48 px targets, reduced-motion friendly.
 
-### WS16. Navigation placement for leagues (PENDING P11)
+### WS16. Navigation placement for leagues (LOCKED, P11 approved)
 
 The bottom nav today is four tabs: Today, Habits, Progress, You. Challenges already live inside Progress. Proposal: no fifth tab at launch. Leagues become a segment inside Progress, with a League card in the Today carousel and an entry in You. Reasons: a fifth tab crowds the bar, leagues need sign-in so a tab would be empty for signed-out people, and a new social feature needs usage before it earns a tab. If leagues prove popular, promote them to their own tab later.
 
@@ -201,7 +201,10 @@ The bottom nav today is four tabs: Today, Habits, Progress, You. Challenges alre
 - B4. Tests and device checklist.
 
 **Pass 10c: Habit bulk actions** (WS15)
-- C1. Batched store methods with Undo. **BUILT:** `archiveHabits`, `setHabitsPauses`, `pauseHabits`, `resumeHabits`, `assignHabitsToSeason` in `src/state/store.ts`; each runs in one transaction and one commit, returns `{ changed, skipped, undo }`, and Undo restores exactly what it changed (later edits are left alone). LOCKED for 10c: delete has a confirmation and no Undo; tombstones live in a separate `tombstones` table (Dexie v4), not a flag on `Habit`; Move to Season skips habits already in another Season and says how many; selection hides the filters and search; the Archived list's select mode offers Delete only (Restore stays per row). C2. Select mode UI and action bar. C3. Delete from Archived with tombstones. C4. Tests and accessibility.
+- C1. Batched store methods with Undo. **BUILT:** `archiveHabits`, `setHabitsPauses`, `pauseHabits`, `resumeHabits`, `assignHabitsToSeason` in `src/state/store.ts`; each runs in one transaction and one commit, returns `{ changed, skipped, undo }`, and Undo restores exactly what it changed (later edits are left alone). LOCKED for 10c: delete has a confirmation and no Undo; tombstones live in a separate `tombstones` table (Dexie v4), not a flag on `Habit`; Move to Season skips habits already in another Season and says how many; selection hides the filters and search; the Archived list's select mode offers Delete only (Restore stays per row).
+- C2. Select mode on the Habits tab. **BUILT.** Select button and a 500 ms long-press (cancelled by a finger move of more than 8 px; the click after a long press is swallowed); round tick marks; header shows "N selected" with Done; Select all / Clear apply to the rows on screen, selection is pruned to what is visible; filters, search and the archived list are hidden while selecting; Back, Done, the Seasons segment and an action all end select mode; action bar above the nav (Pause, Resume, Move, Archive) lifts the toast so Undo stays visible; an Archive that touches a running challenge or Season asks first. Archived-list Delete arrives in C3.
+- C3. Delete from the Archived list. **BUILT.** `tombstones` table (Dexie v4, additive; nothing reads it until Pass 13); `store.deleteArchivedHabits` removes the habit, its logs, shields and habit notes and takes it out of its Season's list in one transaction, and refuses habits that are not archived; no Undo, the confirmation sheet gives exact counts (logged days, notes) and says only an exported backup can bring things back. LOCKED: finished challenges are left untouched and keep their result (their detail screen notes deleted habits); the backup check now requires existing habits only for an *open* challenge, so a backup taken after a delete can still be restored; Restore drops the tombstones of habits that return, Erase clears them all. Archived list: a visible Select button and long-press start a separate select mode (Delete only, active habits hidden, Restore stays per row).
+- C4. Tests, accessibility pass, and the rest of `DEVICE-CHECKLIST-P10C.md`.
 
 **Pass 9: Celebrations** (existing plan; owner confirms placement).
 
