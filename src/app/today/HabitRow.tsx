@@ -64,12 +64,14 @@ function Segments({ row }: { row: Row }) {
   )
 }
 
-export const HabitRow = memo(function HabitRow({ row, date, access, api, seconds, running, isToday, shieldsLeft, nowHour = 12, variant = 'normal', rise = false }: {
+export const HabitRow = memo(function HabitRow({ row, date, access, api, seconds, running, isToday, shieldsLeft, nowHour = 12, variant = 'normal', rise = false, tour = false }: {
   row: Row; date: string; access: Access; api: RowApi
   seconds: number; running: boolean; isToday: boolean; shieldsLeft: number
   nowHour?: number; variant?: RowVariant
   /** Rise in as part of a staggered list (the Done section opening). */
   rise?: boolean
+  /** The app tour's "tap the circle" mark points at this row. */
+  tour?: boolean
 }) {
   const h = row.habit
   const reduced = useReducedMotion()
@@ -125,7 +127,7 @@ export const HabitRow = memo(function HabitRow({ row, date, access, api, seconds
   )
 
   return (
-    <m.li layout="position" layoutId={`${date}-${h.id}`} transition={{ layout: spring.soft }} className="mb-2 list-none" data-state={row.state} data-habit={h.id}
+    <m.li layout="position" layoutId={`${date}-${h.id}`} transition={{ layout: spring.soft }} className="mb-2 list-none" data-state={row.state} data-habit={h.id} data-tour={tour ? 'complete' : undefined}
       variants={rise ? { hidden: reduced ? { opacity: 0 } : { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } } : undefined}>
       <GestureRow enabled={!locked} canComplete={open && !locked} canSnooze={canSnooze && !locked}
         onComplete={() => api.complete(h)} onSnooze={() => api.snooze(h, snoozeHour(row, nowHour))} onMenu={() => setMenu(true)}

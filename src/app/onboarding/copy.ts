@@ -1,5 +1,3 @@
-import { FIRST_HINT } from '../../lib/firstRun'
-
 /**
  * Every word of onboarding, in one file, for review before it is built into screens (P8.1).
  * Rules: plain words, no exclamation marks, no "Oops", one verb on each button.
@@ -43,7 +41,6 @@ export const ONBOARDING_COPY = {
     finish: 'Start Telos',
     skip: 'Skip for now',
   },
-  hint: FIRST_HINT,
   error: {
     title: 'Couldn’t save your setup',
     body: 'Nothing was changed. Try again.',

@@ -1,21 +1,13 @@
 /**
- * Small per-device first-run moments: the Today hint, the one-time name prompt on You, and how often the
- * intention shows. All in localStorage, all cleared by Erase (see DEVICE_KEYS in the store).
+ * Small per-device first-run moments: the one-time name prompt on You, and how often the intention shows.
+ * (The first-Today hint became step one of the app tour, see lib/tour.ts.) All in localStorage, all cleared by Erase (see DEVICE_KEYS in the store).
  * Kept tiny and dependency-free because Today imports it on the first load.
  */
-export const HINT_KEY = 'telos.firstHint'
+/** The old first-Today hint's key. No longer written; Erase still clears it from devices that have it. */
+export const LEGACY_HINT_KEY = 'telos.firstHint'
 export const NAME_PROMPT_KEY = 'telos.namePromptSeen'
 
-/** Shown once, on the first habit, until the first completion or a tap. */
-export const FIRST_HINT = 'Tap the circle when it’s done.'
-
-const read = (key: string): string | null => { try { return localStorage.getItem(key) } catch { return null } }
 const write = (key: string, value: string) => { try { localStorage.setItem(key, value) } catch { /* storage unavailable: the moment simply does not show */ } }
-
-/** Setup finished on this device: the next Today shows the hint. Not called by Replay setup or a restore. */
-export const markHintPending = () => write(HINT_KEY, 'pending')
-export const hintPending = () => read(HINT_KEY) === 'pending'
-export const dismissHint = () => write(HINT_KEY, 'done')
 
 /** The soft "add your name" prompt on You: only when there is no name, and only until it has been shown once. */
 export function shouldShowNamePrompt(name: string): boolean {

@@ -137,7 +137,7 @@ export function HabitsScreen({ onSegment, onCreate, onEdit, store, onCreateTempo
               <button type="button" aria-label="Search habits" aria-expanded={list.searchOpen} onClick={() => setList({ searchOpen: !list.searchOpen, query: list.searchOpen ? '' : list.query })} className={chip}><Icon name="search" size={20} /></button>
               <button type="button" aria-label={list.view === 'rows' ? 'Switch to cards' : 'Switch to compact rows'} onClick={() => setList({ view: list.view === 'rows' ? 'cards' : 'rows' })} className={chip}><Icon name={list.view === 'rows' ? 'grid' : 'rows'} size={20} /></button>
             </>}
-              {!list.editOrder && <button type="button" onClick={startSelect} className="h-8 rounded-[12px] bg-tint px-2.5 text-[13px] font-medium">Select</button>}
+              {!list.editOrder && <button type="button" data-tour="select" onClick={startSelect} className="h-8 rounded-[12px] bg-tint px-2.5 text-[13px] font-medium">Select</button>}
             <button type="button" onClick={toggleEdit} className="h-8 rounded-[12px] bg-tint px-2.5 text-[13px] font-medium">{list.editOrder ? 'Done' : 'Edit order'}</button>
             </>}
           </div>}

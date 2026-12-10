@@ -9,7 +9,7 @@ import { useToast } from '../../components/Toast'
 import { useNow } from '../../hooks/useNow'
 import { playSound } from '../../lib/sound'
 import { haptic } from '../../lib/haptics'
-import { dismissHint, hintPending, showIntentionOn } from '../../lib/firstRun'
+import { showIntentionOn } from '../../lib/firstRun'
 import { addDays, fromKey, toKey } from '../../domain/dates'
 import { accessOf, bestStreak, buildDay, makeCtx, shieldsLeft, MAX_DAYS_BACK } from '../../domain/today'
 import { daySlide, spring } from '../../motion/tokens'
@@ -50,8 +50,6 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
   const [date, setDate] = useState(today)
   const [dir, setDir] = useState<1 | -1>(1)
   const [monthOpen, setMonthOpen] = useState(false)
-  /** The first-run hint: pending only after setup finished on this device, gone at the first completion or a tap. */
-  const [hint, setHint] = useState(hintPending)
 
   // When midnight passes while viewing today, follow it.
   const prevToday = useRef(today)
@@ -83,7 +81,6 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
   }, [date, complete, settings.reward, settings.haptics])
 
   const doneToday = useMemo(() => buildDay(data, today, today, ctx).done, [data, today, ctx])
-  useEffect(() => { if (hint && doneToday > 0) { dismissHint(); setHint(false) } }, [hint, doneToday])
   // A completion just happened (the count of done habits went up): tell the shell after a short pause, so nothing covers the
   // Undo toast. Undoing, or leaving Today, cancels it. Opening the app with habits already done does not count.
   const prevDone = useRef(doneToday)
@@ -96,7 +93,6 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
     const t = setTimeout(() => onCompletionRef.current?.(), completionDelayMs)
     return () => clearTimeout(t)
   }, [doneToday, completionDelayMs])
-  const closeHint = () => { dismissHint(); setHint(false) }
   const intention = settings.intention?.trim() ?? ''
 
   const go = (key: string) => { setDir(key > date ? 1 : -1); setDate(key); haptic(settings.haptics, 'tick') }
@@ -239,7 +235,7 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
                   <EmptyState title="A free day" body="Nothing is scheduled. Enjoy the space, or add a habit." action="Add habit" onAction={onCreate} />
                 ) : (
                   <DayList view={view} date={date} today={today} access={access} nowHour={new Date(minute).getHours()}
-                    timer={timer} api={api} shieldsLeft={shieldsLeft(data, date)} hint={hint && isToday && access === 'editable'} onHint={closeHint} />
+                    timer={timer} api={api} shieldsLeft={shieldsLeft(data, date)} tourAnchor={isToday && access === 'editable'} />
                 )}
               </m.div>
             </AnimatePresence>

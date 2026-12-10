@@ -39,6 +39,8 @@ import { claimSessionPrompt, sessionPromptFree } from '../lib/sessionPrompt'
 import { InstallPrompt } from './InstallPrompt'
 import { NotifyAsk } from './NotifyAsk'
 import { runLaunchShortcut } from './shortcuts'
+import { startTour, tourActive } from '../lib/tour'
+const Tour = lazy(() => import('./tour/Tour').then((m) => ({ default: m.Tour })))
 const AddHabitSheet = lazy(() => import('./add/AddHabitSheet').then((module) => ({ default: module.AddHabitSheet })))
 
 /** A designed brand beat on a cold start. Longer loads keep the splash until data and fonts are ready. */
@@ -121,6 +123,12 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
   const [seasonsFirst, setSeasonsFirst] = useState(false)
   const [archivedFirst, setArchivedFirst] = useState(false)
   const [replaying, setReplaying] = useState(false)
+  /** The app tour runs only when this device has an active one (after first-run setup, or Replay tour). Loaded on demand. */
+  const [tourOn, setTourOn] = useState(tourActive)
+  /** Bumped by Replay tour so a running tour restarts from step one. */
+  const [tourRun, setTourRun] = useState(0)
+  /** True while a tour mark is on screen: the install and reminders offers wait for it. */
+  const [tourShowing, setTourShowing] = useState(false)
   const [temporarySeasonId, setTemporarySeasonId] = useState('')
   const dir = useScrollDirection()
   const settings = live.settings
@@ -133,6 +141,9 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
   const todayView = useMemo(() => buildDay(live, todayKey, todayKey, makeCtx(live)), [live, todayKey])
   const progress = headerProgress(todayView)
   const todayLabel = doneLabel(todayView, false, ' today')
+
+  // Setup marks the tour just before it saves, so it is there the moment the app appears.
+  useEffect(() => { if (onboarded) setTourOn(tourActive()) }, [onboarded])
 
   useEffect(() => {
     void store.reconcileSeasonLifecycle(toKey(new Date())).catch(() => toast({ message: 'Couldn’t update an ended Season. Try again.' }))
@@ -195,13 +206,13 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
   const offerPrompt = useCallback(() => {
     const closeoutOpen = live.challenges.some((c) => c.completedAt && !c.closeoutSeenAt)
     const choice = choosePrompt({
-      mode: installMode(), dismissed: installDismissed(), sessionBusy: !sessionPromptFree(), blocked: closeoutOpen || adding || replaying,
+      mode: installMode(), dismissed: installDismissed(), sessionBusy: !sessionPromptFree(), blocked: closeoutOpen || adding || replaying || tourShowing,
       standalone: isStandalone(), notify: currentNotifyInput(live.settings.remindersOn),
     })
     if (!choice || !claimSessionPrompt()) return
     if (choice === 'install') setInstallOpen(true)
     else { markNotifyAsked(); setNotifyOpen(true) }
-  }, [live.challenges, live.settings.remindersOn, adding, replaying])
+  }, [live.challenges, live.settings.remindersOn, adding, replaying, tourShowing])
 
   const closeAdd = useCallback(() => { setAdding(false); setEditing(null); setTemporarySeasonId('') }, [])
   const openAdd = useCallback(() => { setEditing(null); setTemporarySeasonId(''); setHasOpenedAdd(true); setAdding(true) }, [])
@@ -226,13 +237,14 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
         {tab === 'today' && <TodayScreen store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} showTestTools={import.meta.env.DEV} onTestTools={() => setTestToolsOpen(true)} onOpenChallenge={openChallenge} onCompletion={offerPrompt} completionDelayMs={INSTALL_OFFER_DELAY_MS} />}
         {tab === 'habits' && <HabitsScreen onSegment={setHabitsView} store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} onSubpage={setHabitsSub} resetSignal={habitsReset} openHabitId={habitToOpen} onOpenedHabit={() => setHabitToOpen(null)} startOnArchived={archivedFirst} onOpenedArchived={() => setArchivedFirst(false)} startOnSeasons={seasonsFirst} onOpenedSeasons={() => setSeasonsFirst(false)} />}
         {tab === 'progress' && <ProgressScreen goTo={setTab} progress={progress} todayLabel={todayLabel} data={live} today={todayKey} onOpenHabit={(id) => { setHabitToOpen(id); setTab('habits') }} store={store} openChallengeId={challengeToOpen} onOpenedChallenge={() => setChallengeToOpen(null)} />}
-        {tab === 'you' && <Suspense fallback={null}><YouScreen store={store} progress={progress} onOpenSeasons={() => { setSeasonsFirst(true); setTab('habits') }} onOpenArchived={() => { setArchivedFirst(true); setTab('habits') }} onReplaySetup={() => setReplaying(true)} /></Suspense>}
+        {tab === 'you' && <Suspense fallback={null}><YouScreen store={store} progress={progress} onOpenSeasons={() => { setSeasonsFirst(true); setTab('habits') }} onOpenArchived={() => { setArchivedFirst(true); setTab('habits') }} onReplaySetup={() => setReplaying(true)} onReplayTour={() => { startTour({ replay: true }); setTourRun((n) => n + 1); setTourOn(true); setTab('today') }} /></Suspense>}
       </div>
       </m.div>
       <Nav active={tab} onChange={(t) => { if (t === 'habits' && tab === 'habits') setHabitsReset((n) => n + 1); else setTab(t) }} />
       <ChallengeCloseout data={live} store={store} today={todayKey} onView={openChallenge} />
       <InstallPrompt open={installOpen} onClose={() => setInstallOpen(false)} reward={settings.reward} haptics={settings.haptics} store={store} />
       <NotifyAsk open={notifyOpen} onClose={() => setNotifyOpen(false)} store={store} />
+      {tourOn && <Suspense fallback={null}><Tour key={tourRun} screen={tab} doneToday={todayView.done} adding={adding} reward={settings.reward} blocked={replaying} onVisible={setTourShowing} onEnd={() => { setTourOn(false); setTourShowing(false) }} /></Suspense>}
       <Fab hidden={dir === 'down' || tab === 'progress' || tab === 'you' || (tab === 'habits' && habitsSub)} open={adding} side={settings.addSide} onClick={adding ? closeAdd : openAdd} />
       {import.meta.env.DEV && <Sheet open={testToolsOpen} onClose={() => setTestToolsOpen(false)} title="Test data" footer={<button type="button" onClick={() => setTestToolsOpen(false)} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink">Close</button>}><TestTools store={store} onDone={() => setTestToolsOpen(false)} /></Sheet>}
       {replaying && <Suspense fallback={null}><OnboardingFlow store={store} mode="replay" onClose={() => setReplaying(false)} /></Suspense>}

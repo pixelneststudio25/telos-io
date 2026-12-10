@@ -31,7 +31,7 @@ function Placeholder({ onBack }: { onBack: () => void }) {
   return <EmptyState title="Coming in the next batch" body="This page is being built. Nothing is lost in the meantime." action="Back to You" onAction={onBack} />
 }
 
-export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onReplaySetup }: { store: Store; progress?: HeaderProgress; onOpenSeasons?: () => void; onOpenArchived?: () => void; onReplaySetup?: () => void }) {
+export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onReplaySetup, onReplayTour }: { store: Store; progress?: HeaderProgress; onOpenSeasons?: () => void; onOpenArchived?: () => void; onReplaySetup?: () => void; onReplayTour?: () => void }) {
   const { data } = useStore(store)
   const reduced = useReducedMotion()
   const [page, setPage] = useState<YouPageId | null>(null)
@@ -83,7 +83,7 @@ export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onRe
   const installRow = installMode === 'installed'
     ? <SettingsRow label={PAGE_TITLES.install} value="Installed" />
     : <SettingsRow label={PAGE_TITLES.install} onClick={() => { if (installMode === 'prompt') void promptInstall(); else setPage('install') }} />
-  const row = (id: YouPageId) => <SettingsRow key={id} label={PAGE_TITLES[id]} value={id === 'backgrounds' ? (backgroundsOn ? 'On' : 'Off') : rowValue(id, data, today)} onClick={() => (id === 'archived' && onOpenArchived ? onOpenArchived() : setPage(id))} />
+  const row = (id: YouPageId) => <SettingsRow key={id} tourId={id === 'reminders' ? 'reminders' : undefined} label={PAGE_TITLES[id]} value={id === 'backgrounds' ? (backgroundsOn ? 'On' : 'Off') : rowValue(id, data, today)} onClick={() => (id === 'archived' && onOpenArchived ? onOpenArchived() : setPage(id))} />
   return (
     <Screen id="you">
       <m.div initial={reduced ? { opacity: 0 } : { opacity: 0, x: '-20%' }} animate={{ opacity: 1, x: 0 }} transition={{ duration: reduced ? duration.feedback : 0.35, ease: ease.out }}>
@@ -108,7 +108,7 @@ export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onRe
         <SettingsGroup title="Reminders">{row('reminders')}</SettingsGroup>
         <SettingsGroup title="Data">{(['backup', 'restore', 'csv', 'archived', 'storage'] as const).map(row)}</SettingsGroup>
         <SettingsGroup title="Seasons and Pause">{(['seasons', 'pause'] as const).map(row)}</SettingsGroup>
-        <SettingsGroup title="About">{installRow}{(['how', 'whatsnew'] as const).map(row)}{onReplaySetup && <SettingsRow label="Replay setup" onClick={onReplaySetup} />}<SettingsRow label="Version" value={APP_VERSION} /></SettingsGroup>
+        <SettingsGroup title="About">{installRow}{(['how', 'whatsnew'] as const).map(row)}{onReplaySetup && <SettingsRow label="Replay setup" onClick={onReplaySetup} />}{onReplayTour && <SettingsRow label="Replay tour" onClick={onReplayTour} />}<SettingsRow label="Version" value={APP_VERSION} /></SettingsGroup>
         <div className="mt-12"><SettingsGroup><SettingsRow label={PAGE_TITLES.erase} danger onClick={() => setPage('erase')} /></SettingsGroup></div>
       </m.div>
     </Screen>

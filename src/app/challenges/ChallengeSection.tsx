@@ -32,7 +32,7 @@ export function ChallengeSection({ data, today, onOpen, onStart, onHistory }: {
       <h2 id="progress-challenges" className="mb-3 text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">{sectionTitle}</h2>
 
       {open && progress && (
-        <button type="button" onClick={() => onOpen(open.id)} data-testid="challenge-card" className="block w-full rounded-card p-5 text-left active:scale-[0.99]"
+        <button type="button" onClick={() => onOpen(open.id)} data-tour="challenges" data-testid="challenge-card" className="block w-full rounded-card p-5 text-left active:scale-[0.99]"
           style={{ background: 'color-mix(in srgb, var(--accent) 11%, var(--surface))' }}>
           <span className="block text-sm text-muted">{open.length}-day challenge</span>
           <span className="serif mt-1 block text-[24px] leading-[28px]">{open.name}</span>
@@ -53,7 +53,7 @@ export function ChallengeSection({ data, today, onOpen, onStart, onHistory }: {
 
       {!open && (
         <>
-          <button type="button" disabled={!eligible} onClick={() => onStart()} className="mt-3 h-14 w-full rounded-control bg-ink font-semibold text-on-ink disabled:opacity-40">{startLabel}</button>
+          <button type="button" data-tour="challenges" disabled={!eligible} onClick={() => onStart()} className="mt-3 h-14 w-full rounded-control bg-ink font-semibold text-on-ink disabled:opacity-40">{startLabel}</button>
           {!eligible && <p className="mt-2 text-sm text-muted">{noEligibleNote}</p>}
         </>
       )}

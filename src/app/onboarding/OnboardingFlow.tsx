@@ -9,7 +9,7 @@ import type { Data } from '../../domain/types'
 import { HABIT_PALETTE } from '../../domain/palette'
 import { Icon } from '../../icons'
 import { useBackLayer } from '../../lib/backstack'
-import { markHintPending } from '../../lib/firstRun'
+import { clearTour, startTour } from '../../lib/tour'
 import { duration, slideStep, spring, stagger } from '../../motion/tokens'
 import { BackupError, summarize } from '../../state/backup'
 import type { Store } from '../../state/store'
@@ -85,12 +85,14 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
   const clearDraft = () => { try { sessionStorage.removeItem(DRAFT_KEY) } catch { /* storage unavailable */ } }
   const finish = async (withIntention: boolean, withName = true) => {
     setBusy(true); setError(false)
+    // The app tour starts after a first-run setup only (not Replay setup, not a restore). Marked before saving, so the
+    // shell sees it the moment setup is done, and taken back if the save fails.
+    if (mode === 'first') startTour()
     const habits = buildHabits(toStarterPicks(draft), toKey(new Date()), newId)
     const ok = await store.completeOnboarding({ name: withName ? draft.name : '', intention: withIntention ? draft.intention : '', habits })
     setBusy(false)
-    if (!ok) { setError(true); return }
+    if (!ok) { if (mode === 'first') clearTour(); setError(true); return }
     clearDraft()
-    if (mode === 'first') markHintPending()
     if (mode === 'replay') { toast({ message: habits.length ? `Added ${habits.length} ${habits.length === 1 ? 'habit' : 'habits'}` : 'Nothing added' }); onClose?.() }
   }
 
