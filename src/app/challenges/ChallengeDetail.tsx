@@ -85,6 +85,7 @@ export function ChallengeDetail({ challenge, data, store, today, onBack, onStart
             </li>
           ))}
         </ul>
+        {habits.length < challenge.habitIds.length && (() => { const n = challenge.habitIds.length - habits.length; return <p className="mt-2 px-1 text-sm leading-5 text-muted">{n === 1 ? 'A habit' : `${n} habits`} you deleted {n === 1 ? 'isn’t' : 'aren’t'} listed. The result stays as it was.</p> })()}
       </section>
 
       {history.length > 0 && (

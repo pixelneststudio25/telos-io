@@ -10,6 +10,7 @@ import { playSound } from '../../lib/sound'
 import { haptic } from '../../lib/haptics'
 import { useStore, type Store } from '../../state/store'
 import { Screen } from '../Screens'
+import { BulkBar } from './BulkBar'
 import { HabitDetail } from './HabitDetail'
 import { HabitList, initialListState, type ListState } from './HabitList'
 import { SeasonDetail } from './SeasonDetail'
@@ -68,7 +69,12 @@ export function HabitsScreen({ onSegment, onCreate, onEdit, store, onCreateTempo
   const inDetail = page.kind !== 'list'
   useBackLayer(inDetail, closePage)
   useEffect(() => { onSegment?.(segment); return () => onSegment?.('habits') }, [segment, onSegment])
-  useEffect(() => { onSubpage?.(inDetail || segment === 'seasons' || list.editOrder); return () => onSubpage?.(false) }, [inDetail, segment, list.editOrder, onSubpage])
+  useEffect(() => { onSubpage?.(inDetail || segment === 'seasons' || list.editOrder || list.selecting); return () => onSubpage?.(false) }, [inDetail, segment, list.editOrder, list.selecting, onSubpage])
+
+  // Select mode ends with Back, with Done, after an action, and whenever the list is left.
+  const exitSelect = useCallback(() => { setListState((v) => ({ ...v, selecting: false, selectKind: 'active', selected: [] })); setAnnounce('Select mode off') }, [])
+  useBackLayer(list.selecting, exitSelect)
+  useEffect(() => { if (list.selecting && (segment !== 'habits' || inDetail)) exitSelect() }, [list.selecting, segment, inDetail, exitSelect])
 
   // Returning to the list restores its scroll position and puts focus back on the row that opened the detail.
   const wasDetail = useRef(inDetail)
@@ -106,7 +112,7 @@ export function HabitsScreen({ onSegment, onCreate, onEdit, store, onCreateTempo
 
   const active = data.habits.filter((h) => !h.archivedAt)
   const paused = active.filter((h) => habitPausedOn(h, today)).length
-  const subtitle = segment === 'habits' ? `${active.length - paused} active${paused ? ` · ${paused} paused` : ''}` : 'Periods for focused growth'
+  const subtitle = list.selecting ? `${list.selected.length} selected` : segment === 'habits' ? `${active.length - paused} active${paused ? ` · ${paused} paused` : ''}` : 'Periods for focused growth'
 
   const onSegmentKey = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
     const order: Segment[] = ['habits', 'seasons']
@@ -116,6 +122,7 @@ export function HabitsScreen({ onSegment, onCreate, onEdit, store, onCreateTempo
     e.preventDefault(); setSegment(order[next]); segmentRefs.current[order[next]]?.focus()
   }
 
+  const startSelect = () => { setList({ selecting: true, selectKind: 'active', selected: [], editOrder: false, searchOpen: false }); setAnnounce('Select mode on. None selected') }
   const toggleEdit = () => { const on = !list.editOrder; setList({ editOrder: on, searchOpen: false }); setAnnounce(`Edit order ${on ? 'on' : 'off'}`) }
   const openSeasonEditor = (s: Season | null) => { setEditingSeason(s); setSeasonEditorOpen(true) }
 
@@ -125,11 +132,14 @@ export function HabitsScreen({ onSegment, onCreate, onEdit, store, onCreateTempo
         <header className="flex items-end justify-between gap-3 pt-5">
           <div className="min-w-0"><h1 className="serif text-[34px] leading-[38px]">Habits</h1><p className="mt-1 text-[14px] leading-5 text-muted">{subtitle}</p></div>
           {segment === 'habits' && <div className="flex shrink-0 items-center gap-2">
+            {list.selecting ? <button type="button" onClick={exitSelect} className="h-8 rounded-[12px] bg-ink px-4 text-[13px] font-semibold text-on-ink">Done</button> : <>
             {!list.editOrder && <>
               <button type="button" aria-label="Search habits" aria-expanded={list.searchOpen} onClick={() => setList({ searchOpen: !list.searchOpen, query: list.searchOpen ? '' : list.query })} className={chip}><Icon name="search" size={20} /></button>
               <button type="button" aria-label={list.view === 'rows' ? 'Switch to cards' : 'Switch to compact rows'} onClick={() => setList({ view: list.view === 'rows' ? 'cards' : 'rows' })} className={chip}><Icon name={list.view === 'rows' ? 'grid' : 'rows'} size={20} /></button>
             </>}
-            <button type="button" onClick={toggleEdit} className="h-8 rounded-[12px] bg-tint px-3 text-[13px] font-medium">{list.editOrder ? 'Done' : 'Edit order'}</button>
+              {!list.editOrder && <button type="button" onClick={startSelect} className="h-8 rounded-[12px] bg-tint px-2.5 text-[13px] font-medium">Select</button>}
+            <button type="button" onClick={toggleEdit} className="h-8 rounded-[12px] bg-tint px-2.5 text-[13px] font-medium">{list.editOrder ? 'Done' : 'Edit order'}</button>
+            </>}
           </div>}
         </header>
         <div role="status" className="sr-only">{announce}</div>
@@ -152,6 +162,7 @@ export function HabitsScreen({ onSegment, onCreate, onEdit, store, onCreateTempo
         <SeasonDetail season={selectedSeason} data={data} store={store} onBack={closePage} onEdit={openSeasonEditor} onCreateTemporary={onCreateTemporary} onToast={(message) => toast({ message })} />
       </m.div>}
     </AnimatePresence>
+    {list.selecting && segment === 'habits' && page.kind === 'list' && <BulkBar data={data} store={store} today={today} selected={list.selected} kind={list.selectKind} onExit={exitSelect} />}
     <SeasonEditor open={seasonEditorOpen} onClose={() => setSeasonEditorOpen(false)} store={store} existing={editingSeason} data={data} onSaved={(id) => { setSegment('seasons'); setPage({ kind: 'season', id }) }} />
     {celebration && <Suspense fallback={null}><Celebration milestone={celebration.milestone} particles={celebration.particles} newBest={celebration.newBest} onClose={closeCelebration} /></Suspense>}
   </Screen>
