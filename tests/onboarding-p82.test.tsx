@@ -6,7 +6,8 @@ import { TodayScreen } from '../src/app/today/TodayScreen'
 import { YouScreen } from '../src/app/you/YouScreen'
 import { ToastProvider } from '../src/components/Toast'
 import { addDays } from '../src/domain/dates'
-import { HINT_KEY, NAME_PROMPT_KEY, markHintPending, showIntentionOn } from '../src/lib/firstRun'
+import { NAME_PROMPT_KEY, showIntentionOn } from '../src/lib/firstRun'
+import { TOUR_KEY, readTour } from '../src/lib/tour'
 import { TelosDB, replaceAll } from '../src/state/db'
 import { Store } from '../src/state/store'
 import type { Data } from '../src/domain/types'
@@ -24,8 +25,8 @@ async function store(data: Data) {
 }
 const btn = (name: string | RegExp) => screen.getByRole('button', { name })
 
-describe('Setup hands over to the first Today hint', () => {
-  it('marks the hint pending when first-run setup finishes', async () => {
+describe('Setup hands over to the app tour', () => {
+  it('starts the tour when first-run setup finishes', async () => {
     const s = await store(dataWith())
     render(<ToastProvider><OnboardingFlow store={s} mode="first" /></ToastProvider>)
     fireEvent.click(btn('Get started'))
@@ -33,9 +34,9 @@ describe('Setup hands over to the first Today hint', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Skip for now' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Skip for now' }))
     await waitFor(() => expect(s.getSnapshot().data.settings.onboarded).toBe(true))
-    expect(localStorage.getItem(HINT_KEY)).toBe('pending')
+    expect(readTour()).toEqual({ active: true, done: [] })
   })
-  it('does not mark it for Replay setup', async () => {
+  it('does not start it for Replay setup', async () => {
     const s = await store(dataWith({ habits: [habit()], settings: { ...dataWith().settings, onboarded: true } }))
     const onClose = vi.fn()
     render(<ToastProvider><OnboardingFlow store={s} mode="replay" onClose={onClose} /></ToastProvider>)
@@ -43,7 +44,7 @@ describe('Setup hands over to the first Today hint', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Skip for now' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Skip for now' }))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
-    expect(localStorage.getItem(HINT_KEY)).toBeNull()
+    expect(localStorage.getItem(TOUR_KEY)).toBeNull()
   })
   it('shows the Welcome mark large, then as a small mark in the header on the next step', async () => {
     const s = await store(dataWith())
@@ -56,41 +57,33 @@ describe('Setup hands over to the first Today hint', () => {
   })
 })
 
-describe('First Today hint', () => {
-  const mount = async (d = dataWith({ habits: [habit({ id: 'w', name: 'Water' })] })) => {
+describe('Tour anchor on Today', () => {
+  const mount = async (d: Data) => {
     const s = await store(d)
-    render(<ToastProvider><TodayScreen store={s} goTo={() => {}} onCreate={() => {}} onEdit={() => {}} /></ToastProvider>)
-    return s
+    const view = render(<ToastProvider><TodayScreen store={s} goTo={() => {}} onCreate={() => {}} onEdit={() => {}} /></ToastProvider>)
+    return { s, ...view }
   }
-  it('appears under the first habit after setup', async () => {
-    markHintPending()
-    await mount()
-    expect(await screen.findByTestId('first-hint')).toHaveProperty('textContent', 'Tap the circle when it’s done.')
+  it('marks the first open habit the tour points at', async () => {
+    const { container } = await mount(dataWith({ habits: [habit({ id: 'w', name: 'Water' }), habit({ id: 'r', name: 'Read', order: 1 })] }))
+    await screen.findByText('Water')
+    const marked = container.querySelectorAll('[data-tour="complete"]')
+    expect(marked).toHaveLength(1)
+    expect(marked[0].getAttribute('data-habit')).toBe('w')
   })
-  it('is not there for people who never ran setup here', async () => {
-    await mount()
-    expect(screen.queryByTestId('first-hint')).toBeNull()
+  it('prefers a plain done-or-not habit over a counter that comes first', async () => {
+    const { container } = await mount(dataWith({ habits: [habit({ id: 'c', name: 'Glasses', type: 'count', goal: 8 }), habit({ id: 'd', name: 'Stretch', order: 1 })] }))
+    await screen.findByText('Stretch')
+    expect(container.querySelector('[data-tour="complete"]')?.getAttribute('data-habit')).toBe('d')
   })
-  it('goes for good when tapped', async () => {
-    markHintPending()
-    await mount()
-    fireEvent.click(await screen.findByTestId('first-hint'))
-    expect(screen.queryByTestId('first-hint')).toBeNull()
-    expect(localStorage.getItem(HINT_KEY)).toBe('done')
-  })
-  it('goes for good at the first completion', async () => {
-    markHintPending()
-    await mount()
-    await screen.findByTestId('first-hint')
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Mark Water done' }))
-    await waitFor(() => expect(screen.queryByTestId('first-hint')).toBeNull())
-    expect(localStorage.getItem(HINT_KEY)).toBe('done')
-  })
-  it('does not show on an empty Today', async () => {
-    markHintPending()
-    await mount(dataWith())
-    expect(screen.queryByTestId('first-hint')).toBeNull()
+  it('has no mark on an empty Today', async () => {
+    const { container } = await mount(dataWith())
     expect(screen.getByText('Start with one habit')).toBeTruthy()
+    expect(container.querySelector('[data-tour]')).toBeNull()
+  })
+  it('no longer shows the old first-run hint', async () => {
+    await mount(dataWith({ habits: [habit({ id: 'w', name: 'Water' })] }))
+    await screen.findByText('Water')
+    expect(screen.queryByTestId('first-hint')).toBeNull()
   })
 })
 

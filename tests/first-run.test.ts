@@ -1,30 +1,16 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { HINT_KEY, NAME_PROMPT_KEY, dismissHint, hintPending, markHintPending, markNamePromptSeen, shouldShowNamePrompt, showIntentionOn } from '../src/lib/firstRun'
+import { LEGACY_HINT_KEY, NAME_PROMPT_KEY, markNamePromptSeen, shouldShowNamePrompt, showIntentionOn } from '../src/lib/firstRun'
+import { TOUR_KEY } from '../src/lib/tour'
 import { DEVICE_KEYS } from '../src/state/store'
 import { addDays } from '../src/domain/dates'
 
 afterEach(() => localStorage.clear())
 
-describe('first-run hint', () => {
-  it('is off until setup finishes, on after, and off for good once dismissed', () => {
-    expect(hintPending()).toBe(false)
-    markHintPending()
-    expect(hintPending()).toBe(true)
-    dismissHint()
-    expect(hintPending()).toBe(false)
-  })
-  it('does not come back after a dismissal', () => {
-    dismissHint()
-    expect(localStorage.getItem(HINT_KEY)).toBe('done')
-    expect(hintPending()).toBe(false)
-  })
-  it('survives storage being unavailable without throwing', () => {
+describe('first-run moments without storage', () => {
+  it('survive storage being unavailable without throwing', () => {
     const blocked = () => { throw new Error('blocked') }
     vi.stubGlobal('localStorage', { getItem: blocked, setItem: blocked, removeItem: blocked })
     try {
-      expect(hintPending()).toBe(false)
-      expect(() => markHintPending()).not.toThrow()
-      expect(() => dismissHint()).not.toThrow()
       expect(() => markNamePromptSeen()).not.toThrow()
       expect(shouldShowNamePrompt('')).toBe(false)
     } finally { vi.unstubAllGlobals() }
@@ -58,7 +44,8 @@ describe('intention frequency', () => {
 
 describe('Erase clears the first-run keys', () => {
   it('lists them as device keys', () => {
-    expect(DEVICE_KEYS).toContain(HINT_KEY)
+    expect(DEVICE_KEYS).toContain(TOUR_KEY)
+    expect(DEVICE_KEYS).toContain(LEGACY_HINT_KEY)
     expect(DEVICE_KEYS).toContain(NAME_PROMPT_KEY)
   })
 })

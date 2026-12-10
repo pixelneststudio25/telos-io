@@ -1,6 +1,6 @@
 # Telos: next plan (post-audit)
 
-Status: **v0.10, 10 December 2026** (Pass 10a built; Pass 10b batches B1 to B3 built; Pass 10c batches C1 to C3 built). Decisions are tagged LOCKED (agreed) or PENDING (proposal only). Sections marked LOCKED are agreed. Sections marked PENDING are proposals, not decisions, and must not be built until Daniel confirms them.
+Status: **v0.11, 10 December 2026** (Pass 10a built; Pass 10b batches B1 to B3 built; Pass 10c batches C1 to C3 built; Pass 10d built, awaiting the device check). Decisions are tagged LOCKED (agreed) or PENDING (proposal only). Sections marked LOCKED are agreed. Sections marked PENDING are proposals, not decisions, and must not be built until Daniel confirms them.
 
 Audit baseline: `tsc` clean, 681 tests pass, 65 test files. Playwright specs and the device checklist have not been run on a real device. Stack: Vite, React 19, TypeScript, Tailwind v4, Motion, Dexie (IndexedDB), Zod, Supabase (push only today), Vercel at `telos-io.vercel.app`.
 
@@ -208,8 +208,14 @@ The bottom nav today is four tabs: Today, Habits, Progress, You. Challenges alre
 
 **Pass 9: Celebrations** (existing plan; owner confirms placement).
 
-**Pass 10d: App tour** (WS5)
-- D1. Coach-mark engine (spotlight, persistence, Back button). D2. Five or six steps and copy. D3. Replay from About. D4. Tests and checklist.
+**Pass 10d: App tour** (WS5). **BUILT, awaiting device check; see `DEVICE-CHECKLIST-P10D.md`.**
+- D1. Engine: `src/lib/tour.ts` (steps, saved progress in `telos.tour`, next-step rule) and a lazy `src/app/tour/Tour.tsx` (spotlight, card, live-region announcement). D2. The five steps (P3 resolved, below) and the anchors. D3. Replay from About and Erase wiring. D4. Tests and checklist.
+- LOCKED, P3: five marks. **1 Today, "Tap the circle"** (done when a habit is completed, however); **2 Today, "Add anything else"** (done when the Add sheet opens; held back 2.2 s after the first completion so it never covers the Undo toast); **3 Habits, "Change several at once"** (Select button); **4 Progress, "Try a challenge"** (Challenges button); **5 You, "Set your reminders"** (Reminders row). Marks 3 to 5 appear on the person's own first visit to that tab. Every mark has Skip step and Skip tour. Escape hides a mark until the next visit to that screen.
+- LOCKED: only a first-run setup or Replay tour starts it; people who already use Telos see nothing. No saved state means no tour. The old first-Today hint is gone (it was step one's job).
+- LOCKED: the first mark takes the session (the install offer waits for the next visit); a Replay does not need a free session; later marks never claim it but never show over a sheet, and while any mark is on screen the install and reminders offers wait.
+- DECISION CHANGED from the proposal: the phone's Back button is **not** intercepted. Layers in `backstack.ts` pop the newest history entry, so releasing a mark's layer after a tab change would remove the wrong entry. Back keeps doing what it always did, the mark simply goes when the screen changes and returns on the next visit; progress is saved either way.
+- The dim layer never blocks a touch and the tour never moves focus.
+- Verified: `tsc` clean, 867 tests pass (81 files, including the tour state, overlay and in-app integration suites), `vite build` passes. The tour overlay and its words are a lazy chunk (about 2.9 KB gzip); the first load grew by about 0.5 KB gzip (206.49 to 206.96 KB), still far over the 150 KB target. Pass 11 owns getting it down.
 
 **Pass 12: Local content (no account needed)**
 - E1. Today carousel summary cards, cap 5 (WS12). E2. Quotes wired in: lazy chunk, validation script, Today placement, daily rotation (WS10). E3. Reflections with free-text answers, sync-ready (WS8).
