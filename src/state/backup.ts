@@ -59,12 +59,16 @@ export class BackupError extends Error {
 export const exportBackup = (d: Data, now = new Date()) => ({ app: 'telos' as const, version: BACKUP_VERSION, exportedAt: now.toISOString(), data: d })
 export const serializeBackup = (d: Data, now?: Date) => JSON.stringify(exportBackup(d, now), null, 2)
 
-/** A challenge must point at habits that exist, have a unique id, and at most one may be open. Mirrors the store's invariants. */
+/**
+ * A challenge must have habits and a unique id, and at most one may be open. An open challenge must point at habits that
+ * exist. A finished one may name habits that were deleted later: its result is stored, so it stays as it is.
+ * Mirrors the store's invariants.
+ */
 function challengesConsistent(d: Data): boolean {
   const habitIds = new Set(d.habits.map((h) => h.id))
   const ids = new Set(d.challenges.map((c) => c.id))
   const open = d.challenges.filter((c) => !c.endedAt && !c.completedAt)
-  return ids.size === d.challenges.length && open.length <= 1 && d.challenges.every((c) => c.habitIds.length > 0 && new Set(c.habitIds).size === c.habitIds.length && c.habitIds.every((id) => habitIds.has(id)))
+  return ids.size === d.challenges.length && open.length <= 1 && d.challenges.every((c) => c.habitIds.length > 0 && new Set(c.habitIds).size === c.habitIds.length && (!!c.endedAt || !!c.completedAt || c.habitIds.every((id) => habitIds.has(id))))
 }
 
 /** A file from before v6 belongs to someone who already uses Telos, so restoring it never sends them through setup. */

@@ -3,7 +3,8 @@ import type { Challenge, ChallengeEndReason, Data, DateKey, Habit, HabitNote, Lo
 import { CHALLENGE_LENGTHS, evaluateChallenge, habitProblem, isChallengeOpen } from '../domain/challenge'
 import { finalize, isEmptyLog, shieldsLeft, timerSeconds } from '../domain/today'
 import { addDays, toKey } from '../domain/dates'
-import { itemsForDay } from '../domain/schedule'
+import { habitPausedOn, itemsForDay } from '../domain/schedule'
+import { pauseFrom, resumeOn } from '../domain/habitsView'
 import { emptyData } from '../domain/types'
 import { TelosDB, replaceAll } from './db'
 import { HINT_KEY, NAME_PROMPT_KEY } from '../lib/firstRun'
@@ -16,6 +17,19 @@ export const DEVICE_KEYS = ['telos.v1', 'telos.insight.last', 'telos.greetedOn',
 const newChallengeId = () => typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `c-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 
 export interface Snapshot { data: Data; timer: TimerState | null }
+
+/** Why a habit was left out of a bulk action. Nothing is ever changed silently: the screen counts these. */
+export type BulkSkip = 'missing' | 'archived' | 'already' | 'other-season'
+export interface BulkResult {
+  /** Ids that were changed. */
+  changed: string[]
+  /** Ids that were left alone, and why. */
+  skipped: { id: string; reason: BulkSkip }[]
+  /** Puts back exactly what this action changed, in one step. Anything edited since is left as it is. */
+  undo: () => Promise<void>
+}
+const unchanged = (skipped: BulkResult['skipped']): BulkResult => ({ changed: [], skipped, undo: async () => {} })
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 /**
  * The one live copy of the user's data. Actions update memory first (so the screen reacts at once)
@@ -224,6 +238,209 @@ export class Store {
     this.commit({ data: { ...d, habits: [...activeAfterArchive, nextHabit, ...archived], logs }, timer })
     // An archived habit drops out of any running challenge; the challenge ends quietly if it was the last one.
     await this.reconcileChallenges(today)
+  }
+
+  // ---- Bulk actions (Pass 10c). Each one runs in a single transaction with a single commit, and hands back an `undo`.
+
+  /** Split the asked-for ids into habits to act on and habits to leave alone, each with a reason. */
+  private pickHabits(ids: string[], skipIf: (h: Habit) => BulkSkip | null) {
+    const targets: Habit[] = []
+    const skipped: BulkResult['skipped'] = []
+    for (const id of new Set(ids)) {
+      const h = this.snap.data.habits.find((x) => x.id === id)
+      const why = !h ? 'missing' as const : skipIf(h)
+      if (why) skipped.push({ id, reason: why })
+      else targets.push(h!)
+    }
+    return { targets, skipped }
+  }
+
+  /**
+   * Archive several habits at once, with the same effects as archiveHabit: the order of the rest closes up,
+   * a running timer on one of them is finalized, and challenges are reconciled once.
+   */
+  async archiveHabits(ids: string[], today: DateKey, nowMs = Date.now()): Promise<BulkResult> {
+    const d = this.snap.data
+    const { targets, skipped } = this.pickHabits(ids, (h) => h.archivedAt ? 'already' : null)
+    if (!targets.length) return unchanged(skipped)
+    const targetIds = new Set(targets.map((h) => h.id))
+    const before = new Map(d.habits.map((h) => [h.id, h]))
+    const activeAfter = d.habits.filter((h) => !h.archivedAt && !targetIds.has(h.id)).sort((a, b) => a.order - b.order).map((h, order) => ({ ...h, order }))
+    const nowArchived = targets.map((h) => ({ ...h, archivedAt: today, seasonAutoArchive: undefined }))
+    const alreadyArchived = d.habits.filter((h) => !!h.archivedAt)
+
+    const timerBefore = this.snap.timer
+    const timerHabit = timerBefore && targetIds.has(timerBefore.habitId) ? targets.find((h) => h.id === timerBefore.habitId)! : null
+    const timerLogBefore = timerHabit && timerBefore ? this.logOf(timerHabit.id, timerBefore.date) : undefined
+    let timerLogAfter: Log | undefined
+    let logs = d.logs
+    if (timerHabit && timerBefore) {
+      const seconds = timerSeconds(timerLogBefore, timerBefore, timerHabit.id, timerBefore.date, nowMs)
+      const log = finalize(timerHabit, { ...(timerLogBefore ?? { habitId: timerHabit.id, date: timerBefore.date, done: false }), seconds, skipped: false }, timerBefore.date)
+      timerLogAfter = isEmptyLog(log) ? undefined : log
+      logs = [...d.logs.filter((l) => !(l.habitId === timerHabit.id && l.date === timerBefore.date)), ...(timerLogAfter ? [timerLogAfter] : [])]
+    }
+
+    await this.db.transaction('rw', [this.db.habits, this.db.logs, this.db.kv], async () => {
+      await this.db.habits.bulkPut([...activeAfter, ...nowArchived])
+      if (timerHabit && timerBefore) {
+        if (timerLogAfter) await this.db.logs.put(timerLogAfter)
+        else await this.db.logs.delete([timerHabit.id, timerBefore.date])
+        await this.db.kv.delete('timer')
+      }
+    })
+    this.commit({ data: { ...d, habits: [...activeAfter, ...nowArchived, ...alreadyArchived], logs }, timer: timerHabit ? null : this.snap.timer })
+
+    // Archived habits drop out of running challenges; a challenge ends quietly if it lost its last habit.
+    const challengesBefore = new Map(d.challenges.map((c) => [c.id, c]))
+    await this.reconcileChallenges(today)
+    const challengesChanged = this.snap.data.challenges.filter((c) => challengesBefore.get(c.id) !== c)
+
+    const undo = async () => {
+      const cur = this.snap.data
+      const closedUpOrder = new Map(activeAfter.map((h) => [h.id, h.order]))
+      const reopened = cur.habits.map((h) => {
+        const prev = before.get(h.id)
+        if (!prev) return h
+        if (targetIds.has(h.id)) return h.archivedAt === today ? { ...h, archivedAt: prev.archivedAt, seasonAutoArchive: prev.seasonAutoArchive } : h
+        return closedUpOrder.get(h.id) === h.order ? { ...h, order: prev.order } : h
+      })
+      // Keep the order contiguous even if something was added meanwhile.
+      const activeIds = reopened.filter((h) => !h.archivedAt).sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id)).map((h) => h.id)
+      const orderOf = new Map(activeIds.map((id, i) => [id, i]))
+      const habits = reopened.map((h) => h.archivedAt ? h : { ...h, order: orderOf.get(h.id) ?? h.order })
+      const curById = new Map(cur.habits.map((h) => [h.id, h]))
+      const writes = habits.filter((h) => !same(h, curById.get(h.id)))
+
+      let nextLogs = cur.logs
+      if (timerHabit && timerBefore) nextLogs = [...cur.logs.filter((l) => !(l.habitId === timerHabit.id && l.date === timerBefore.date)), ...(timerLogBefore ? [timerLogBefore] : [])]
+      const timer = timerHabit && !this.snap.timer ? timerBefore : this.snap.timer
+      const restoredChallenges = challengesChanged.flatMap((c) => cur.challenges.includes(c) && challengesBefore.has(c.id) ? [challengesBefore.get(c.id)!] : [])
+      const challenges = cur.challenges.map((c) => restoredChallenges.find((r) => r.id === c.id) ?? c)
+
+      await this.db.transaction('rw', [this.db.habits, this.db.logs, this.db.kv, this.db.challenges], async () => {
+        if (writes.length) await this.db.habits.bulkPut(writes)
+        if (timerHabit && timerBefore) {
+          if (timerLogBefore) await this.db.logs.put(timerLogBefore)
+          else await this.db.logs.delete([timerHabit.id, timerBefore.date])
+          if (timer) await this.db.kv.put({ key: 'timer', value: timer })
+        }
+        if (restoredChallenges.length) await this.db.challenges.bulkPut(restoredChallenges)
+      })
+      this.commit({ data: { ...cur, habits, logs: nextLogs, challenges }, timer })
+    }
+    return { changed: targets.map((h) => h.id), skipped, undo }
+  }
+
+  /** Replace the pauses of several habits at once. The base for pauseHabits and resumeHabits. */
+  async setHabitsPauses(changes: { id: string; pauses: Habit['pauses'] }[]): Promise<BulkResult> {
+    const d = this.snap.data
+    const wanted = new Map(changes.map((c) => [c.id, c.pauses && c.pauses.length ? c.pauses : undefined]))
+    const { targets, skipped } = this.pickHabits([...wanted.keys()], (h) => h.archivedAt ? 'archived' : null)
+    if (!targets.length) return unchanged(skipped)
+    const targetIds = new Set(targets.map((h) => h.id))
+    const prior = new Map(targets.map((h) => [h.id, h.pauses]))
+    const next = targets.map((h) => ({ ...h, pauses: wanted.get(h.id) }))
+    await this.db.habits.bulkPut(next)
+    const nextById = new Map(next.map((h) => [h.id, h]))
+    this.commit({ data: { ...d, habits: d.habits.map((h) => nextById.get(h.id) ?? h) } })
+    const undo = async () => {
+      const cur = this.snap.data
+      // Only habits whose pauses are still what this action set go back; later edits stay.
+      const back = cur.habits.filter((h) => targetIds.has(h.id) && same(h.pauses, nextById.get(h.id)?.pauses)).map((h) => ({ ...h, pauses: prior.get(h.id) }))
+      if (!back.length) return
+      await this.db.habits.bulkPut(back)
+      const backById = new Map(back.map((h) => [h.id, h]))
+      this.commit({ data: { ...cur, habits: cur.habits.map((h) => backById.get(h.id) ?? h) } })
+    }
+    return { changed: targets.map((h) => h.id), skipped, undo }
+  }
+
+  /** Pause several habits from today. Habits that are archived or already paused are left alone. */
+  async pauseHabits(ids: string[], today: DateKey): Promise<BulkResult> {
+    const { targets, skipped } = this.pickHabits(ids, (h) => h.archivedAt ? 'archived' : habitPausedOn(h, today) ? 'already' : null)
+    const done = await this.setHabitsPauses(targets.map((h) => ({ id: h.id, pauses: pauseFrom(h, today) })))
+    return { ...done, skipped: [...skipped, ...done.skipped] }
+  }
+
+  /** Resume several habits today. Habits that are archived or not paused are left alone. */
+  async resumeHabits(ids: string[], today: DateKey): Promise<BulkResult> {
+    const { targets, skipped } = this.pickHabits(ids, (h) => h.archivedAt ? 'archived' : !habitPausedOn(h, today) ? 'already' : null)
+    const done = await this.setHabitsPauses(targets.map((h) => ({ id: h.id, pauses: resumeOn(h, today) })))
+    return { ...done, skipped: [...skipped, ...done.skipped] }
+  }
+
+  /**
+   * Put several habits into one Season. A habit already in a different Season is skipped (it must be unassigned first),
+   * as is one already in this Season or archived.
+   */
+  async assignHabitsToSeason(ids: string[], seasonId: string): Promise<BulkResult> {
+    const d = this.snap.data
+    const season = d.seasons.find((s) => s.id === seasonId)
+    if (!season) throw new Error('Choose an existing Season.')
+    const { targets, skipped } = this.pickHabits(ids, (h) => h.archivedAt ? 'archived' : h.seasonId === seasonId ? 'already' : h.seasonId ? 'other-season' : null)
+    if (!targets.length) return unchanged(skipped)
+    const targetIds = new Set(targets.map((h) => h.id))
+    const nextHabits = targets.map((h) => ({ ...h, seasonId }))
+    const nextSeason = { ...season, habitIds: [...new Set([...season.habitIds, ...targetIds])] }
+    await this.db.transaction('rw', [this.db.habits, this.db.seasons], async () => {
+      await this.db.habits.bulkPut(nextHabits)
+      await this.db.seasons.put(nextSeason)
+    })
+    const byId = new Map(nextHabits.map((h) => [h.id, h]))
+    this.commit({ data: { ...d, habits: d.habits.map((h) => byId.get(h.id) ?? h), seasons: d.seasons.map((s) => s.id === seasonId ? nextSeason : s) } })
+    const undo = async () => {
+      const cur = this.snap.data
+      const back = cur.habits.filter((h) => targetIds.has(h.id) && h.seasonId === seasonId).map((h) => ({ ...h, seasonId: undefined }))
+      if (!back.length) return
+      const backIds = new Set(back.map((h) => h.id))
+      const curSeason = cur.seasons.find((s) => s.id === seasonId)
+      const seasonBack = curSeason ? { ...curSeason, habitIds: curSeason.habitIds.filter((id) => !backIds.has(id)) } : undefined
+      await this.db.transaction('rw', [this.db.habits, this.db.seasons], async () => {
+        await this.db.habits.bulkPut(back)
+        if (seasonBack) await this.db.seasons.put(seasonBack)
+      })
+      const backById = new Map(back.map((h) => [h.id, h]))
+      this.commit({ data: { ...cur, habits: cur.habits.map((h) => backById.get(h.id) ?? h), seasons: cur.seasons.map((s) => seasonBack && s.id === seasonId ? seasonBack : s) } })
+    }
+    return { changed: targets.map((h) => h.id), skipped, undo }
+  }
+
+  /**
+   * Permanently deletes archived habits, with everything that belongs to them: logs, shields and habit notes go,
+   * and the habit leaves its Season's list. Finished challenges keep their result. One transaction, one commit, no Undo.
+   * A tombstone is recorded so sync can carry the delete to other devices. Habits that are not archived are never touched.
+   */
+  async deleteArchivedHabits(ids: string[], now = new Date()): Promise<{ deleted: string[]; skipped: { id: string; reason: 'missing' | 'not-archived' }[] }> {
+    const d = this.snap.data
+    const skipped: { id: string; reason: 'missing' | 'not-archived' }[] = []
+    const gone = new Set<string>()
+    for (const id of new Set(ids)) {
+      const h = d.habits.find((x) => x.id === id)
+      if (!h) skipped.push({ id, reason: 'missing' })
+      else if (!h.archivedAt) skipped.push({ id, reason: 'not-archived' })
+      else gone.add(id)
+    }
+    if (!gone.size) return { deleted: [], skipped }
+    const list = [...gone]
+    const deletedAt = now.toISOString()
+    const seasons = d.seasons.map((s) => s.habitIds.some((id) => gone.has(id)) ? { ...s, habitIds: s.habitIds.filter((id) => !gone.has(id)) } : s)
+    const changedSeasons = seasons.filter((s, i) => s !== d.seasons[i])
+    await this.db.transaction('rw', [this.db.habits, this.db.logs, this.db.shields, this.db.habitNotes, this.db.seasons, this.db.tombstones], async () => {
+      await this.db.habits.bulkDelete(list)
+      await this.db.logs.where('habitId').anyOf(list).delete()
+      await this.db.habitNotes.where('habitId').anyOf(list).delete()
+      await this.db.shields.filter((sh) => gone.has(sh.habitId)).delete()
+      if (changedSeasons.length) await this.db.seasons.bulkPut(changedSeasons)
+      await this.db.tombstones.bulkPut(list.map((id) => ({ id, kind: 'habit' as const, deletedAt })))
+    })
+    const timerGone = this.snap.timer && gone.has(this.snap.timer.habitId)
+    if (timerGone) await this.db.kv.delete('timer')
+    this.commit({
+      data: { ...d, habits: d.habits.filter((h) => !gone.has(h.id)), logs: d.logs.filter((l) => !gone.has(l.habitId)), shields: d.shields.filter((x) => !gone.has(x.habitId)), habitNotes: d.habitNotes.filter((n) => !gone.has(n.habitId)), seasons },
+      ...(timerGone ? { timer: null } : {}),
+    })
+    return { deleted: list, skipped }
   }
 
   async restoreHabit(habitId: string, today: DateKey = toKey(new Date())) {
@@ -606,7 +823,7 @@ export class Store {
   /** Erases habits, history, notes, Seasons, challenges and settings. Returns false when the save failed and nothing changed. */
   async eraseAll(storage: Pick<Storage, 'removeItem'> | undefined = typeof localStorage !== 'undefined' ? localStorage : undefined): Promise<boolean> {
     const empty = emptyData()
-    try { await replaceAll(this.db, empty); await this.db.kv.delete('timer') } catch (e) { this.onError(e); return false }
+    try { await replaceAll(this.db, empty, 'clear'); await this.db.kv.delete('timer') } catch (e) { this.onError(e); return false }
     this.commit({ data: empty, timer: null })
     for (const k of DEVICE_KEYS) { try { storage?.removeItem(k) } catch { /* storage unavailable */ } }
     return true

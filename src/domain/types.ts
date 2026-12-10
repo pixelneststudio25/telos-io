@@ -143,6 +143,8 @@ export interface Note { date: DateKey; text: string }
 /** A private, local-only journal entry belonging to one habit. */
 export interface HabitNote { id: string; habitId: string; date: DateKey; text: string; createdAt: string; updatedAt: string; /** Soft delete (ISO). Supports Undo today and sync later. */ deletedAt?: string | null }
 export interface Shield { habitId: string; date: DateKey }
+/** A permanent delete, kept so sync (Pass 13) can carry it to other devices. Lives in its own table, never in Data. */
+export interface Tombstone { id: string; kind: 'habit'; deletedAt: string }
 
 export interface Data {
   habits: Habit[]
