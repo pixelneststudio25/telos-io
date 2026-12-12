@@ -94,7 +94,7 @@ describe('Tour marks', () => {
     const onVisible = vi.fn()
     const { unmount } = mount({ onVisible })
     await screen.findByTestId('tour-card')
-    expect(onVisible).toHaveBeenLastCalledWith(true)
+    await waitFor(() => expect(onVisible).toHaveBeenLastCalledWith(true))
     unmount()
     expect(onVisible).toHaveBeenLastCalledWith(false)
   })
