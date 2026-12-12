@@ -6,7 +6,7 @@ import { spring } from '../motion/tokens'
 export function Fab({ hidden, open, side, onClick }: { hidden: boolean; open: boolean; side: 'left' | 'right'; onClick: () => void }) {
   return (
     <m.button
-      aria-label="Add habit" aria-expanded={open} aria-hidden={hidden || undefined} tabIndex={hidden ? -1 : 0} onClick={onClick}
+      aria-label="Add habit" data-tour="add" aria-expanded={open} aria-hidden={hidden || undefined} tabIndex={hidden ? -1 : 0} onClick={onClick}
       initial={false} animate={{ y: hidden ? 28 : 0, scale: hidden ? 0.9 : 1, opacity: hidden ? 0 : 1 }} transition={spring.soft}
       whileTap={{ scale: 0.94 }}
       style={{ pointerEvents: hidden ? 'none' : 'auto' }}

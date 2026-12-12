@@ -17,7 +17,7 @@ export function SettingsGroup({ title, footer, children }: { title?: string; foo
 }
 
 /** A tappable row (label, live value, chevron) or, with no onClick, a plain read-only row. */
-export function SettingsRow({ label, value, onClick, danger = false, trailing }: { label: string; value?: string; onClick?: () => void; danger?: boolean; trailing?: ReactNode }) {
+export function SettingsRow({ label, value, onClick, danger = false, trailing, tourId }: { label: string; value?: string; onClick?: () => void; danger?: boolean; trailing?: ReactNode; tourId?: string }) {
   const body = (
     <>
       <span className={`text-[16px] font-medium ${danger ? 'text-danger' : ''}`}>{label}</span>
@@ -30,7 +30,7 @@ export function SettingsRow({ label, value, onClick, danger = false, trailing }:
   )
   const cls = 'flex min-h-14 w-full items-center justify-between gap-4 px-4 text-left'
   return onClick
-    ? <button type="button" onClick={onClick} className={`${cls} active:bg-tint`}>{body}</button>
+    ? <button type="button" data-tour={tourId} onClick={onClick} className={`${cls} active:bg-tint`}>{body}</button>
     : <div className={cls}>{body}</div>
 }
 
