@@ -33,3 +33,13 @@ export const skipLogs = (habitId: string, ...keys: string[]): Log[] => keys.map(
 /** Every date from `from` to `to` inclusive. */
 export const span = (from: string, to: string): string[] => { const out: string[] = []; for (let k = from; k <= to; k = addDays(k, 1)) out.push(k); return out }
 export const challenge = (p: Partial<Challenge> = {}): Challenge => ({ id: 'c1', name: 'Thirty days', length: 30, habitIds: ['h1'], startsAt: '2026-11-01', ...p })
+
+/**
+ * Where to put a spy so it affects `localStorage` on every Node version. With jsdom's own storage the methods live on
+ * the prototype; with the in-memory shim from tests/setup.ts (used when Node's built-in storage is unusable, as on
+ * Vercel) they are own properties, and a spy on `Storage.prototype` would never be reached.
+ */
+export const storageSpyTarget = (): Storage => {
+  const s = localStorage as object
+  return (Object.prototype.hasOwnProperty.call(s, 'getItem') ? s : Object.getPrototypeOf(s)) as Storage
+}

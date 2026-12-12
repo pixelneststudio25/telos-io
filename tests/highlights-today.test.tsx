@@ -8,7 +8,7 @@ import { CAROUSEL_KEY, autoplayedOn, markAutoplayed } from '../src/lib/carouselM
 import { TelosDB, replaceAll } from '../src/state/db'
 import { Store } from '../src/state/store'
 import type { Data } from '../src/domain/types'
-import { dataWith, doneLogs, habit, span } from './helpers'
+import { dataWith, doneLogs, habit, span, storageSpyTarget } from './helpers'
 
 let n = 0
 async function store(data: Data) {
@@ -97,8 +97,8 @@ describe('carousel memory', () => {
     markAutoplayed('2026-12-07')
     expect(localStorage.getItem(CAROUSEL_KEY)).toBe('2026-12-07')
     expect(autoplayedOn()).toBe('2026-12-07')
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => { throw new Error('blocked') })
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('blocked') })
+    vi.spyOn(storageSpyTarget(), 'getItem').mockImplementation(() => { throw new Error('blocked') })
+    vi.spyOn(storageSpyTarget(), 'setItem').mockImplementation(() => { throw new Error('blocked') })
     expect(autoplayedOn()).toBeNull()
     expect(() => markAutoplayed('2026-12-08')).not.toThrow()
   })

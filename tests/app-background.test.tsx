@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppBackground } from '../src/components/AppBackground'
 import { BACKGROUNDS_KEY, reloadBackgroundPref, setBackgrounds } from '../src/lib/backgroundPref'
 import type { BackgroundContext } from '../src/lib/backgrounds'
+import { storageSpyTarget } from './helpers'
 
 const today: BackgroundContext = { tab: 'today', hour: 12 }
 const layers = (c: HTMLElement) => Array.from(c.querySelectorAll('.bg-layer')) as HTMLElement[]
@@ -67,7 +68,7 @@ describe('Backgrounds setting', () => {
   })
 
   it('does not crash when storage fails', () => {
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full') })
+    vi.spyOn(storageSpyTarget(), 'setItem').mockImplementation(() => { throw new Error('full') })
     expect(() => setBackgrounds(false)).not.toThrow()
     expect(document.documentElement.dataset.bg).toBe('off')
   })
