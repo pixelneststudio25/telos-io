@@ -28,12 +28,12 @@ export function sentence(v: DayView, isToday: boolean, isFuture: boolean): strin
  * active card holds full scale/opacity while the rest recede (spec 5.4). Autoplays through the set once,
  * then holds on whichever card it lands on. Any interaction with the strip stops it for the session.
  */
-export function Carousel({ children, heroComplete = false }: { children: ReactNode[]; heroComplete?: boolean }) {
+export function Carousel({ children, heroComplete = false, autoplay }: { children: ReactNode[]; heroComplete?: boolean; autoplay?: { max?: number; allowed?: boolean; onStart?: () => void } }) {
   const reduced = useReducedMotion()
   const cards = children.filter(Boolean)
   const scrollerRef = useRef<HTMLDivElement>(null)
   const cardRefs = useRef<(HTMLDivElement | null)[]>([])
-  const { active, setActive, playing, held, stopAutoplay } = useCarouselAutoplay(scrollerRef, cards.length, reduced)
+  const { active, setActive, playing, held, stopAutoplay } = useCarouselAutoplay(scrollerRef, cards.length, reduced, autoplay)
 
   // Keep `active` honest if the user drags the strip by hand (autoplay only ever calls scrollTo itself).
   useEffect(() => {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { DayCompleteSweep } from '../../components/DayCompleteSweep'
 import { EmptyState } from '../../components/EmptyState'
@@ -10,6 +10,9 @@ import { useNow } from '../../hooks/useNow'
 import { playSound } from '../../lib/sound'
 import { haptic } from '../../lib/haptics'
 import { showIntentionOn } from '../../lib/firstRun'
+import { autoplayedOn, markAutoplayed } from '../../lib/carouselMemory'
+import { dayPart } from '../../domain/dayPart'
+import { badgeHighlight, chooseCards, daysIntoWeek, recapHighlight, yesterdayHighlight, type BadgeHighlight, type CardId } from '../../domain/highlights'
 import { addDays, fromKey, toKey } from '../../domain/dates'
 import { accessOf, bestStreak, buildDay, makeCtx, shieldsLeft, MAX_DAYS_BACK } from '../../domain/today'
 import { daySlide, spring } from '../../motion/tokens'
@@ -21,9 +24,14 @@ import { isDark } from '../../lib/theme'
 import { TodaySkeleton } from '../../components/Skeleton'
 import { Carousel, SeasonCard, TodayCard, activeSeason } from './Cards'
 import { InsightCard } from '../progress/InsightCard'
+import { NextBadgeCard, RecapSummaryCard, YesterdayCard } from './HighlightCards'
+import type { HighlightKind } from './HighlightSheet'
 import { TodayChallengeCard, todayChallenge } from '../challenges/TodayChallengeCard'
 import { useInsight } from '../progress/useInsight'
 import { DayList } from './DayList'
+
+const HighlightSheet = lazy(() => import('./HighlightSheet').then((m) => ({ default: m.HighlightSheet })))
+const QuoteSlot = lazy(() => import('./QuoteLine').then((m) => ({ default: m.QuoteSlot })))
 import type { RowApi } from './HabitRow'
 import { TimerBar } from './TimerBar'
 import { MonthSheet } from './MonthSheet'
@@ -62,7 +70,14 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
   const access = accessOf(date, today)
   const isToday = date === today
   const yesterday = addDays(today, -1)
-  const yOpen = useMemo(() => (isToday ? buildDay(data, yesterday, today, ctx).rows.filter((r) => r.state === 'open').length : 0), [isToday, data, yesterday, today, ctx])
+  // One yesterday view feeds both the "Yesterday, N open" row and the Yesterday card.
+  const yView = useMemo(() => (isToday ? buildDay(data, yesterday, today, ctx) : null), [isToday, data, yesterday, today, ctx])
+  const yOpen = yView ? yView.rows.filter((r) => r.state === 'open').length : 0
+  const yesterdayHl = useMemo(() => (yView ? yesterdayHighlight(data, today, ctx, yView) : null), [yView, data, today, ctx])
+  const recapHl = useMemo(() => (isToday ? recapHighlight(data, today, ctx) : null), [isToday, data, today, ctx])
+  const part = useMemo(() => dayPart(new Date().getHours()), [today]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [autoplayFresh] = useState(() => autoplayedOn() !== today)
+  const [sheet, setSheet] = useState<{ kind: HighlightKind; open: boolean } | null>(null)
   const season = activeSeason(data.seasons, date)
   const insight = useInsight(data, today)
   const challengeNow = useMemo(() => todayChallenge(data, today), [data, today])
@@ -94,6 +109,8 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
     return () => clearTimeout(t)
   }, [doneToday, completionDelayMs])
   const intention = settings.intention?.trim() ?? ''
+  // One line under the greeting: the person's own intention on its day (one in three), a quote on the others.
+  const showIntention = isToday && !!intention && showIntentionOn(today)
 
   const go = (key: string) => { setDir(key > date ? 1 : -1); setDate(key); haptic(settings.haptics, 'tick') }
 
@@ -164,7 +181,27 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
 
   const pieces = date === today ? { label: 'Today' } : { label: relative(date, today) }
   const todayView = useMemo(() => buildDay(data, today, today, ctx), [data, today, ctx])
+
+  // The badge check is the heavy one (about 20 ms on a big account), so it runs after taps settle, not on them.
+  const [badgeHl, setBadgeHl] = useState<BadgeHighlight | null>(null)
+  useEffect(() => {
+    if (!isToday) { setBadgeHl(null); return }
+    const id = setTimeout(() => setBadgeHl(badgeHighlight(data, today, ctx, todayView)), 400)
+    return () => clearTimeout(id)
+  }, [isToday, data, today, ctx, todayView])
   const hasHabits = data.habits.some((h) => !h.archivedAt)
+
+  // Cards after Today, ranked by time of day and week day, capped so the strip stays a glance.
+  const extras: Record<CardId, ReactNode> = {
+    season: season ? <SeasonCard key="s" season={season} on={date} /> : null,
+    challenge: isToday && challengeNow && onOpenChallenge ? <TodayChallengeCard key="c" challenge={challengeNow} data={data} today={today} onOpen={onOpenChallenge} /> : null,
+    insight: isToday && insight ? <InsightCard key="i" insight={insight} fill /> : null,
+    yesterday: yesterdayHl ? <YesterdayCard key="y" h={yesterdayHl} onOpen={() => setSheet({ kind: 'yesterday', open: true })} /> : null,
+    recap: recapHl ? <RecapSummaryCard key="r" r={recapHl} onOpen={() => setSheet({ kind: 'recap', open: true })} /> : null,
+    badge: isToday && badgeHl ? <NextBadgeCard key="b" b={badgeHl} onOpen={() => setSheet({ kind: 'badge', open: true })} /> : null,
+  }
+  const ids = (Object.keys(extras) as CardId[]).filter((id) => extras[id])
+  const orderedCards = isToday ? chooseCards(ids, { part, weekDay: daysIntoWeek(data, today) }).map((id) => extras[id]) : [extras.season]
 
   return (
     <Screen id="today">
@@ -197,18 +234,17 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
         )}
       </div>
 
-      {isToday && intention && showIntentionOn(today) && <p data-testid="intention" className="serif mt-3 text-[17px] leading-6 text-muted">{intention}</p>}
+      {showIntention && <p data-testid="intention" className="serif mt-3 text-[17px] leading-6 text-muted">{intention}</p>}
+      {isToday && !showIntention && <Suspense fallback={null}><QuoteSlot dayKey={today} still={settings.reward === 'quiet' || !!reduced} /></Suspense>}
 
       {forceSkeleton() ? <TodaySkeleton /> : !hasHabits ? (
         <EmptyState title="Start with one habit" body="Habits you add appear here, grouped by time of day." action="Create habit" onAction={onCreate} />
       ) : (
         <>
-          <Carousel heroComplete={complete}>
+          <Carousel heroComplete={complete} autoplay={{ max: 3, allowed: isToday && settings.reward !== 'quiet' && autoplayFresh, onStart: () => markAutoplayed(today) }}>
             {[
               <TodayCard key="t" view={view} label={isToday ? 'Today' : relative(date, today)} streak={bestStreak(view.rows)} isToday={isToday} isFuture={access === 'future'} hour={new Date(minute).getHours()} />,
-              season ? <SeasonCard key="s" season={season} on={date} /> : null,
-              isToday && challengeNow && onOpenChallenge ? <TodayChallengeCard key="c" challenge={challengeNow} data={data} today={today} onOpen={onOpenChallenge} /> : null,
-              isToday && insight ? <InsightCard key="i" insight={insight} fill /> : null,
+              ...orderedCards,
             ]}
           </Carousel>
 
@@ -255,6 +291,12 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
         )}
       </AnimatePresence>
 
+      {sheet && (
+        <Suspense fallback={null}>
+          <HighlightSheet open={sheet.open} kind={sheet.kind} yesterday={yesterdayHl} recap={recapHl} badge={badgeHl}
+            onClose={() => setSheet((s) => (s ? { ...s, open: false } : s))} onOpenDay={go} onOpenProgress={() => goTo('progress')} />
+        </Suspense>
+      )}
       <MonthSheet open={monthOpen} onClose={() => setMonthOpen(false)} selected={date} today={today} data={data} onPick={go} />
       <DayCompleteSweep fire={sweep} />
     </Screen>
