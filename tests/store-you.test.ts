@@ -4,6 +4,8 @@ import { emptyData } from '../src/domain/types'
 import { dataWith, doneLogs, habit } from './helpers'
 
 let n = 0
+/** Restores and erases now mark whatever the data already holds as seen (Pass 9, R1), so nothing old is celebrated afterwards. */
+const NOTHING_SEEN = { badgesSeen: [], levelSeen: 0 }
 async function make(onError: (e: unknown) => void = () => {}) {
   const db = new TelosDB(`you-${n++}`)
   const data = dataWith({ habits: [habit({ id: 'a' })], logs: doneLogs('a', '2026-12-01', '2026-12-02'), notes: [{ date: '2026-12-02', text: 'Good' }], settings: { ...emptyData().settings, name: 'Daniel', theme: 'dark' } })
@@ -17,7 +19,7 @@ describe('store: restore and erase', () => {
     const incoming = dataWith({ habits: [habit({ id: 'z', name: 'Walk' })] })
     const previous = await store.restoreFromBackup(incoming)
     expect(previous).toEqual(data)
-    expect(store.getSnapshot().data).toEqual(incoming)
+    expect(store.getSnapshot().data).toEqual({ ...incoming, settings: { ...incoming.settings, rewards: NOTHING_SEEN } })
     expect((await loadAll(db)).habits.map((h) => h.id)).toEqual(['z'])
   })
 
@@ -25,7 +27,7 @@ describe('store: restore and erase', () => {
     const { db, data, store } = await make()
     const previous = await store.restoreFromBackup(dataWith())
     await store.restoreFromBackup(previous!)
-    expect(store.getSnapshot().data).toEqual(data)
+    expect(store.getSnapshot().data).toEqual({ ...data, settings: { ...data.settings, rewards: expect.anything() } })
     expect((await loadAll(db)).logs).toHaveLength(2)
   })
 
@@ -33,12 +35,13 @@ describe('store: restore and erase', () => {
     const { db, store } = await make()
     const removed: string[] = []
     expect(await store.eraseAll({ removeItem: (k) => { removed.push(k) } })).toBe(true)
-    expect(store.getSnapshot().data).toEqual(emptyData())
+    const emptySeeded = { ...emptyData(), settings: { ...emptyData().settings, rewards: NOTHING_SEEN } }
+    expect(store.getSnapshot().data).toEqual(emptySeeded)
     const stored = await loadAll(db)
     expect(stored.habits).toEqual([])
     expect(stored.logs).toEqual([])
     expect(stored.notes).toEqual([])
-    expect(stored.settings).toEqual(emptyData().settings)
+    expect(stored.settings).toEqual(emptySeeded.settings)
     expect(removed.sort()).toEqual(['telos.carouselPlayed', 'telos.firstHint', 'telos.greetedOn', 'telos.insight.last', 'telos.installDismissed', 'telos.namePromptSeen', 'telos.notifyAsked', 'telos.tour', 'telos.v1'])
   })
 

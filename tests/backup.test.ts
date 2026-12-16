@@ -10,6 +10,7 @@ const full = (): Data => ({
   logs: [{ habitId: 'a', date: '2026-12-02', done: false, items: ['i1'] }, { habitId: 'b', date: '2026-12-02', done: true, value: 8, skipped: false }],
   notes: [{ date: '2026-12-02', text: 'Good day' }],
   habitNotes: [{ id: 'jn1', habitId: 'a', date: '2026-12-02', text: 'Kept my promise', createdAt: '2026-12-02T08:00:00.000Z', updatedAt: '2026-12-02T08:00:00.000Z' }],
+  reflections: [{ id: 'rf1', date: '2026-12-02', promptId: 'day-helped', chips: ['plan'], text: 'A small start helped.', createdAt: '2026-12-02T20:00:00.000Z', updatedAt: '2026-12-02T20:00:00.000Z' }],
   seasons: [{ id: 's1', name: '30-day sprint', startsAt: '2026-12-01', endsAt: '2026-12-30', habitIds: ['b'] }],
   challenges: [
     challenge({ id: 'c-done', name: 'Seven days', length: 7, habitIds: ['a', 'b'], startsAt: '2026-11-01', intention: 'Show up', completedAt: '2026-11-08', closeoutSeenAt: '2026-11-09' }),
@@ -17,7 +18,7 @@ const full = (): Data => ({
     challenge({ id: 'c-open', length: 66, habitIds: ['b'], startsAt: '2026-12-02' }),
   ],
   shields: [{ habitId: 'a', date: '2026-12-01' }],
-  settings: { ...defaultSettings(), name: 'Daniel', theme: 'dark', pause: { from: '2026-12-10', to: '2026-12-12' } },
+  settings: { ...defaultSettings(), name: 'Daniel', theme: 'dark', pause: { from: '2026-12-10', to: '2026-12-12' }, rewards: { badgesSeen: ['first-perfect-day'], levelSeen: 1 } },
 })
 
 describe('backup', () => {
@@ -32,7 +33,7 @@ describe('backup', () => {
   })
   it('exports the v4 envelope and preserves HabitNotes and temporary Season fields', () => {
     const raw = JSON.parse(serializeBackup({ ...full(), habits: [{ ...full().habits[0], archiveAtSeasonEnd: true, seasonAutoArchive: { seasonId: 's1', date: '2026-12-31' } }, full().habits[1]] }))
-    expect(raw.version).toBe(6)
+    expect(raw.version).toBe(7)
     const back = parseBackup(JSON.stringify(raw), '2026-12-03')
     expect(back.habitNotes).toEqual(full().habitNotes)
     expect(back.habits[0]).toMatchObject({ archiveAtSeasonEnd: true, seasonAutoArchive: { seasonId: 's1', date: '2026-12-31' } })
@@ -123,7 +124,7 @@ describe('v6 settings (Pass 8)', () => {
   const envelope = (version: number, d: Data) => JSON.stringify({ app: 'telos', version, exportedAt: '2026-12-06T00:00:00.000Z', data: d })
 
   it('writes v6 and keeps onboarded and intention through a round trip', () => {
-    expect(JSON.parse(serializeBackup(withSetup())).version).toBe(6)
+    expect(JSON.parse(serializeBackup(withSetup())).version).toBe(7)
     expect(parseBackup(serializeBackup(withSetup()), '2026-12-06').settings).toEqual(withSetup().settings)
   })
   it('keeps onboarded false and an absent flag exactly as saved in v6', () => {

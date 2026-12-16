@@ -49,6 +49,8 @@ describe('the app tour inside the app', () => {
     await screen.findByRole('heading', { name: 'Tap the circle' }, { timeout: 5000 })
     fireEvent.click(screen.getByRole('checkbox', { name: 'Mark Water done' }))
     await waitFor(() => expect(readTour()?.done).toEqual(['complete']))
+    // The first completion on a one-habit day is also a first perfect day: that sheet comes first, and the tour never covers a sheet.
+    fireEvent.click(await screen.findByRole('button', { name: 'Nice' }, { timeout: 5000 }))
     expect(await screen.findByRole('heading', { name: 'Add anything else' }, { timeout: 5000 })).toBeTruthy()
   }, 15000)
   it('Replay tour in About starts it again from Today', async () => {
