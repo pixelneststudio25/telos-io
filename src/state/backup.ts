@@ -27,8 +27,12 @@ const settings = z.object({
   timerAlert: z.boolean().default(false), hideNames: z.boolean().default(false), lastBackupAt: z.string().optional(),
   // Added in v6.
   onboarded: z.boolean().optional(), intention: z.string().max(200).optional(),
+  // Added in Pass 9 as an optional field, so the backup version stays 6.
+  rewards: z.object({ badgesSeen: z.array(z.string()), levelSeen: z.number().int().min(0).max(10000) }).optional(),
 })
 const habitNote = z.object({ id: z.string(), habitId: z.string(), date: key, text: z.string(), createdAt: z.string(), updatedAt: z.string(), deletedAt: z.string().nullable().optional() })
+// Text is capped like the app caps it. promptId is a plain string, so a prompt added by a newer app still restores.
+const reflection = z.object({ id: z.string(), date: key, promptId: z.string().min(1), chips: z.array(z.string()).max(12), text: z.string().max(500), createdAt: z.string(), updatedAt: z.string(), deletedAt: z.string().nullable().optional() })
 const season = z.object({ id: z.string(), name: z.string(), startsAt: key, endsAt: key, intention: z.string().optional(), habitIds: z.array(z.string()), closeoutSeenAt: key.optional(), endedAt: key.optional(), theme: z.enum(['ramadan', 'advent', 'lent', 'fresh']).optional() })
 const challenge = z.object({
   id: z.string(), name: z.string(), length: z.union([z.literal(7), z.literal(30), z.literal(66)]), habitIds: z.array(z.string()), startsAt: key,
@@ -39,17 +43,19 @@ const challenge = z.object({
 const data = z.object({
   habits: z.array(habit), logs: z.array(log), notes: z.array(z.object({ date: key, text: z.string() })),
   habitNotes: z.array(habitNote).default([]),
+  reflections: z.array(reflection).default([]),
   seasons: z.array(season),
   shields: z.array(z.object({ habitId: z.string(), date: key })), settings,
 })
 const envelopeV3 = z.object({ app: z.literal('telos'), version: z.literal(3), exportedAt: z.string(), data })
-const envelopeFor = <V extends 4 | 5 | 6>(version: V) => z.object({ app: z.literal('telos'), version: z.literal(version), exportedAt: z.string(), data: data.extend({ challenges: z.array(challenge) }) })
+const envelopeFor = <V extends 4 | 5 | 6 | 7>(version: V) => z.object({ app: z.literal('telos'), version: z.literal(version), exportedAt: z.string(), data: data.extend({ challenges: z.array(challenge) }) })
 const envelopeV4 = envelopeFor(4)
 const envelopeV5 = envelopeFor(5)
 const envelopeV6 = envelopeFor(6)
-const envelopeV2 = z.object({ app: z.literal('telos'), version: z.literal(2), exportedAt: z.string(), data: data.omit({ habitNotes: true }).extend({ habitNotes: z.array(habitNote).optional() }) })
+const envelopeV7 = envelopeFor(7)
+const envelopeV2 = z.object({ app: z.literal('telos'), version: z.literal(2), exportedAt: z.string(), data: data.omit({ habitNotes: true, reflections: true }).extend({ habitNotes: z.array(habitNote).optional() }) })
 
-export const BACKUP_VERSION = 6
+export const BACKUP_VERSION = 7
 export const NOT_A_BACKUP = "That file isn't a Telos backup"
 
 export class BackupError extends Error {
@@ -74,28 +80,28 @@ function challengesConsistent(d: Data): boolean {
 /** A file from before v6 belongs to someone who already uses Telos, so restoring it never sends them through setup. */
 const asOnboarded = (d: Data): Data => ({ ...d, settings: { ...d.settings, onboarded: true } })
 
-/** Validates a backup file. Accepts v6, v5, v4, v3, v2 and pre-redesign v1 state. Throws BackupError, changes nothing. */
+/** Validates a backup file. Accepts v7, v6, v5, v4, v3, v2 and pre-redesign v1 state. Throws BackupError, changes nothing. */
 export function parseBackup(text: string, today: DateKey): Data {
   let raw: unknown
   try { raw = JSON.parse(text) } catch { throw new BackupError() }
   if (typeof raw !== 'object' || raw === null) throw new BackupError()
   const o = raw as Record<string, unknown>
-  if (o.app === 'telos' && (o.version === 4 || o.version === 5 || o.version === 6)) {
-    const r = (o.version === 6 ? envelopeV6 : o.version === 5 ? envelopeV5 : envelopeV4).safeParse(raw)
+  if (o.app === 'telos' && (o.version === 4 || o.version === 5 || o.version === 6 || o.version === 7)) {
+    const r = (o.version === 7 ? envelopeV7 : o.version === 6 ? envelopeV6 : o.version === 5 ? envelopeV5 : envelopeV4).safeParse(raw)
     if (!r.success) throw new BackupError()
     const d = r.data.data as Data
     if (!challengesConsistent(d)) throw new BackupError()
-    return o.version === 6 ? d : asOnboarded(d)
+    return o.version >= 6 ? d : asOnboarded(d)
   }
   if (o.app === 'telos' && o.version === 3) {
     const r = envelopeV3.safeParse(raw)
     if (!r.success) throw new BackupError()
-    return asOnboarded({ ...r.data.data, challenges: [] } as Data)
+    return asOnboarded({ ...r.data.data, reflections: [], challenges: [] } as Data)
   }
   if (o.app === 'telos' && o.version === 2) {
     const r = envelopeV2.safeParse(raw)
     if (!r.success) throw new BackupError()
-    return asOnboarded({ ...r.data.data, habitNotes: [], challenges: [] } as Data)
+    return asOnboarded({ ...r.data.data, habitNotes: [], reflections: [], challenges: [] } as Data)
   }
   const legacy = Array.isArray(o.habits) ? o : typeof o.state === 'object' && o.state ? (o.state as Record<string, unknown>) : null
   if (legacy && Array.isArray(legacy.habits)) return asOnboarded(migrateLegacy(legacy, today))

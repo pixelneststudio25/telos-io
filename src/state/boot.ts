@@ -12,7 +12,14 @@ export async function bootApp(): Promise<{ db: TelosDB; data: Data; timer: Timer
     (async () => {
       await runMigrationIfNeeded(db, localStorage, toKey(new Date()))
       void requestPersistence()
-      return loadAll(db)
+      const loaded = await loadAll(db)
+      // Pass 9: an account that has never had reward markers is marked as having seen what it already holds, before anything draws.
+      // Only the first launch after the update needs this, so the rules load on demand and stay out of the first chunk.
+      if (loaded.settings.rewards) return loaded
+      const { withSeededRewards } = await import('../domain/rewards')
+      const seeded = withSeededRewards(loaded, toKey(new Date()))
+      if (seeded !== loaded) await db.kv.put({ key: 'settings', value: seeded.settings }).catch(() => {})
+      return seeded
     })(),
     document.fonts?.ready ?? Promise.resolve(),
   ])

@@ -134,7 +134,12 @@ export interface Settings {
   onboarded?: boolean
   /** Pass 8. One line: what the person is building toward. Optional. */
   intention?: string
+  /** Pass 9. What the person has already been shown. Absent until seeded; see `withSeededRewards`. */
+  rewards?: RewardMarks
 }
+
+/** The badges and level the person has already seen celebrated. Ids are plain strings so a newer app's badge never breaks an older one. */
+export interface RewardMarks { badgesSeen: string[]; levelSeen: number }
 
 /** A running timer. Time is kept by timestamp, so it stays correct while the app is closed. */
 export interface TimerState { habitId: string; date: DateKey; startedAt: number }
@@ -142,6 +147,14 @@ export interface TimerState { habitId: string; date: DateKey; startedAt: number 
 export interface Note { date: DateKey; text: string }
 /** A private, local-only journal entry belonging to one habit. */
 export interface HabitNote { id: string; habitId: string; date: DateKey; text: string; createdAt: string; updatedAt: string; /** Soft delete (ISO). Supports Undo today and sync later. */ deletedAt?: string | null }
+/** Longest reflection answer, in characters. */
+export const REFLECTION_MAX = 500
+/**
+ * A written answer to one reflection prompt (day end, week end, challenge or Season close). Not tied to a habit.
+ * `chips` are the quick-pick starters that were tapped; the answer itself is always `text`. A delete keeps the row with
+ * `deletedAt` set and the words cleared, so sync can carry the delete and a backup never holds deleted text.
+ */
+export interface Reflection { id: string; date: DateKey; promptId: string; chips: string[]; text: string; createdAt: string; updatedAt: string; deletedAt?: string | null }
 export interface Shield { habitId: string; date: DateKey }
 /** A permanent delete, kept so sync (Pass 13) can carry it to other devices. Lives in its own table, never in Data. */
 export interface Tombstone { id: string; kind: 'habit'; deletedAt: string }
@@ -151,6 +164,7 @@ export interface Data {
   logs: Log[]
   notes: Note[]
   habitNotes: HabitNote[]
+  reflections: Reflection[]
   seasons: Season[]
   challenges: Challenge[]
   shields: Shield[]
@@ -161,4 +175,4 @@ export const defaultSettings = (): Settings => ({
   name: '', weekStart: 1, theme: 'device', reward: 'balanced', addSide: 'right', haptics: true, sound: false,
   remindersOn: false, summaryTime: '20:00', recapDay: 0, recapTime: '18:00', timerAlert: false, hideNames: false,
 })
-export const emptyData = (): Data => ({ habits: [], logs: [], notes: [], habitNotes: [], seasons: [], challenges: [], shields: [], settings: defaultSettings() })
+export const emptyData = (): Data => ({ habits: [], logs: [], notes: [], habitNotes: [], reflections: [], seasons: [], challenges: [], shields: [], settings: defaultSettings() })

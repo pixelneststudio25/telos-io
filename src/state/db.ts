@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie'
-import { defaultSettings, emptyData, type Challenge, type Data, type DateKey, type Habit, type Log, type Note, type HabitNote, type Season, type Settings, type Shield, type Tombstone } from '../domain/types'
+import { defaultSettings, emptyData, type Challenge, type Data, type DateKey, type Habit, type Log, type Note, type HabitNote, type Reflection, type Season, type Settings, type Shield, type Tombstone } from '../domain/types'
 import { migrateLegacy } from './migrate'
 
 export const LEGACY_KEY = 'telos.v1'
@@ -10,6 +10,7 @@ export class TelosDB extends Dexie {
   notes!: Table<Note, string>
   seasons!: Table<Season, string>
   habitNotes!: Table<HabitNote, string>
+  reflections!: Table<Reflection, string>
   shields!: Table<Shield, [string, string]>
   challenges!: Table<Challenge, string>
   tombstones!: Table<Tombstone, string>
@@ -37,16 +38,18 @@ export class TelosDB extends Dexie {
     this.version(3).stores({ challenges: 'id,startsAt' })
     // v4 is additive too: permanent deletes are recorded here, for sync to read later.
     this.version(4).stores({ tombstones: 'id' })
+    // v5 is additive: reflections get their own table; nothing that exists is touched.
+    this.version(5).stores({ reflections: 'id,date,promptId' })
   }
 }
 
 export async function loadAll(db: TelosDB): Promise<Data> {
-  const [habits, logs, notes, habitNotes, seasons, challenges, shields, settings] = await Promise.all([
-    db.habits.toArray(), db.logs.toArray(), db.notes.toArray(), db.habitNotes.toArray(), db.seasons.toArray(), db.challenges.toArray(), db.shields.toArray(), db.kv.get('settings'),
+  const [habits, logs, notes, habitNotes, reflections, seasons, challenges, shields, settings] = await Promise.all([
+    db.habits.toArray(), db.logs.toArray(), db.notes.toArray(), db.habitNotes.toArray(), db.reflections.toArray(), db.seasons.toArray(), db.challenges.toArray(), db.shields.toArray(), db.kv.get('settings'),
   ])
   habits.sort((a, b) => a.order - b.order)
   challenges.sort((a, b) => a.startsAt.localeCompare(b.startsAt) || a.id.localeCompare(b.id))
-  return { habits, logs, notes, habitNotes, seasons, challenges, shields, settings: { ...defaultSettings(), ...(settings?.value as Partial<Settings> | undefined) } }
+  return { habits, logs, notes, habitNotes, reflections, seasons, challenges, shields, settings: { ...defaultSettings(), ...(settings?.value as Partial<Settings> | undefined) } }
 }
 
 /**
@@ -55,12 +58,13 @@ export async function loadAll(db: TelosDB): Promise<Data> {
  * 'clear' removes them all, for Erase.
  */
 export async function replaceAll(db: TelosDB, data: Data, tombstones: 'reconcile' | 'clear' = 'reconcile'): Promise<void> {
-  await db.transaction('rw', [db.habits, db.logs, db.notes, db.habitNotes, db.seasons, db.challenges, db.shields, db.tombstones, db.kv], async () => {
-    await Promise.all([db.habits.clear(), db.logs.clear(), db.notes.clear(), db.habitNotes.clear(), db.seasons.clear(), db.challenges.clear(), db.shields.clear()])
+  await db.transaction('rw', [db.habits, db.logs, db.notes, db.habitNotes, db.reflections, db.seasons, db.challenges, db.shields, db.tombstones, db.kv], async () => {
+    await Promise.all([db.habits.clear(), db.logs.clear(), db.notes.clear(), db.habitNotes.clear(), db.reflections.clear(), db.seasons.clear(), db.challenges.clear(), db.shields.clear()])
     await db.habits.bulkAdd(data.habits)
     await db.logs.bulkAdd(data.logs)
     await db.notes.bulkAdd(data.notes)
     await db.habitNotes.bulkAdd(data.habitNotes ?? [])
+    await db.reflections.bulkAdd(data.reflections ?? [])
     await db.seasons.bulkAdd(data.seasons)
     await db.challenges.bulkAdd(data.challenges ?? [])
     await db.shields.bulkAdd(data.shields)

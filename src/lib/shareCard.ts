@@ -9,6 +9,7 @@ import { downloadBlob } from './download'
  */
 export const YEAR_SIZE = { w: 1080, h: 1350 } as const
 export const MILESTONE_SIZE = { w: 1080, h: 1080 } as const
+export const BADGE_SIZE = { w: 1080, h: 1080 } as const
 
 const BG = '#0B1220'
 const CREAM = '#EAEFF7'
@@ -57,6 +58,24 @@ export function drawMilestoneCard(ctx: CanvasRenderingContext2D, milestone: numb
   text(ctx, String(milestone), w / 2, 560, `500 300px ${SERIF}`, GOLD)
   text(ctx, 'day streak', w / 2, 860, `600 64px ${SANS}`, CREAM)
   text(ctx, fitText(ctx, newBest ? 'A new best streak' : message, 900), w / 2, 940, `400 40px ${SANS}`, MUTED)
+  brand(ctx, w, 1020)
+}
+
+/** A new-badge card: the badge's name in gold inside a ring, with what it means underneath. */
+export function drawBadgeCard(ctx: CanvasRenderingContext2D, title: string, note: string) {
+  const { w, h } = BADGE_SIZE
+  backdrop(ctx, w, h)
+  ctx.strokeStyle = GOLD
+  ctx.lineWidth = 8
+  ctx.beginPath()
+  ctx.arc(w / 2, 470, 300, 0, Math.PI * 2)
+  ctx.stroke()
+  text(ctx, 'New badge', w / 2, 330, `600 44px ${SANS}`, MUTED)
+  const size = title.length <= 14 ? 110 : 76
+  ctx.font = `500 ${size}px ${SERIF}`
+  text(ctx, fitText(ctx, title, 520), w / 2, 500, `500 ${size}px ${SERIF}`, GOLD)
+  ctx.font = `400 44px ${SANS}`
+  text(ctx, fitText(ctx, note, 900), w / 2, 860, `400 44px ${SANS}`, CREAM)
   brand(ctx, w, 1020)
 }
 

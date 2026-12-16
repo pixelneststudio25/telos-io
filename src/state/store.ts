@@ -1,11 +1,11 @@
 import { useSyncExternalStore } from 'react'
-import type { Challenge, ChallengeEndReason, Data, DateKey, Habit, HabitNote, Log, Season, Settings, TimerState } from '../domain/types'
+import type { Challenge, ChallengeEndReason, Data, DateKey, Habit, HabitNote, Log, Reflection, Season, Settings, TimerState } from '../domain/types'
 import { CHALLENGE_LENGTHS, evaluateChallenge, habitProblem, isChallengeOpen } from '../domain/challenge'
 import { finalize, isEmptyLog, shieldsLeft, timerSeconds } from '../domain/today'
 import { addDays, toKey } from '../domain/dates'
 import { habitPausedOn, itemsForDay } from '../domain/schedule'
 import { pauseFrom, resumeOn } from '../domain/habitsView'
-import { emptyData } from '../domain/types'
+import { emptyData, REFLECTION_MAX } from '../domain/types'
 import { TelosDB, replaceAll } from './db'
 import { LEGACY_HINT_KEY, NAME_PROMPT_KEY } from '../lib/firstRun'
 import { TOUR_KEY } from '../lib/tour'
@@ -31,6 +31,11 @@ export interface BulkResult {
   undo: () => Promise<void>
 }
 const unchanged = (skipped: BulkResult['skipped']): BulkResult => ({ changed: [], skipped, undo: async () => {} })
+/** Data without reward markers gets them (see domain/rewards). The rules load on demand; if they cannot, the data is used as it is and nothing is ever pending. */
+async function seededRewards(data: Data): Promise<Data> {
+  if (data.settings.rewards) return data
+  try { return (await import('../domain/rewards')).withSeededRewards(data, toKey(new Date())) } catch { return data }
+}
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
 /**
@@ -510,6 +515,32 @@ export class Store {
     await this.db.habitNotes.put(note)
     this.commit({ data: { ...this.snap.data, habitNotes: this.snap.data.habitNotes.map((n) => n.id === note.id ? note : n) } })
   }
+  /** Words are trimmed and capped, chips de-duplicated, so what is saved is always valid for a backup. */
+  private cleanReflection(r: Reflection): Reflection {
+    return { ...r, text: r.text.trim().slice(0, REFLECTION_MAX), chips: [...new Set(r.chips)].slice(0, 12) }
+  }
+  async addReflection(r: Reflection) {
+    const next = this.cleanReflection(r)
+    if (!next.deletedAt && !next.text) throw new Error('A reflection needs some words.')
+    await this.db.reflections.add(next)
+    this.commit({ data: { ...this.snap.data, reflections: [...this.snap.data.reflections, next] } })
+  }
+  /** Edits an answer, or brings one back (Undo). A no-op for an id that does not exist. */
+  async updateReflection(r: Reflection) {
+    if (!this.snap.data.reflections.some((x) => x.id === r.id)) return
+    const next = this.cleanReflection(r)
+    if (!next.deletedAt && !next.text) throw new Error('A reflection needs some words.')
+    await this.db.reflections.put(next)
+    this.commit({ data: { ...this.snap.data, reflections: this.snap.data.reflections.map((x) => x.id === next.id ? next : x) } })
+  }
+  /** Soft delete for sync: the row stays with `deletedAt`, but the words and chips are cleared so a backup never holds them. */
+  async deleteReflection(id: string, now = new Date().toISOString()) {
+    const cur = this.snap.data.reflections.find((x) => x.id === id)
+    if (!cur || cur.deletedAt) return
+    const next: Reflection = { ...cur, text: '', chips: [], deletedAt: now, updatedAt: now }
+    await this.db.reflections.put(next)
+    this.commit({ data: { ...this.snap.data, reflections: this.snap.data.reflections.map((x) => x.id === id ? next : x) } })
+  }
   async deleteHabitNote(noteId: string) {
     await this.db.habitNotes.delete(noteId)
     this.commit({ data: { ...this.snap.data, habitNotes: this.snap.data.habitNotes.filter((n) => n.id !== noteId) } })
@@ -600,6 +631,8 @@ export class Store {
     const next: Challenge = { ...c, closeoutSeenAt: today }
     await this.db.challenges.put(next)
     this.commit({ data: { ...d, challenges: d.challenges.map((x) => x.id === id ? next : x) } })
+    // The close-out is the ceremony for this badge, so it is not celebrated a second time.
+    await this.markRewardsSeen({ badges: ['first-challenge'] })
   }
 
   /** Idempotent end-of-Season reconciliation. Season dates never move for global Pause mode. */
@@ -816,15 +849,17 @@ export class Store {
    * Replaces everything with a restored backup. Saves first, then shows it, so a failed save never leaves the
    * screen ahead of the database. Returns what was there before (for Undo), or null when the save failed.
    */
-  async restoreFromBackup(data: Data): Promise<Data | null> {
+  async restoreFromBackup(incoming: Data): Promise<Data | null> {
     const previous = this.snap.data
+    // A backup from before Pass 9 has no reward markers; what it holds counts as already seen, so a restore never replays ceremonies.
+    const data = await seededRewards(incoming)
     try { await replaceAll(this.db, data); await this.db.kv.delete('timer') } catch (e) { this.onError(e); return null }
     this.commit({ data, timer: null })
     return previous
   }
   /** Erases habits, history, notes, Seasons, challenges and settings. Returns false when the save failed and nothing changed. */
   async eraseAll(storage: Pick<Storage, 'removeItem'> | undefined = typeof localStorage !== 'undefined' ? localStorage : undefined): Promise<boolean> {
-    const empty = emptyData()
+    const empty = await seededRewards(emptyData())
     try { await replaceAll(this.db, empty, 'clear'); await this.db.kv.delete('timer') } catch (e) { this.onError(e); return false }
     this.commit({ data: empty, timer: null })
     for (const k of DEVICE_KEYS) { try { storage?.removeItem(k) } catch { /* storage unavailable */ } }
@@ -851,6 +886,18 @@ export class Store {
     const habits = [...cur.habits, ...added].sort((a, b) => a.order - b.order)
     this.commit({ data: { ...cur, habits, settings } })
     return true
+  }
+  /**
+   * Records that badges and/or a level have been shown. Badges are added to what is already recorded; the level only ever goes up.
+   * Does nothing while no markers exist yet: marking one badge then would make every other earned badge look new.
+   */
+  async markRewardsSeen(seen: { badges?: string[]; level?: number }) {
+    const cur = this.snap.data.settings.rewards
+    if (!cur) return
+    const badgesSeen = [...new Set([...cur.badgesSeen, ...(seen.badges ?? [])])]
+    const levelSeen = Math.max(cur.levelSeen, Math.floor(seen.level ?? 0))
+    if (badgesSeen.length === cur.badgesSeen.length && levelSeen === cur.levelSeen) return
+    await this.updateSettings({ rewards: { badgesSeen, levelSeen } })
   }
   async updateSettings(patch: Partial<Settings>) {
     const settings = { ...this.snap.data.settings, ...patch }
