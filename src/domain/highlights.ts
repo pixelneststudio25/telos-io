@@ -19,7 +19,7 @@ export const HARD_CAP = 6
 /** The Week recap is offered for the first days of the new week only. */
 export const RECAP_DAYS = 3
 
-export type CardId = 'season' | 'challenge' | 'insight' | 'yesterday' | 'recap' | 'badge'
+export type CardId = 'season' | 'challenge' | 'insight' | 'yesterday' | 'recap' | 'badge' | 'spotlight' | 'reflect'
 
 export interface HabitLine { id: string; name: string }
 
@@ -108,25 +108,61 @@ const STREAK_TARGET: Partial<Record<BadgeId, number>> = { 'streak-7': 7, 'streak
  * This reads the whole history (about 20 ms for a year of 12 habits), so callers run it off the tap path.
  */
 export function badgeHighlight(data: Data, today: DateKey, ctx: Ctx = makeCtx(data), todayView?: DayView): BadgeHighlight | null {
-  const next = derivedBadges(data, today, ctx).next
+  const { earned, next } = derivedBadges(data, today, ctx)
   if (!next) return null
   const view = todayView ?? buildDay(data, today, today, ctx)
-  if (next === 'first-perfect-day') {
-    if (view.paused || view.total < 2 || view.done === 0 || view.done === view.total) return null
+  const current = bestStreak(view.rows)
+  const streak = (id: BadgeId): BadgeHighlight | null => {
+    const target = STREAK_TARGET[id]
+    return target && current >= Math.max(2, Math.ceil(target * 0.3)) && current < target ? { id, kind: 'streak', current, target } : null
+  }
+  if (next === 'first-perfect-day' && !view.paused && view.total >= 2 && view.done > 0 && view.done < view.total) {
     return { id: next, kind: 'perfect-day', current: view.done, target: view.total }
   }
-  const target = STREAK_TARGET[next]
-  if (!target) return null
-  const current = bestStreak(view.rows)
-  return current >= Math.max(2, Math.ceil(target * 0.3)) && current < target ? { id: next, kind: 'streak', current, target } : null
+  if (STREAK_TARGET[next]) return streak(next)
+  // The next badge has no number to show (a perfect week, a Season, a challenge), so offer the first streak badge still to earn.
+  const have = new Set(earned.map((b) => b.id))
+  const open = (Object.keys(STREAK_TARGET) as BadgeId[]).find((id) => !have.has(id))
+  return open ? streak(open) : null
+}
+
+/* ---------- Habit spotlight ---------- */
+
+export interface SpotlightHighlight { id: string; name: string; done: number; eligible: number }
+
+/** The window ends yesterday so a tap today never moves it. A habit needs this much history before it is praised. */
+export const SPOTLIGHT_DAYS = 30
+export const SPOTLIGHT_MIN_ELIGIBLE = 14
+export const SPOTLIGHT_MIN_DONE = 10
+export const SPOTLIGHT_MIN_RATE = 0.6
+/** The card takes turns between this many of the steadiest habits, by date, so one habit is not on show every day. */
+export const SPOTLIGHT_POOL = 3
+
+/**
+ * One steady daily habit, by how many of its scheduled days it was done in the last 30 days (ending yesterday).
+ * Weekly-goal and archived habits are left out. Null until some habit has enough history, so a new account sees no card.
+ * The pick depends only on the date and the data, so it never changes while the screen is open.
+ */
+export function spotlightHighlight(data: Data, today: DateKey, ctx: Ctx = makeCtx(data)): SpotlightHighlight | null {
+  const to = addDays(today, -1)
+  const from = addDays(today, -SPOTLIGHT_DAYS)
+  const ranked = data.habits
+    .filter((h) => !h.archivedAt && !h.weeklyTarget)
+    .map((h) => ({ id: h.id, name: h.name, ...habitWindow(h, ctx, from, to, today) }))
+    .filter((h) => h.eligible >= SPOTLIGHT_MIN_ELIGIBLE && h.done >= SPOTLIGHT_MIN_DONE && h.done / h.eligible >= SPOTLIGHT_MIN_RATE)
+    .sort((a, b) => b.done / b.eligible - a.done / a.eligible || b.eligible - a.eligible || a.name.localeCompare(b.name))
+  if (ranked.length === 0) return null
+  const [y, m, d] = today.split('-').map(Number)
+  const day = Math.floor(Date.UTC(y, m - 1, d) / 86_400_000)
+  return ranked[day % Math.min(SPOTLIGHT_POOL, ranked.length)]
 }
 
 /* ---------- All three ---------- */
 
-export interface Highlights { yesterday: YesterdayHighlight | null; recap: RecapHighlight | null; badge: BadgeHighlight | null }
+export interface Highlights { yesterday: YesterdayHighlight | null; recap: RecapHighlight | null; badge: BadgeHighlight | null; spotlight: SpotlightHighlight | null }
 
 export function buildHighlights(data: Data, today: DateKey, ctx: Ctx = makeCtx(data)): Highlights {
-  return { yesterday: yesterdayHighlight(data, today, ctx), recap: recapHighlight(data, today, ctx), badge: badgeHighlight(data, today, ctx) }
+  return { yesterday: yesterdayHighlight(data, today, ctx), recap: recapHighlight(data, today, ctx), badge: badgeHighlight(data, today, ctx), spotlight: spotlightHighlight(data, today, ctx) }
 }
 
 /* ---------- Order and cap ---------- */
@@ -139,12 +175,13 @@ export interface RankContext {
 }
 
 /** Season, Challenge and Insight keep the order they always had; the new cards slot in around them. */
-const BASE: Record<CardId, number> = { season: 50, challenge: 45, yesterday: 35, insight: 30, badge: 25, recap: 20 }
+const BASE: Record<CardId, number> = { season: 50, challenge: 45, yesterday: 35, insight: 30, badge: 25, recap: 20, spotlight: 18, reflect: 15 }
 
 export function cardPriority(id: CardId, c: RankContext): number {
   let p = BASE[id]
   if (id === 'recap') p += c.weekDay === 0 ? 70 : 15 // the week that just ended leads on its first day
   if (id === 'yesterday' && c.part === 'morning') p += 45 // mornings lead with yesterday
+  if (id === 'reflect' && c.part === 'evening') p += 45 // the evening question leads Season and Challenge, but not a Monday recap
   if (id === 'badge' && c.part === 'evening') p += 20 // a nudge toward the badge while there is still evening left
   return p
 }

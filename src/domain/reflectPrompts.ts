@@ -1,4 +1,4 @@
-import { CHALLENGE_PROMPT_ID, SEASON_PROMPT_ID, reflectionFor, weekPromptId } from './reflectMoments'
+import { CHALLENGE_PROMPT_ID, SEASON_PROMPT_ID, dayPromptId, reflectionFor, weekPromptId } from './reflectMoments'
 import type { DateKey } from './types'
 
 export type PromptMoment = 'day' | 'week' | 'challenge' | 'season'
@@ -26,12 +26,7 @@ export const DAY_PROMPTS = PROMPTS.filter((p) => p.moment === 'day')
 /** The title of an answer's prompt; an id this version does not know (from a newer app) reads as plain "Reflection". */
 export const promptTitle = (id: string) => promptById(id)?.title ?? 'Reflection'
 
-/** One day-end prompt a day, the same all day, changing at midnight. */
-export function dayPrompt(date: DateKey): Prompt {
-  const [y, m, d] = date.split('-').map(Number)
-  const n = Math.floor(Date.UTC(y, m - 1, d) / 86_400_000)
-  return DAY_PROMPTS[((n % DAY_PROMPTS.length) + DAY_PROMPTS.length) % DAY_PROMPTS.length]
-}
+export const dayPrompt = (date: DateKey): Prompt => promptById(dayPromptId(date))!
 
 export const weekPrompt = (weekFrom: DateKey): Prompt => promptById(weekPromptId(weekFrom))!
 export const challengePrompt = promptById(CHALLENGE_PROMPT_ID)!
