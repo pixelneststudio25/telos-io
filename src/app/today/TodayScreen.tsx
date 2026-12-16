@@ -12,7 +12,7 @@ import { haptic } from '../../lib/haptics'
 import { showIntentionOn } from '../../lib/firstRun'
 import { autoplayedOn, markAutoplayed } from '../../lib/carouselMemory'
 import { dayPart } from '../../domain/dayPart'
-import { badgeHighlight, chooseCards, daysIntoWeek, recapHighlight, yesterdayHighlight, type BadgeHighlight, type CardId } from '../../domain/highlights'
+import { badgeHighlight, chooseCards, daysIntoWeek, recapHighlight, spotlightHighlight, yesterdayHighlight, type BadgeHighlight, type CardId } from '../../domain/highlights'
 import { addDays, fromKey, toKey } from '../../domain/dates'
 import { accessOf, bestStreak, buildDay, makeCtx, shieldsLeft, MAX_DAYS_BACK } from '../../domain/today'
 import { daySlide, spring } from '../../motion/tokens'
@@ -24,10 +24,10 @@ import { isDark } from '../../lib/theme'
 import { TodaySkeleton } from '../../components/Skeleton'
 import { Carousel, SeasonCard, TodayCard, activeSeason } from './Cards'
 import { InsightCard } from '../progress/InsightCard'
-import { NextBadgeCard, RecapSummaryCard, YesterdayCard } from './HighlightCards'
+import { NextBadgeCard, RecapSummaryCard, ReflectCard, SpotlightCard, YesterdayCard } from './HighlightCards'
 import type { HighlightKind } from './HighlightSheet'
 import { useReflect } from '../reflect/useReflect'
-import { reflectionFor, weekPromptId } from '../../domain/reflectMoments'
+import { dayPromptId, reflectionFor, weekPromptId } from '../../domain/reflectMoments'
 import { TodayChallengeCard, todayChallenge } from '../challenges/TodayChallengeCard'
 import { useInsight } from '../progress/useInsight'
 import { DayList } from './DayList'
@@ -192,7 +192,18 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
     const id = setTimeout(() => setBadgeHl(badgeHighlight(data, today, ctx, todayView)), 400)
     return () => clearTimeout(id)
   }, [isToday, data, today, ctx, todayView])
+  const spotlightHl = useMemo(() => (isToday ? spotlightHighlight(data, today, ctx) : null), [isToday, data, today, ctx])
   const hasHabits = data.habits.some((h) => !h.archivedAt)
+  // The evening question: due in the evening, on today, until it has an answer. Its words load on demand, so they stay out of first load.
+  const dayId = dayPromptId(today)
+  const reflectDue = isToday && part === 'evening' && hasHabits && !reflectionFor(data.reflections, today, dayId)
+  const [reflectTitle, setReflectTitle] = useState<{ id: string; title: string } | null>(null)
+  useEffect(() => {
+    if (!reflectDue) return
+    let live = true
+    void import('../../domain/reflectPrompts').then((m) => { if (live) setReflectTitle({ id: dayId, title: m.promptTitle(dayId) }) })
+    return () => { live = false }
+  }, [reflectDue, dayId])
 
   // Cards after Today, ranked by time of day and week day, capped so the strip stays a glance.
   const extras: Record<CardId, ReactNode> = {
@@ -202,6 +213,8 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
     yesterday: yesterdayHl ? <YesterdayCard key="y" h={yesterdayHl} onOpen={() => setSheet({ kind: 'yesterday', open: true })} /> : null,
     recap: recapHl ? <RecapSummaryCard key="r" r={recapHl} onOpen={() => setSheet({ kind: 'recap', open: true })} /> : null,
     badge: isToday && badgeHl ? <NextBadgeCard key="b" b={badgeHl} onOpen={() => setSheet({ kind: 'badge', open: true })} /> : null,
+    reflect: reflectDue && reflectTitle?.id === dayId ? <ReflectCard key="f" title={reflectTitle.title} onOpen={() => reflect.ask(today, dayId)} /> : null,
+    spotlight: spotlightHl ? <SpotlightCard key="p" s={spotlightHl} onOpen={() => setSheet({ kind: 'spotlight', open: true })} /> : null,
   }
   const ids = (Object.keys(extras) as CardId[]).filter((id) => extras[id])
   const orderedCards = isToday ? chooseCards(ids, { part, weekDay: daysIntoWeek(data, today) }).map((id) => extras[id]) : [extras.season]
@@ -296,7 +309,7 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
 
       {sheet && (
         <Suspense fallback={null}>
-          <HighlightSheet open={sheet.open} kind={sheet.kind} yesterday={yesterdayHl} recap={recapHl} badge={badgeHl}
+          <HighlightSheet open={sheet.open} kind={sheet.kind} yesterday={yesterdayHl} recap={recapHl} badge={badgeHl} spotlight={spotlightHl} onOpenHabits={() => goTo('habits')}
             onClose={() => setSheet((s) => (s ? { ...s, open: false } : s))} onOpenDay={go} onOpenProgress={() => goTo('progress')}
             onReflect={recapHl ? () => reflect.ask(recapHl.week.to, weekPromptId(recapHl.week.from)) : undefined}
             reflected={!!recapHl && !!reflectionFor(data.reflections, recapHl.week.to, weekPromptId(recapHl.week.from))} />

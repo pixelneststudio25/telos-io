@@ -1,17 +1,17 @@
 import type { ReactNode } from 'react'
 import { GoalLine } from '../../components/GoalLine'
-import type { BadgeHighlight, RecapHighlight, YesterdayHighlight } from '../../domain/highlights'
+import type { BadgeHighlight, RecapHighlight, SpotlightHighlight, YesterdayHighlight } from '../../domain/highlights'
 import { Icon } from '../../icons'
 import { badgeIcon, badgeTitle } from '../progress/badgeCopy'
 import { recapBest, recapHeadline, recapKicker, recapPerfect } from '../progress/insightCopy'
-import { badgeKicker, badgeProgressLabel, badgeProgressLine, detailsHint, nudgeLine, strongestLine, yesterdayKicker, yesterdaySentence } from './highlightCopy'
+import { badgeKicker, badgeProgressLabel, badgeProgressLine, detailsHint, nudgeLine, reflectHint, reflectKicker, reflectLine, spotlightKicker, spotlightLabel, spotlightLine, spotlightSentence, strongestLine, yesterdayKicker, yesterdaySentence } from './highlightCopy'
 
 /** A whole card is one tap target that opens its detail sheet. The hint is for screen readers only. */
-function Tap({ onOpen, children }: { onOpen: () => void; children: ReactNode }) {
+function Tap({ onOpen, children, hint = detailsHint }: { onOpen: () => void; children: ReactNode; hint?: string }) {
   return (
     <button type="button" onClick={onOpen} className="relative block h-full w-full rounded-card text-left">
       {children}
-      <span className="sr-only"> {detailsHint}</span>
+      <span className="sr-only"> {hint}</span>
       <span aria-hidden="true" className="absolute right-3 top-4 text-muted"><Icon name="chevronRight" size={18} /></span>
     </button>
   )
@@ -54,6 +54,34 @@ export function NextBadgeCard({ b, onOpen }: { b: BadgeHighlight; onOpen: () => 
           <GoalLine value={b.current / b.target} className="mt-auto" label={badgeProgressLabel(b)} />
         </div>
         <span aria-hidden="true" className="mt-5 grid size-11 shrink-0 place-items-center self-start rounded-full bg-tint text-muted"><Icon name={badgeIcon[b.id]} size={22} /></span>
+      </article>
+    </Tap>
+  )
+}
+
+export function SpotlightCard({ s, onOpen }: { s: SpotlightHighlight; onOpen: () => void }) {
+  return (
+    <Tap onOpen={onOpen}>
+      <article data-testid="spotlight-card" data-habit={s.id} className="flex h-full min-h-[132px] gap-4 rounded-card bg-surface p-5">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <p className="text-sm text-muted">{spotlightKicker}</p>
+          <p className="serif mt-1 truncate text-[22px] leading-[28px]">{s.name}</p>
+          <p className="mt-1 text-[15px] leading-[22px]">{spotlightLine(s)}. {spotlightSentence(s)}</p>
+          <GoalLine value={s.done / s.eligible} className="mt-auto" label={spotlightLabel} />
+        </div>
+        <span aria-hidden="true" className="mt-5 grid size-11 shrink-0 place-items-center self-start rounded-full bg-tint text-muted"><Icon name="star" size={22} /></span>
+      </article>
+    </Tap>
+  )
+}
+
+export function ReflectCard({ title, onOpen }: { title: string; onOpen: () => void }) {
+  return (
+    <Tap onOpen={onOpen} hint={reflectHint}>
+      <article data-testid="reflect-card" className="flex h-full min-h-[132px] flex-col rounded-card p-5" style={{ background: 'color-mix(in srgb, var(--accent) 7%, var(--surface))' }}>
+        <p className="pr-6 text-sm text-muted">{reflectKicker}</p>
+        <p className="serif mt-1 text-[22px] leading-[28px]">{title}</p>
+        <p className="mt-auto pt-3 text-[15px] leading-[22px] text-muted">{reflectLine}</p>
       </article>
     </Tap>
   )

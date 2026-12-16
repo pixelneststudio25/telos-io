@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react'
 import { Sheet } from '../../components/Sheet'
-import type { BadgeHighlight, HabitLine, RecapHighlight, YesterdayHighlight } from '../../domain/highlights'
+import type { BadgeHighlight, HabitLine, RecapHighlight, SpotlightHighlight, YesterdayHighlight } from '../../domain/highlights'
 import { Icon } from '../../icons'
 import { badgeNote, badgeTitle } from '../progress/badgeCopy'
 import { recapBest, recapHeadline, recapPerfect, recapRange, recapSentence } from '../progress/insightCopy'
-import { badgeProgressLine, closeLabel, reflectEdit, reflectWeek, doneHeading, notDoneHeading, nothingLine, nudgeLine, openProgress, openYesterday, sheetTitle, strongestLine, weekHabitLine, yesterdaySentence } from './highlightCopy'
+import { badgeProgressLine, closeLabel, openHabits, reflectEdit, reflectWeek, doneHeading, notDoneHeading, nothingLine, nudgeLine, openProgress, spotlightLabel, spotlightLine, spotlightSentence, openYesterday, sheetTitle, strongestLine, weekHabitLine, yesterdaySentence } from './highlightCopy'
 
-export type HighlightKind = 'yesterday' | 'recap' | 'badge'
+export type HighlightKind = 'yesterday' | 'recap' | 'badge' | 'spotlight'
 
 const Heading = ({ children }: { children: ReactNode }) => <h3 className="mb-2 mt-5 text-[13px] font-semibold uppercase tracking-[0.08em] text-muted first:mt-0">{children}</h3>
 const List = ({ items, testId }: { items: HabitLine[]; testId: string }) => items.length === 0
@@ -16,10 +16,10 @@ const Footer = ({ label, onClick }: { label: string; onClick: () => void }) =>
   <button type="button" onClick={onClick} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink active:scale-[0.98]">{label}</button>
 
 /** The full list behind a carousel card: which habits were done or not, last week's habits, or the badge's progress. */
-export function HighlightSheet({ open, kind, yesterday, recap, badge, onClose, onOpenDay, onOpenProgress, onReflect, reflected }: {
+export function HighlightSheet({ open, kind, yesterday, recap, badge, spotlight = null, onClose, onOpenDay, onOpenProgress, onOpenHabits, onReflect, reflected }: {
   open: boolean; kind: HighlightKind
-  yesterday: YesterdayHighlight | null; recap: RecapHighlight | null; badge: BadgeHighlight | null
-  onClose: () => void; onOpenDay: (key: string) => void; onOpenProgress: () => void
+  yesterday: YesterdayHighlight | null; recap: RecapHighlight | null; badge: BadgeHighlight | null; spotlight?: SpotlightHighlight | null
+  onClose: () => void; onOpenDay: (key: string) => void; onOpenProgress: () => void; onOpenHabits?: () => void
   /** Optional: offered under the recap, never opened by itself. `reflected` says the week already has an answer. */
   onReflect?: () => void; reflected?: boolean
 }) {
@@ -57,6 +57,15 @@ export function HighlightSheet({ open, kind, yesterday, recap, badge, onClose, o
         <p className="serif text-[26px] leading-8">{badgeTitle[badge.id]}</p>
         <p className="mt-1 text-[15px] text-muted">{badgeNote[badge.id]}</p>
         <p className="mt-4 flex items-center gap-2 text-[17px]"><Icon name="check" size={18} />{badgeProgressLine(badge)}</p>
+      </Sheet>
+    )
+  }
+  if (kind === 'spotlight' && spotlight) {
+    return (
+      <Sheet open={open} onClose={onClose} title={sheetTitle.spotlight} size="auto" footer={<Footer label={onOpenHabits ? openHabits : closeLabel} onClick={onOpenHabits ? go(onOpenHabits) : onClose} />}>
+        <p className="serif text-[26px] leading-8">{spotlight.name}</p>
+        <p className="mt-1 text-[15px] text-muted">{spotlightLabel}</p>
+        <p data-testid="spotlight-count" className="mt-3 text-[17px] leading-6">{spotlightLine(spotlight)}. {spotlightSentence(spotlight)}</p>
       </Sheet>
     )
   }
