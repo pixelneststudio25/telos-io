@@ -1,6 +1,6 @@
 import { toKey } from '../../domain/dates'
 import type { Data, DateKey } from '../../domain/types'
-import { buildCsv } from '../../lib/csv'
+import { buildCsv, buildReflectionsCsv } from '../../lib/csv'
 import { downloadText } from '../../lib/download'
 import { BackupError, parseBackup, serializeBackup } from '../../state/backup'
 import type { Store } from '../../state/store'
@@ -10,6 +10,7 @@ export const NUDGE_AFTER_DAYS = 7
 
 export const backupFileName = (now = new Date()) => `telos-backup-${toKey(now)}.json`
 export const csvFileName = (now = new Date()) => `telos-habits-${toKey(now)}.csv`
+export const reflectionsCsvFileName = (now = new Date()) => `telos-reflections-${toKey(now)}.csv`
 
 /** Whole days since the last backup, or null if there has never been one (or the date is unreadable). */
 export function backupAgeDays(lastBackupAt: string | undefined, now = new Date()): number | null {
@@ -37,6 +38,11 @@ export async function backUpNow(store: Store, now = new Date()): Promise<void> {
 /** Download the CSV. A byte-order mark leads the file so Excel reads accents and non-Latin names correctly. */
 export function exportCsv(data: Data, now = new Date()): void {
   downloadText(csvFileName(now), '﻿' + buildCsv(data), 'text/csv')
+}
+
+/** Download the reflections CSV, with the same byte-order mark. */
+export function exportReflectionsCsv(data: Data, now = new Date()): void {
+  downloadText(reflectionsCsvFileName(now), '﻿' + buildReflectionsCsv(data), 'text/csv')
 }
 
 /** Read and validate a picked file. Throws BackupError with a plain message; nothing is changed. */

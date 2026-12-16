@@ -7,7 +7,7 @@ import { formatBytes, getStorageStatus, type StorageStatus } from '../../lib/sto
 import { BackupError, summarize } from '../../state/backup'
 import { requestPersistence } from '../../state/db'
 import type { Store } from '../../state/store'
-import { backUpNow, backupAgeDays, exportCsv, isIosBrowserTab, NUDGE_AFTER_DAYS, readBackupFile } from './dataActions'
+import { backUpNow, backupAgeDays, exportCsv, exportReflectionsCsv, isIosBrowserTab, NUDGE_AFTER_DAYS, readBackupFile } from './dataActions'
 
 const primary = 'h-14 w-full rounded-control bg-ink font-semibold text-on-ink disabled:opacity-40'
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
@@ -37,9 +37,10 @@ export function BackupPage({ store, data }: { store: Store; data: Data }) {
         <GoalLine value={days === null ? 0 : 1 - Math.min(days, NUDGE_AFTER_DAYS) / NUDGE_AFTER_DAYS} thick label="Backup freshness" className="mt-4" />
         <p className="mt-2 text-xs text-muted">The line empties over a week. Back up before it runs out.</p>
       </section>
-      <p className="mt-5 px-1 text-[15px] leading-6 text-muted">Your data lives only on this phone. A backup is one file with {plural(s.habits, 'habit')}, {plural(s.days, 'day')} of history, notes, Seasons, challenges and settings.</p>
+      <p className="mt-5 px-1 text-[15px] leading-6 text-muted">Your data lives only on this phone. A backup is one file with {plural(s.habits, 'habit')}, {plural(s.days, 'day')} of history, notes, reflections, Seasons, challenges and settings.</p>
       <div className="mt-5"><button type="button" disabled={busy} onClick={() => void run()} className={primary}>{busy ? 'Working…' : 'Download backup'}</button></div>
       <p className="mt-3 px-1 text-xs leading-5 text-muted">Keep the file somewhere other than this phone, such as your cloud drive or email.</p>
+      <p className="mt-2 px-1 text-xs leading-5 text-muted">This backup format includes your reflections. An older copy of Telos can’t open it, so update the app before restoring on another phone.</p>
     </div>
   )
 }
@@ -75,7 +76,7 @@ export function RestorePage({ store, today }: { store: Store; today: DateKey }) 
       {error && <p role="alert" className="mt-4 rounded-card bg-tint p-4 text-[15px] leading-6 text-danger">{error}</p>}
       <p className="mt-4 px-1 text-xs leading-5 text-muted">Restoring replaces everything on this phone. You get an Undo for a few seconds afterwards.</p>
       <ConfirmSheet open={!!pending} onClose={() => setPending(null)} title="Restore this backup?" confirmLabel="Replace my data" busy={busy} onConfirm={() => void confirm()}
-        body={sum ? `This backup has ${plural(sum.habits, 'habit')} and ${plural(sum.days, 'day')} of history, and ${plural(pending!.seasons.length, 'Season')} and ${plural(pending!.challenges.length, 'challenge')}. It replaces everything on this phone.` : ''} />
+        body={sum ? `This backup has ${plural(sum.habits, 'habit')} and ${plural(sum.days, 'day')} of history, and ${plural(pending!.seasons.length, 'Season')} and ${plural(pending!.challenges.length, 'challenge')}${pending!.reflections.length ? `, plus ${plural(pending!.reflections.filter((r) => !r.deletedAt).length, 'reflection')}` : ''}. It replaces everything on this phone.` : ''} />
     </div>
   )
 }
@@ -83,12 +84,17 @@ export function RestorePage({ store, today }: { store: Store; today: DateKey }) 
 export function CsvPage({ data }: { data: Data }) {
   const toast = useToast()
   const rows = data.logs.length
+  const reflections = data.reflections.filter((r) => !r.deletedAt).length
+  const goReflections = () => { try { exportReflectionsCsv(data); toast({ message: 'Reflections saved to your downloads' }) } catch { toast({ message: 'Couldn’t create the file. Try again.' }) } }
   const go = () => { try { exportCsv(data); toast({ message: 'CSV saved to your downloads' }) } catch { toast({ message: 'Couldn’t create the CSV. Try again.' }) } }
   return (
     <div className="pb-8">
       <p className="px-1 text-[15px] leading-6 text-muted">One row for each habit on each day you logged it, for spreadsheets. It does not include notes. Use a backup if you want to restore.</p>
       <p className="mt-4 px-1 text-sm font-medium" data-testid="csv-count">{rows === 0 ? 'Nothing logged yet.' : `${plural(rows, 'row')} ready.`}</p>
       <div className="mt-5"><button type="button" disabled={rows === 0} onClick={go} className={primary}>Download CSV</button></div>
+      <p className="mt-8 px-1 text-[15px] leading-6 text-muted">Reflections download as their own file: date, prompt, quick starters and your words.</p>
+      <p className="mt-4 px-1 text-sm font-medium" data-testid="reflections-csv-count">{reflections === 0 ? 'No reflections yet.' : `${plural(reflections, 'reflection')} ready.`}</p>
+      <div className="mt-5"><button type="button" disabled={reflections === 0} onClick={goReflections} className={primary}>Download reflections CSV</button></div>
     </div>
   )
 }
@@ -146,7 +152,7 @@ export function ErasePage({ store, data, onDone }: { store: Store; data: Data; o
       <div className="mt-5"><button type="button" disabled={backing} onClick={() => void backup()} className={primary}>{backing ? 'Working…' : 'Back up first'}</button></div>
       <button type="button" onClick={() => { setWord(''); setOpen(true) }} className="mt-3 h-14 w-full rounded-control font-semibold text-danger">Erase all data…</button>
       <ConfirmSheet open={open} onClose={() => setOpen(false)} danger title="Erase everything?" confirmLabel="Erase all data" busy={busy} confirmDisabled={word.trim() !== 'DELETE'} onConfirm={() => void erase()}
-        body="Type DELETE to confirm. Your habits, history and settings will be gone from this phone.">
+        body="Type DELETE to confirm. Your habits, history, reflections and settings will be gone from this phone.">
         <label className="mt-4 block text-xs font-medium text-muted" htmlFor="erase-word">Type DELETE</label>
         <input id="erase-word" value={word} onChange={(e) => setWord(e.target.value)} autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false}
           className="mt-1 h-12 w-full rounded-control bg-tint px-3 text-[16px] font-semibold tracking-wide" />

@@ -20,6 +20,8 @@ export function badgeProgressLine(b: BadgeHighlight): string {
 export const badgeProgressLabel = (b: BadgeHighlight) => (b.kind === 'streak' ? 'Streak progress' : 'Today’s progress')
 
 /** Detail sheet. */
+export const reflectWeek = 'Reflect on your week'
+export const reflectEdit = 'Edit your reflection'
 export const sheetTitle = { yesterday: 'Yesterday', recap: 'Last week', badge: 'Next badge' } as const
 export const doneHeading = 'Done'
 export const notDoneHeading = 'Not done'

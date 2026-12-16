@@ -3,7 +3,9 @@ import { Sheet } from '../../components/Sheet'
 import { Icon, type IconName } from '../../icons'
 import { seasonDayCount, seasonDayLabel, seasonProgress } from '../../domain/habitMetrics'
 import { seasonStatus } from '../../domain/habitsView'
+import { reflectionFor, SEASON_PROMPT_ID } from '../../domain/reflectMoments'
 import type { Data, Season } from '../../domain/types'
+import { useReflect } from '../reflect/useReflect'
 import type { Store } from '../../state/store'
 import { rangeLabel, SubscreenHeading, surface, TODAY } from './ui'
 
@@ -11,6 +13,7 @@ import { rangeLabel, SubscreenHeading, surface, TODAY } from './ui'
 export function SeasonDetail({ season, data, store, onBack, onEdit, onCreateTemporary, onToast }: { season: Season; data: Data; store: Store; onBack: () => void; onEdit: (season: Season) => void; onCreateTemporary: (seasonId: string) => void; onToast: (message: string) => void }) {
   const today = TODAY()
   const [closeout, setCloseout] = useState(false)
+  const reflect = useReflect(store, data.reflections)
   const [confirmAction, setConfirmAction] = useState<'remove' | 'end' | null>(null)
   const status = seasonStatus(season, today)
   const totalDays = seasonDayCount(season.startsAt, season.endsAt)
@@ -19,8 +22,9 @@ export function SeasonDetail({ season, data, store, onBack, onEdit, onCreateTemp
   const currentDay = status === 'upcoming' ? 0 : status === 'past' ? totalDays : Math.round((new Date(`${today}T12:00:00`).getTime() - new Date(`${season.startsAt}T12:00:00`).getTime()) / 86400000) + 1
   useEffect(() => { if (status === 'past' && !season.closeoutSeenAt) setCloseout(true) }, [status, season.closeoutSeenAt, season.id])
   const acknowledge = async () => {
-    try { await store.acknowledgeSeasonCloseout(season.id, today); setCloseout(false) } catch { onToast('Couldn’t save this close-out yet.') }
+    try { await store.acknowledgeSeasonCloseout(season.id, today); setCloseout(false); return true } catch { onToast('Couldn’t save this close-out yet.'); return false }
   }
+  const reflectOn = async () => { if (await acknowledge()) reflect.ask(season.endsAt, SEASON_PROMPT_ID) }
   const applyConfirm = async () => {
     try {
       if (confirmAction === 'remove') await store.removeUpcomingSeason(season.id, today)
@@ -47,9 +51,10 @@ export function SeasonDetail({ season, data, store, onBack, onEdit, onCreateTemp
     {status !== 'past' && <div className="mt-5 grid gap-2"><button type="button" onClick={() => onEdit(season)} className="h-14 rounded-control bg-tint font-semibold">Add or manage existing habits</button><button type="button" onClick={() => onCreateTemporary(season.id)} className="h-14 rounded-control bg-ink font-semibold text-on-ink">Create a temporary habit</button></div>}
     {status === 'active' && <button type="button" onClick={() => setConfirmAction('end')} className="mt-5 min-h-12 w-full rounded-control bg-tint text-sm font-semibold">End Season today</button>}
     {status === 'upcoming' && <button type="button" onClick={() => setConfirmAction('remove')} className="mt-5 min-h-12 w-full rounded-control bg-tint text-sm font-semibold text-danger">Remove upcoming Season</button>}
-    <Sheet open={closeout} onClose={() => void acknowledge()} title="Your Season is complete" size="auto" footer={<button type="button" onClick={() => void acknowledge()} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink">Review my Season</button>}>
+    <Sheet open={closeout} onClose={() => void acknowledge()} title="Your Season is complete" size="auto" footer={<div className="grid gap-2"><button type="button" onClick={() => void acknowledge()} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink">Review my Season</button><button type="button" onClick={() => void reflectOn()} className="h-12 w-full font-semibold text-accent">{reflectionFor(data.reflections, season.endsAt, SEASON_PROMPT_ID) ? 'Edit your reflection' : 'Reflect on this Season'}</button></div>}>
       <div className="px-5 pb-5 pt-2"><div className="mx-auto grid size-16 place-items-center rounded-full bg-tint text-accent"><Icon name="check" size={30} /></div><h3 className="serif mt-4 text-center text-[26px] leading-8">{season.name}</h3><p className="mt-2 text-center text-sm leading-6 text-muted">You reached the end of this Season. Your habit history remains here, and temporary habits have been archived where appropriate.</p><div className="mt-5 grid grid-cols-2 gap-3"><div className="rounded-control bg-tint p-3 text-center"><p className="serif text-2xl tabular-nums">{members.length}</p><p className="text-xs text-muted">Habits included</p></div><div className="rounded-control bg-tint p-3 text-center"><p className="serif text-2xl tabular-nums">{progress.done}</p><p className="text-xs text-muted">Completions</p></div></div><p className="mt-3 text-center text-xs text-muted">This is a Season close-out, not a badge award.</p></div>
     </Sheet>
     <Sheet open={!!confirmAction} onClose={() => setConfirmAction(null)} title={confirmAction === 'remove' ? 'Remove this Season?' : 'End this Season today?'} size="auto" footer={<div className="flex gap-2"><button type="button" onClick={() => setConfirmAction(null)} className="h-12 flex-1 rounded-control bg-tint font-semibold">Cancel</button><button type="button" onClick={() => void applyConfirm()} className="h-12 flex-1 rounded-control bg-ink font-semibold text-on-ink">{confirmAction === 'remove' ? 'Remove Season' : 'End today'}</button></div>}><p className="px-5 py-5 text-sm leading-6 text-muted">{confirmAction === 'remove' ? 'This removes only the upcoming Season. Its habits remain and are detached from it. Active and past Season history cannot be removed.' : 'The Season end date becomes today. Temporary habits will be archived after today, while ongoing habits remain active.'}</p></Sheet>
+    {reflect.sheet}
   </div>
 }

@@ -26,6 +26,8 @@ import { Carousel, SeasonCard, TodayCard, activeSeason } from './Cards'
 import { InsightCard } from '../progress/InsightCard'
 import { NextBadgeCard, RecapSummaryCard, YesterdayCard } from './HighlightCards'
 import type { HighlightKind } from './HighlightSheet'
+import { useReflect } from '../reflect/useReflect'
+import { reflectionFor, weekPromptId } from '../../domain/reflectMoments'
 import { TodayChallengeCard, todayChallenge } from '../challenges/TodayChallengeCard'
 import { useInsight } from '../progress/useInsight'
 import { DayList } from './DayList'
@@ -78,6 +80,7 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
   const part = useMemo(() => dayPart(new Date().getHours()), [today]) // eslint-disable-line react-hooks/exhaustive-deps
   const [autoplayFresh] = useState(() => autoplayedOn() !== today)
   const [sheet, setSheet] = useState<{ kind: HighlightKind; open: boolean } | null>(null)
+  const reflect = useReflect(store, data.reflections)
   const season = activeSeason(data.seasons, date)
   const insight = useInsight(data, today)
   const challengeNow = useMemo(() => todayChallenge(data, today), [data, today])
@@ -294,9 +297,12 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
       {sheet && (
         <Suspense fallback={null}>
           <HighlightSheet open={sheet.open} kind={sheet.kind} yesterday={yesterdayHl} recap={recapHl} badge={badgeHl}
-            onClose={() => setSheet((s) => (s ? { ...s, open: false } : s))} onOpenDay={go} onOpenProgress={() => goTo('progress')} />
+            onClose={() => setSheet((s) => (s ? { ...s, open: false } : s))} onOpenDay={go} onOpenProgress={() => goTo('progress')}
+            onReflect={recapHl ? () => reflect.ask(recapHl.week.to, weekPromptId(recapHl.week.from)) : undefined}
+            reflected={!!recapHl && !!reflectionFor(data.reflections, recapHl.week.to, weekPromptId(recapHl.week.from))} />
         </Suspense>
       )}
+      {reflect.sheet}
       <MonthSheet open={monthOpen} onClose={() => setMonthOpen(false)} selected={date} today={today} data={data} onPick={go} />
       <DayCompleteSweep fire={sweep} />
     </Screen>

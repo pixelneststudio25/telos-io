@@ -4,7 +4,7 @@ import type { BadgeHighlight, HabitLine, RecapHighlight, YesterdayHighlight } fr
 import { Icon } from '../../icons'
 import { badgeNote, badgeTitle } from '../progress/badgeCopy'
 import { recapBest, recapHeadline, recapPerfect, recapRange, recapSentence } from '../progress/insightCopy'
-import { badgeProgressLine, closeLabel, doneHeading, notDoneHeading, nothingLine, nudgeLine, openProgress, openYesterday, sheetTitle, strongestLine, weekHabitLine, yesterdaySentence } from './highlightCopy'
+import { badgeProgressLine, closeLabel, reflectEdit, reflectWeek, doneHeading, notDoneHeading, nothingLine, nudgeLine, openProgress, openYesterday, sheetTitle, strongestLine, weekHabitLine, yesterdaySentence } from './highlightCopy'
 
 export type HighlightKind = 'yesterday' | 'recap' | 'badge'
 
@@ -16,10 +16,12 @@ const Footer = ({ label, onClick }: { label: string; onClick: () => void }) =>
   <button type="button" onClick={onClick} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink active:scale-[0.98]">{label}</button>
 
 /** The full list behind a carousel card: which habits were done or not, last week's habits, or the badge's progress. */
-export function HighlightSheet({ open, kind, yesterday, recap, badge, onClose, onOpenDay, onOpenProgress }: {
+export function HighlightSheet({ open, kind, yesterday, recap, badge, onClose, onOpenDay, onOpenProgress, onReflect, reflected }: {
   open: boolean; kind: HighlightKind
   yesterday: YesterdayHighlight | null; recap: RecapHighlight | null; badge: BadgeHighlight | null
   onClose: () => void; onOpenDay: (key: string) => void; onOpenProgress: () => void
+  /** Optional: offered under the recap, never opened by itself. `reflected` says the week already has an answer. */
+  onReflect?: () => void; reflected?: boolean
 }) {
   const go = (fn: () => void) => () => { onClose(); fn() }
   if (kind === 'yesterday' && yesterday) {
@@ -34,7 +36,7 @@ export function HighlightSheet({ open, kind, yesterday, recap, badge, onClose, o
   }
   if (kind === 'recap' && recap) {
     return (
-      <Sheet open={open} onClose={onClose} title={sheetTitle.recap} size="auto" footer={<Footer label={openProgress} onClick={go(onOpenProgress)} />}>
+      <Sheet open={open} onClose={onClose} title={sheetTitle.recap} size="auto" footer={<div className="grid gap-2"><Footer label={openProgress} onClick={go(onOpenProgress)} />{onReflect && <button type="button" onClick={go(onReflect)} className="h-12 w-full font-semibold text-accent">{reflected ? reflectEdit : reflectWeek}</button>}</div>}>
         <p className="text-sm text-muted">{recapRange(recap.week)}</p>
         <p className="serif mt-1 text-[26px] leading-8">{recapHeadline(recap.week)}</p>
         <p className="mt-1 text-[15px] text-muted">{recapPerfect(recap.week.perfectDays)}{recap.best ? ` · ${recapBest(recap.best.name)}` : ''}</p>

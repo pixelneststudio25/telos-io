@@ -3,7 +3,7 @@ import { fmtDate } from '../challenges/shared'
 
 /** Every row on the You hub that opens a subscreen. Later batches replace the placeholder body for their ids. */
 export type YouPageId =
-  | 'name'
+  | 'name' | 'reflections'
   | 'appearance' | 'reward' | 'weekstart' | 'haptics' | 'sound' | 'backgrounds' | 'addside'
   | 'reminders' | 'install'
   | 'backup' | 'restore' | 'csv' | 'archived' | 'storage'
@@ -12,7 +12,7 @@ export type YouPageId =
   | 'erase'
 
 export const PAGE_TITLES: Record<YouPageId, string> = {
-  name: 'Name', appearance: 'Appearance', reward: 'Reward style', weekstart: 'Week starts on', haptics: 'Haptics', sound: 'Sound', backgrounds: 'Backgrounds', addside: 'Add button side',
+  name: 'Name', reflections: 'Reflections', appearance: 'Appearance', reward: 'Reward style', weekstart: 'Week starts on', haptics: 'Haptics', sound: 'Sound', backgrounds: 'Backgrounds', addside: 'Add button side',
   reminders: 'Reminders', install: 'Install app',
   backup: 'Back up now', restore: 'Restore', csv: 'Export CSV', archived: 'Archived habits', storage: 'Storage status',
   seasons: 'Seasons', pause: 'Pause',
@@ -28,6 +28,7 @@ export function rowValue(id: YouPageId, data: Data, today: DateKey): string {
   const s = data.settings
   switch (id) {
     case 'name': return s.name.trim() || 'Add your name'
+    case 'reflections': { const n = data.reflections.filter((r) => !r.deletedAt).length; return n ? String(n) : 'None' }
     case 'appearance': return THEME[s.theme]
     case 'reward': return REWARD[s.reward]
     case 'weekstart': return s.weekStart === 1 ? 'Monday' : 'Sunday'

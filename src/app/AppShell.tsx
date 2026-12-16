@@ -14,6 +14,7 @@ import { useNow } from '../hooks/useNow'
 import { useBoot } from '../state/boot'
 import { sampleData } from '../state/samples'
 import { emptyData, type Data, type TimerState } from '../domain/types'
+import type { CeremonyPlan } from '../domain/rewards'
 import { seasonStatus } from '../domain/habitsView'
 import { AppBackground } from '../components/AppBackground'
 import type { BackgroundContext } from '../lib/backgrounds'
@@ -28,6 +29,8 @@ import { ProgressScreen } from './progress/ProgressScreen'
 import { HabitsScreen } from './habits/HabitsScreen'
 import { TodayScreen } from './today/TodayScreen'
 import { ChallengeCloseout } from './challenges/ChallengeCloseout'
+import { useReflect } from './reflect/useReflect'
+import { CHALLENGE_PROMPT_ID } from '../domain/reflectMoments'
 import { Store, useStore } from '../state/store'
 import type { TelosDB } from '../state/db'
 import { spring } from '../motion/tokens'
@@ -41,6 +44,8 @@ import { NotifyAsk } from './NotifyAsk'
 import { runLaunchShortcut } from './shortcuts'
 import { startTour, tourActive } from '../lib/tour'
 const Tour = lazy(() => import('./tour/Tour').then((m) => ({ default: m.Tour })))
+const LevelUpPill = lazy(() => import('./rewards/LevelUpPill').then((m) => ({ default: m.LevelUpPill })))
+const BadgeCeremony = lazy(() => import('./rewards/BadgeCeremony').then((m) => ({ default: m.BadgeCeremony })))
 const AddHabitSheet = lazy(() => import('./add/AddHabitSheet').then((module) => ({ default: module.AddHabitSheet })))
 
 /** A designed brand beat on a cold start. Longer loads keep the splash until data and fonts are ready. */
@@ -203,7 +208,64 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
   // in the installed app, the reminders ask. Never stacked on another sheet, never inside the 30-day pause.
   const [installOpen, setInstallOpen] = useState(false)
   const [notifyOpen, setNotifyOpen] = useState(false)
+
+  // Badge ceremony (Pass 9). A reward, not a request: it never claims the session, it waits while anything else is on screen,
+  // and while it is open the install and reminders offers wait for it. Nothing is lost by waiting: a badge stays pending until shown.
+  const [ceremony, setCeremony] = useState<{ plan: CeremonyPlan; open: boolean } | null>(null)
+  const ceremonyOpen = useRef(false)
+  const [levelUp, setLevelUp] = useState<{ from: number; to: number } | null>(null)
+  const levelUpOpen = useRef(false)
+  const [milestoneOpen, setMilestoneOpen] = useState(false)
+  const rewardsRules = useRef<typeof import('../domain/rewards') | null>(null)
+  const [rewardsReady, setRewardsReady] = useState(false)
+  useEffect(() => {
+    let alive = true
+    void import('../domain/rewards').then((m) => { if (alive) { rewardsRules.current = m; setRewardsReady(true) } }).catch(() => {})
+    return () => { alive = false }
+  }, [])
+  const closeoutPending = live.challenges.some((c) => c.completedAt && !c.closeoutSeenAt)
+  const reflect = useReflect(store, live.reflections)
+  const rewardBlocked = closeoutPending || reflect.open || adding || replaying || tourShowing || installOpen || notifyOpen || milestoneOpen
+  const blockedNow = useRef(false)
+  blockedNow.current = rewardBlocked
+  /** Opens the ceremony when a badge is pending and nothing else is up. Returns true when one is open now (so a prompt can yield). */
+  const maybeCelebrate = useCallback((): boolean => {
+    const rules = rewardsRules.current
+    if (!rules) return false
+    if (ceremonyOpen.current || levelUpOpen.current) return true
+    const d = store.getSnapshot().data
+    const pending = rules.pendingRewards(d, toKey(new Date()))
+    const plan = rules.ceremonyPlan(pending, d.settings.reward)
+    if (plan.silent.length) void store.markRewardsSeen({ badges: plan.silent })
+    if (plan.show.length) {
+      if (blockedNow.current) return false
+      ceremonyOpen.current = true
+      void store.markRewardsSeen({ badges: plan.show })
+      setCeremony({ plan, open: true })
+      return true
+    }
+    // A new level: Full rolls it in a small pill, after any badge sheet has gone. Balanced and Quiet just record it as seen.
+    if (pending.level !== null) {
+      if (d.settings.reward !== 'full') { void store.markRewardsSeen({ level: pending.level }); return false }
+      if (blockedNow.current) return false
+      levelUpOpen.current = true
+      void store.markRewardsSeen({ level: pending.level })
+      setLevelUp({ from: d.settings.rewards?.levelSeen ?? 0, to: pending.level })
+      return true
+    }
+    return false
+  }, [store])
+  const closeLevelUp = useCallback(() => { levelUpOpen.current = false; setLevelUp(null) }, [])
+  const closeCeremony = useCallback(() => { ceremonyOpen.current = false; setCeremony((c) => (c ? { ...c, open: false } : c)) }, [])
+  // After taps settle (the check is the heavy one on a big account): on open, after any change to what earns a badge, and when a blocker clears.
+  useEffect(() => {
+    if (!rewardsReady) return
+    const t = setTimeout(() => { maybeCelebrate() }, 1500)
+    return () => clearTimeout(t)
+  }, [rewardsReady, live.logs, live.challenges, live.seasons, todayKey, rewardBlocked, ceremony?.open, levelUp, maybeCelebrate])
+
   const offerPrompt = useCallback(() => {
+    if (maybeCelebrate()) return
     const closeoutOpen = live.challenges.some((c) => c.completedAt && !c.closeoutSeenAt)
     const choice = choosePrompt({
       mode: installMode(), dismissed: installDismissed(), sessionBusy: !sessionPromptFree(), blocked: closeoutOpen || adding || replaying || tourShowing,
@@ -212,7 +274,7 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
     if (!choice || !claimSessionPrompt()) return
     if (choice === 'install') setInstallOpen(true)
     else { markNotifyAsked(); setNotifyOpen(true) }
-  }, [live.challenges, live.settings.remindersOn, adding, replaying, tourShowing])
+  }, [live.challenges, live.settings.remindersOn, adding, replaying, tourShowing, maybeCelebrate])
 
   const closeAdd = useCallback(() => { setAdding(false); setEditing(null); setTemporarySeasonId('') }, [])
   const openAdd = useCallback(() => { setEditing(null); setTemporarySeasonId(''); setHasOpenedAdd(true); setAdding(true) }, [])
@@ -235,15 +297,18 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
         <OfflinePill />
         <UpdateBanner onRefresh={applyUpdate} />
         {tab === 'today' && <TodayScreen store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} showTestTools={import.meta.env.DEV} onTestTools={() => setTestToolsOpen(true)} onOpenChallenge={openChallenge} onCompletion={offerPrompt} completionDelayMs={INSTALL_OFFER_DELAY_MS} />}
-        {tab === 'habits' && <HabitsScreen onSegment={setHabitsView} store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} onSubpage={setHabitsSub} resetSignal={habitsReset} openHabitId={habitToOpen} onOpenedHabit={() => setHabitToOpen(null)} startOnArchived={archivedFirst} onOpenedArchived={() => setArchivedFirst(false)} startOnSeasons={seasonsFirst} onOpenedSeasons={() => setSeasonsFirst(false)} />}
+        {tab === 'habits' && <HabitsScreen onSegment={setHabitsView} store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} onSubpage={setHabitsSub} resetSignal={habitsReset} openHabitId={habitToOpen} onOpenedHabit={() => setHabitToOpen(null)} startOnArchived={archivedFirst} onOpenedArchived={() => setArchivedFirst(false)} startOnSeasons={seasonsFirst} onOpenedSeasons={() => setSeasonsFirst(false)} onCelebrating={setMilestoneOpen} />}
         {tab === 'progress' && <ProgressScreen goTo={setTab} progress={progress} todayLabel={todayLabel} data={live} today={todayKey} onOpenHabit={(id) => { setHabitToOpen(id); setTab('habits') }} store={store} openChallengeId={challengeToOpen} onOpenedChallenge={() => setChallengeToOpen(null)} />}
         {tab === 'you' && <Suspense fallback={null}><YouScreen store={store} progress={progress} onOpenSeasons={() => { setSeasonsFirst(true); setTab('habits') }} onOpenArchived={() => { setArchivedFirst(true); setTab('habits') }} onReplaySetup={() => setReplaying(true)} onReplayTour={() => { startTour({ replay: true }); setTourRun((n) => n + 1); setTourOn(true); setTab('today') }} /></Suspense>}
       </div>
       </m.div>
       <Nav active={tab} onChange={(t) => { if (t === 'habits' && tab === 'habits') setHabitsReset((n) => n + 1); else setTab(t) }} />
-      <ChallengeCloseout data={live} store={store} today={todayKey} onView={openChallenge} />
+      <ChallengeCloseout data={live} store={store} today={todayKey} onView={openChallenge} onReflect={(c) => reflect.ask(c.completedAt!, CHALLENGE_PROMPT_ID)} />
+      {reflect.sheet}
       <InstallPrompt open={installOpen} onClose={() => setInstallOpen(false)} reward={settings.reward} haptics={settings.haptics} store={store} />
       <NotifyAsk open={notifyOpen} onClose={() => setNotifyOpen(false)} store={store} />
+      {levelUp && <Suspense fallback={null}><LevelUpPill from={levelUp.from} to={levelUp.to} haptics={settings.haptics} sound={settings.sound} onDone={closeLevelUp} /></Suspense>}
+      {ceremony && settings.reward !== 'quiet' && <Suspense fallback={null}><BadgeCeremony open={ceremony.open} plan={ceremony.plan} reward={settings.reward} haptics={settings.haptics} sound={settings.sound} onClose={closeCeremony} onSeeAll={() => { closeCeremony(); setTab('progress') }} /></Suspense>}
       {tourOn && <Suspense fallback={null}><Tour key={tourRun} screen={tab} doneToday={todayView.done} adding={adding} reward={settings.reward} blocked={replaying} onVisible={setTourShowing} onEnd={() => { setTourOn(false); setTourShowing(false) }} /></Suspense>}
       <Fab hidden={dir === 'down' || tab === 'progress' || tab === 'you' || (tab === 'habits' && habitsSub)} open={adding} side={settings.addSide} onClick={adding ? closeAdd : openAdd} />
       {import.meta.env.DEV && <Sheet open={testToolsOpen} onClose={() => setTestToolsOpen(false)} title="Test data" footer={<button type="button" onClick={() => setTestToolsOpen(false)} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink">Close</button>}><TestTools store={store} onDone={() => setTestToolsOpen(false)} /></Sheet>}

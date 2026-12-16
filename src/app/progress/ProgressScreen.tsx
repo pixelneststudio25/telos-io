@@ -20,6 +20,7 @@ import { heroSentence, honestCopy, liveSummary, rangeLong } from './copy'
 import { HabitBars } from './HabitBars'
 import { derivedBadges } from '../../domain/badges'
 import { BadgesCard } from './BadgesCard'
+import { LevelCard } from './LevelCard'
 import { Heatmap } from './Heatmap'
 import { InsightCard } from './InsightCard'
 import { RecapCard } from './RecapCard'
@@ -136,6 +137,7 @@ export function ProgressScreen({ goTo, progress, todayLabel, data, today, onOpen
               {insight && <InsightCard insight={insight} />}
               {recap.complete && recap.daysWithScore > 0 && <RecapCard week={recap} reward={data.settings.reward} />}
               {store && <ChallengeSection data={data} today={today} onOpen={(id) => setPage({ kind: 'challenge', id })} onStart={(prefill) => setStarting({ prefill: prefill ?? null })} onHistory={() => setPage({ kind: 'history' })} />}
+              <LevelCard data={data} />
               <BadgesCard badges={badges} />
               <YearCard data={data} today={today} />
             </m.div>

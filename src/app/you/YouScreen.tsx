@@ -15,6 +15,7 @@ import { BackupPage, CsvPage, ErasePage, RestorePage, StoragePage } from './Data
 import { backupNudge } from './dataActions'
 import { PausePage } from './PausePage'
 import { NamePage } from './NamePage'
+import { ReflectionsPage } from './ReflectionsPage'
 import { RemindersPage } from './RemindersPage'
 import { useBackLayer } from '../../lib/backstack'
 import { markNamePromptSeen, shouldShowNamePrompt } from '../../lib/firstRun'
@@ -54,6 +55,7 @@ export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onRe
     const body = (() => {
       switch (page) {
         case 'name': return <NamePage store={store} name={s.name} />
+        case 'reflections': return <ReflectionsPage store={store} data={data} today={today} />
         case 'appearance': return <AppearancePage store={store} theme={s.theme} />
         case 'reward': return <RewardPage store={store} reward={s.reward} />
         case 'weekstart': return <WeekStartPage store={store} weekStart={s.weekStart} />
@@ -104,6 +106,7 @@ export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onRe
         )}
         <InstallCard />
         <SettingsGroup title="Profile">{row('name')}</SettingsGroup>
+        <SettingsGroup title="Reflect">{row('reflections')}</SettingsGroup>
         <SettingsGroup title="Experience">{(['appearance', 'reward', 'weekstart', 'haptics', 'sound', 'backgrounds', 'addside'] as const).map(row)}</SettingsGroup>
         <SettingsGroup title="Reminders">{row('reminders')}</SettingsGroup>
         <SettingsGroup title="Data">{(['backup', 'restore', 'csv', 'archived', 'storage'] as const).map(row)}</SettingsGroup>

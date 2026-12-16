@@ -23,7 +23,7 @@ const Celebration = lazy(() => import('./Celebration'))
 type Segment = 'habits' | 'seasons'
 type Page = { kind: 'list' } | { kind: 'habit'; id: string } | { kind: 'season'; id: string }
 
-export function HabitsScreen({ onSegment, onCreate, onEdit, store, onCreateTemporary, onSubpage, openHabitId, onOpenedHabit, startOnSeasons, onOpenedSeasons, startOnArchived, onOpenedArchived, resetSignal }: {
+export function HabitsScreen({ onSegment, onCreate, onEdit, store, onCreateTemporary, onSubpage, openHabitId, onOpenedHabit, startOnSeasons, onOpenedSeasons, startOnArchived, onOpenedArchived, resetSignal, onCelebrating }: {
   onCreate: () => void; onEdit: (habit: Habit) => void; store: Store; onCreateTemporary: (seasonId: string) => void
   /** Tells the shell which list is showing (Habits or Seasons), for the page background. */
   onSegment?: (s: 'habits' | 'seasons') => void
@@ -40,6 +40,8 @@ export function HabitsScreen({ onSegment, onCreate, onEdit, store, onCreateTempo
   onOpenedArchived?: () => void
   /** Changes each time the Habits tab is tapped again; a detail then returns to the list. */
   resetSignal?: number
+  /** Told whether the streak milestone sheet is up, so other celebrations wait for it. */
+  onCelebrating?: (on: boolean) => void
 }) {
   const { data } = useStore(store)
   const toast = useToast()
@@ -99,6 +101,8 @@ export function HabitsScreen({ onSegment, onCreate, onEdit, store, onCreateTempo
     const key = celebrationKey(h.id, milestone, start)
     if (celebrated.current.has(key)) return false // the same run never celebrates the same badge twice
     celebrated.current.add(key)
+    // These streaks are also badges. This moment is their celebration, so the badge ceremony must not repeat it.
+    if (milestone === 7 || milestone === 30 || milestone === 100) void store.markRewardsSeen({ badges: [`streak-${milestone}`] })
     const reward = store.getSnapshot().data.settings.reward
     if (reward === 'quiet') return false
     haptic(store.getSnapshot().data.settings.haptics, 'success')
@@ -106,6 +110,7 @@ export function HabitsScreen({ onSegment, onCreate, onEdit, store, onCreateTempo
     setCelebration({ milestone, particles: reward === 'full' ? 12 : 8, newBest })
     return true
   }, [store])
+  useEffect(() => { onCelebrating?.(!!celebration); return () => onCelebrating?.(false) }, [celebration, onCelebrating])
   const closeCelebration = useCallback(() => {
     setCelebration((c) => { if (c) { setPopBadge(c.milestone); setTimeout(() => setPopBadge(null), 700) } return null })
   }, [])

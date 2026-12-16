@@ -47,4 +47,7 @@ export const closeout = {
   body: (c: Pick<Challenge, 'length' | 'habitIds'>) => `${c.length} days, every one counted. ${c.habitIds.length === 1 ? 'One habit' : `${c.habitIds.length} habits`}, kept.`,
   done: 'Done',
   view: 'See the challenge',
+  reflect: 'Reflect on this challenge',
+  reflectEdit: 'Edit your reflection',
+  badge: 'New badge: First challenge complete',
 }

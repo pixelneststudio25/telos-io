@@ -25,3 +25,26 @@ export const badgeIcon: Record<BadgeId, IconName> = {
 }
 export const badgesTitle = 'Badges'
 export const nextLabel = 'Next'
+
+/** The sheet that celebrates a new badge. */
+export const ceremony = {
+  title: 'New badge',
+  kicker: 'You earned',
+  also: 'Also earned',
+  done: 'Nice',
+  share: 'Share this',
+  seeAll: 'See all badges',
+  cardKicker: 'New badge',
+  cardNote: 'Couldn’t make the card here.',
+  saved: 'Saved to your downloads.',
+  shareFailed: 'Couldn’t share or save.',
+}
+
+/** The level card on Progress and the level-up pill. */
+export const levelCopy = {
+  title: 'Level',
+  label: 'Level',
+  toNext: (into: number, needed: number, next: number) => `${into} of ${needed} to level ${next}`,
+  note: 'Every completed habit counts. Skips and Shields don’t.',
+  reached: (n: number) => `You reached level ${n}`,
+}
