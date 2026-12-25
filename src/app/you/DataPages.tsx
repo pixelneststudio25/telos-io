@@ -1,4 +1,4 @@
-import { writeAccount } from '../../lib/account'
+import { writeAccount, useAccount } from '../../lib/account'
 import { useEffect, useRef, useState } from 'react'
 import { GoalLine } from '../../components/GoalLine'
 import { ConfirmSheet, SettingsGroup, SettingsRow } from '../../components/settings'
@@ -47,6 +47,7 @@ export function BackupPage({ store, data }: { store: Store; data: Data }) {
 }
 
 export function RestorePage({ store, today }: { store: Store; today: DateKey }) {
+  const signedIn = !!useAccount()
   const toast = useToast()
   const input = useRef<HTMLInputElement>(null)
   const [error, setError] = useState('')
@@ -75,9 +76,9 @@ export function RestorePage({ store, today }: { store: Store; today: DateKey }) 
       <input ref={input} type="file" accept=".json,application/json" aria-label="Backup file" className="sr-only" tabIndex={-1} onChange={(e) => void pick(e.target.files?.[0])} />
       <div className="mt-5"><button type="button" onClick={() => input.current?.click()} className={primary}>Choose backup file</button></div>
       {error && <p role="alert" className="mt-4 rounded-card bg-tint p-4 text-[15px] leading-6 text-danger">{error}</p>}
-      <p className="mt-4 px-1 text-xs leading-5 text-muted">Restoring replaces everything on this phone. You get an Undo for a few seconds afterwards.</p>
+      <p className="mt-4 px-1 text-xs leading-5 text-muted">Restoring replaces everything on this phone. You get an Undo for a few seconds afterwards.{signedIn && ' You’re signed in, so it replaces your synced data too: anything not in the backup is deleted on your other devices.'}</p>
       <ConfirmSheet open={!!pending} onClose={() => setPending(null)} title="Restore this backup?" confirmLabel="Replace my data" busy={busy} onConfirm={() => void confirm()}
-        body={sum ? `This backup has ${plural(sum.habits, 'habit')} and ${plural(sum.days, 'day')} of history, and ${plural(pending!.seasons.length, 'Season')} and ${plural(pending!.challenges.length, 'challenge')}${pending!.reflections.length ? `, plus ${plural(pending!.reflections.filter((r) => !r.deletedAt).length, 'reflection')}` : ''}. It replaces everything on this phone.` : ''} />
+        body={sum ? `This backup has ${plural(sum.habits, 'habit')} and ${plural(sum.days, 'day')} of history, and ${plural(pending!.seasons.length, 'Season')} and ${plural(pending!.challenges.length, 'challenge')}${pending!.reflections.length ? `, plus ${plural(pending!.reflections.filter((r) => !r.deletedAt).length, 'reflection')}` : ''}. It replaces everything on this phone${signedIn ? ' and in your account' : ''}.` : ''} />
     </div>
   )
 }
@@ -126,6 +127,7 @@ export function StoragePage() {
 }
 
 export function ErasePage({ store, data, onDone }: { store: Store; data: Data; onDone: () => void }) {
+  const signedIn = !!useAccount()
   const toast = useToast()
   const [open, setOpen] = useState(false)
   const [word, setWord] = useState('')
@@ -150,6 +152,7 @@ export function ErasePage({ store, data, onDone }: { store: Store; data: Data; o
   return (
     <div className="pb-8">
       <p className="px-1 text-[15px] leading-6">This removes {plural(s.habits, 'habit')}, {plural(s.days, 'day')} of history, notes, Seasons, challenges and settings from this phone. It can’t be undone.</p>
+      {signedIn && <p className="mt-2 px-1 text-sm leading-5">This also signs you out. Your account’s copy stays, and signing in again brings it back.</p>}
       <p className="mt-2 px-1 text-sm text-muted">Last backup: {lastBackupText(data.settings.lastBackupAt)}.</p>
       <div className="mt-5"><button type="button" disabled={backing} onClick={() => void backup()} className={primary}>{backing ? 'Working…' : 'Back up first'}</button></div>
       <button type="button" onClick={() => { setWord(''); setOpen(true) }} className="mt-3 h-14 w-full rounded-control font-semibold text-danger">Erase all data…</button>

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { signInConfigured, useAccount } from '../../lib/account'
-import { SYNC_TEXT, useSyncStatus } from '../../lib/syncStatus'
+import { SYNC_TEXT, useConflict, useSyncStatus } from '../../lib/syncStatus'
+import type { Data } from '../../domain/types'
+import { MergeChoice } from './MergeChoice'
 
 interface GoogleId {
   initialize(o: { client_id: string; nonce: string; callback: (r: { credential: string }) => void }): void
@@ -17,9 +19,10 @@ const loadGoogle = () => new Promise<GoogleId>((resolve, reject) => {
   document.head.appendChild(script)
 })
 
-export function AccountPage() {
+export function AccountPage({ phoneData }: { phoneData: () => Data }) {
   const account = useAccount()
   const sync = useSyncStatus()
+  const conflict = useConflict()
   const slot = useRef<HTMLDivElement>(null)
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
@@ -59,6 +62,7 @@ export function AccountPage() {
           <p className="mt-1 break-all text-sm text-muted">{account.email}</p>
         </section>
         <p role="status" className="mt-4 px-1 text-sm leading-5 text-muted">{SYNC_TEXT[sync]}</p>
+        {conflict && <MergeChoice conflict={conflict} phoneData={phoneData} />}
         {problem && <p role="alert" className="mt-3 px-1 text-sm text-danger">{problem}</p>}
         <button type="button" disabled={busy} onClick={() => void leave()} className="mt-4 h-14 w-full rounded-control bg-tint font-semibold disabled:opacity-40">Sign out</button>
       </div>
