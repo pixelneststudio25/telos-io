@@ -7,12 +7,12 @@ const bodyIds = STARTERS.filter((s) => s.area === 'body').map((s) => s.id)
 
 describe('steps', () => {
   it('starts at Welcome on a first run and at Areas on a replay', () => {
-    expect(stepsFor(emptyDraft(), 'first')).toEqual(['welcome', 'areas', 'name', 'intention'])
-    expect(stepsFor(emptyDraft(), 'replay')).toEqual(['areas', 'name', 'intention'])
+    expect(stepsFor(emptyDraft(), 'first')).toEqual(['welcome', 'areas', 'name', 'intention', 'ready'])
+    expect(stepsFor(emptyDraft(), 'replay')).toEqual(['areas', 'name', 'intention', 'ready'])
   })
   it('adds Starters only once an area is chosen', () => {
     const d = toggleArea(emptyDraft(), 'body')
-    expect(stepsFor(d, 'first')).toEqual(['welcome', 'areas', 'starters', 'name', 'intention'])
+    expect(stepsFor(d, 'first')).toEqual(['welcome', 'areas', 'starters', 'name', 'intention', 'ready'])
   })
   it('numbers every step except Welcome', () => {
     const steps = stepsFor(toggleArea(emptyDraft(), 'body'), 'first')

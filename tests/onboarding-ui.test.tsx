@@ -77,7 +77,7 @@ describe('Areas and Starters', () => {
     await mount()
     click('Get started'); click('Start blank')
     expect(heading('What should we call you?')).toBeTruthy()
-    expect(screen.getByText('2 / 3')).toBeTruthy()
+    expect(screen.getByText('Step 2 of 3')).toBeTruthy()
   })
 })
 
@@ -98,13 +98,13 @@ describe('Finishing', () => {
   it('saves the habits with their times, the name and the intention, and clears the draft', async () => {
     const { store, db } = await mount()
     click('Get started'); area(/^Body/); click('Continue')
-    starter('Drink a glass of water')
+    starter('Drink a glass of water'); click('Continue')
     fireEvent.click(screen.getByRole('radio', { name: 'Morning' }))
     click('Continue')
     type('Your name', 'Ada'); click('Continue')
     expect(heading('Put it in one line')).toBeTruthy()
     expect(sessionStorage.getItem(DRAFT_KEY)).not.toBeNull()
-    type('Your intention', 'Be steady'); click('Start Telos')
+    type('Your intention', 'Be steady'); click('Continue'); click('Start Telos')
     await waitFor(() => expect(isOnboarded(store.getSnapshot().data)).toBe(true))
     const d = store.getSnapshot().data
     expect(d.habits).toHaveLength(1)
@@ -115,7 +115,7 @@ describe('Finishing', () => {
   })
   it('lets you skip everything and still finish setup', async () => {
     const { store } = await mount()
-    click('Get started'); click('Start blank'); click('Skip for now'); click('Skip for now')
+    click('Get started'); click('Start blank'); click('Skip for now'); click('Skip for now'); click('Start Telos')
     await waitFor(() => expect(store.getSnapshot().data.settings.onboarded).toBe(true))
     const d = store.getSnapshot().data
     expect(d.habits).toEqual([])
@@ -124,8 +124,8 @@ describe('Finishing', () => {
   })
   it('says what happened when the save fails, changes nothing, and works on Try again', async () => {
     const { store, db } = await mount()
-    click('Get started'); area(/^Body/); click('Continue'); starter('Drink a glass of water'); click('Continue')
-    click('Skip for now'); 
+    click('Get started'); area(/^Body/); click('Continue'); starter('Drink a glass of water'); click('Continue'); click('Continue')
+    click('Skip for now'); click('Skip for now')
     const spy = vi.spyOn(db.habits, 'bulkPut').mockRejectedValue(new Error('disk full'))
     click('Start Telos')
     const alert = await screen.findByRole('alert')
@@ -142,10 +142,10 @@ describe('Finishing', () => {
 describe('Resuming', () => {
   it('picks up an interrupted setup where it stopped', async () => {
     const draft = { ...emptyDraft(), areas: ['body' as const], picks: [{ id: 'body-glass', timeOfDay: 'evening' as const }], name: 'Ada' }
-    sessionStorage.setItem(DRAFT_KEY, serializeDraft(draft, 'starters'))
+    sessionStorage.setItem(DRAFT_KEY, serializeDraft(draft, 'times'))
     await mount()
-    expect(heading('Pick a few to begin')).toBeTruthy()
-    expect(screen.getByRole('checkbox', { name: 'Drink a glass of water' }).getAttribute('aria-checked')).toBe('true')
+    expect(heading('When will you do them?')).toBeTruthy()
+    
     expect(screen.getByRole('radio', { name: 'Evening' }).getAttribute('aria-checked')).toBe('true')
   })
   it('ignores a damaged draft', async () => {
@@ -186,9 +186,9 @@ describe('Replay setup', () => {
   it('adds habits after the existing ones and keeps the name', async () => {
     const onClose = vi.fn()
     const { store } = await mount({ mode: 'replay', data: existing, onClose })
-    area(/^Body/); click('Continue'); starter('Drink a glass of water'); click('Continue')
+    area(/^Body/); click('Continue'); starter('Drink a glass of water'); click('Continue'); click('Continue')
     expect((screen.getByLabelText('Your name') as HTMLInputElement).value).toBe('Ada')
-    click('Continue'); click('Skip for now')
+    click('Continue'); click('Skip for now'); click('Start Telos')
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     const d = store.getSnapshot().data
     expect(d.habits.map((h) => h.id)[0]).toBe('old')
