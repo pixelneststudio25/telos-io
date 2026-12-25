@@ -35,7 +35,7 @@ const type = (label: string, value: string) => fireEvent.change(screen.getByLabe
 describe('Welcome', () => {
   it('offers Get started and a backup, and leads to Areas', async () => {
     await mount()
-    expect(heading('Welcome to Telos')).toBeTruthy()
+    expect(heading('What are you working toward?')).toBeTruthy()
     expect(btn('I have a backup')).toBeTruthy()
     click('Get started')
     expect(heading('What do you want to work on?')).toBeTruthy()
@@ -102,7 +102,7 @@ describe('Finishing', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Morning' }))
     click('Continue')
     type('Your name', 'Ada'); click('Continue')
-    expect(heading('What are you building toward?')).toBeTruthy()
+    expect(heading('Put it in one line')).toBeTruthy()
     expect(sessionStorage.getItem(DRAFT_KEY)).not.toBeNull()
     type('Your intention', 'Be steady'); click('Start Telos')
     await waitFor(() => expect(isOnboarded(store.getSnapshot().data)).toBe(true))
@@ -151,7 +151,7 @@ describe('Resuming', () => {
   it('ignores a damaged draft', async () => {
     sessionStorage.setItem(DRAFT_KEY, '{oops')
     await mount()
-    expect(heading('Welcome to Telos')).toBeTruthy()
+    expect(heading('What are you working toward?')).toBeTruthy()
   })
 })
 

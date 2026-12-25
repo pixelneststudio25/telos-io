@@ -50,7 +50,7 @@ describe('Setup hands over to the app tour', () => {
     const s = await store(dataWith())
     const { container } = render(<ToastProvider><OnboardingFlow store={s} mode="first" /></ToastProvider>)
     const marks = () => [...container.querySelectorAll('svg')].filter((el) => el.getAttribute('viewBox') === '38.6 0 1396.8 1716')
-    expect(marks().map((m) => m.getAttribute('height'))).toEqual(['88'])
+    expect(marks().map((m) => m.getAttribute('height'))).toEqual(['56'])
     fireEvent.click(btn('Get started'))
     await screen.findByRole('heading', { level: 1, name: 'What do you want to work on?' })
     await waitFor(() => expect(marks().map((m) => m.getAttribute('height'))).toEqual(['22']))
