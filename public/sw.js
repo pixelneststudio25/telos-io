@@ -32,6 +32,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET' || !BUILD.files.length) return
   const url = new URL(req.url)
   if (url.origin !== self.location.origin || url.pathname === '/sw.js') return
+  if (url.pathname.endsWith('.html') && url.pathname !== '/index.html') return // real pages (privacy, terms), not the app
   if (req.mode === 'navigate') { event.respondWith(shell(req)); return }
   if (RUNTIME.test(url.pathname) || BUILD.files.includes(url.pathname)) event.respondWith(assetFirst(req))
 })
@@ -44,7 +45,7 @@ async function shell(req) {
 
 async function assetFirst(req) {
   const cache = await caches.open(CACHE)
-  const hit = await cache.match(req)
+  const hit = await cache.match(req, { ignoreVary: true }) // same file whatever headers the server varies on
   if (hit) return hit
   const res = await fetch(req)
   if (res.ok && res.type === 'basic') await cache.put(req, res.clone())
