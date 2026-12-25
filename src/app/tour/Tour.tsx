@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { m, useReducedMotion } from 'motion/react'
 import { claimSessionPrompt } from '../../lib/sessionPrompt'
@@ -152,8 +152,9 @@ export function Tour({ screen, doneToday, adding, reward, blocked = false, onVis
   useEffect(() => { if (!state.active) onEndRef.current?.() }, [state.active])
 
   // Action: tapping the highlighted control. The tap itself carries on to the control as normal.
+  // A layout effect, so the listener exists as soon as the mark is drawn and an instant tap is not lost.
   const clickStep = visible && step?.by === 'click' ? step.id : null
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!clickStep) return
     const onClick = (e: MouseEvent) => { const el = findAnchor(clickStep); if (el && e.target instanceof Node && el.contains(e.target)) finish(clickStep) }
     document.addEventListener('click', onClick, true)
@@ -161,7 +162,7 @@ export function Tour({ screen, doneToday, adding, reward, blocked = false, onVis
   }, [clickStep, finish])
 
   // Escape hides this mark until the next visit to the screen.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!visible || !stepId) return
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setHiddenId(stepId) }
     document.addEventListener('keydown', onKey)

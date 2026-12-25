@@ -8,6 +8,9 @@ export const RANGES: { key: RangeKey; label: string; long: string }[] = [
   { key: 'quarter', label: '3 months', long: 'Last 90 days' },
   { key: 'all', label: 'All', long: 'All time' },
 ]
+export const highlightsRow = { title: 'Highlights', note: 'Last week, your next badge and more' }
+export const highlightsTitle = 'Highlights'
+export const highlightsEmpty = 'Nothing to highlight yet. Keep going and cards will appear here.'
 export const rangeLong = (key: RangeKey) => RANGES.find((r) => r.key === key)?.long ?? ''
 
 /** One plain sentence under the big number. */

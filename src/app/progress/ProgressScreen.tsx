@@ -1,6 +1,7 @@
 import { useBackLayer } from '../../lib/backstack'
 import { m, useReducedMotion } from 'motion/react'
-import { useEffect, useMemo, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
+import { Icon } from '../../icons'
 import { DigitRoll } from '../../components/DigitRoll'
 import { EmptyState } from '../../components/EmptyState'
 import { GoalLine } from '../../components/GoalLine'
@@ -16,7 +17,7 @@ import { ChallengeDetail } from '../challenges/ChallengeDetail'
 import { ChallengeHistory } from '../challenges/ChallengeHistory'
 import { ChallengeSection } from '../challenges/ChallengeSection'
 import { StartChallengeSheet, prefillFrom, type StartPrefill } from '../challenges/StartChallengeSheet'
-import { heroSentence, honestCopy, liveSummary, rangeLong } from './copy'
+import { heroSentence, highlightsRow, honestCopy, liveSummary, rangeLong } from './copy'
 import { HabitBars } from './HabitBars'
 import { derivedBadges } from '../../domain/badges'
 import { BadgesCard } from './BadgesCard'
@@ -27,6 +28,8 @@ import { RecapCard } from './RecapCard'
 import { YearCard } from './YearCard'
 import { useInsight } from './useInsight'
 import { RangeControl } from './RangeControl'
+
+const HighlightsPage = lazy(() => import('./HighlightsPage').then((m) => ({ default: m.HighlightsPage })))
 
 function Tile({ label, value, note, item }: { label: string; value: number | string; note: string; item: ReturnType<typeof riseItem> }) {
   return (
@@ -63,7 +66,7 @@ function Hero({ s, onlyWeekly, item }: { s: RangeStats; onlyWeekly: boolean; ite
   )
 }
 
-type Page = { kind: 'list' } | { kind: 'challenge'; id: string } | { kind: 'history' }
+type Page = { kind: 'list' } | { kind: 'challenge'; id: string } | { kind: 'history' } | { kind: 'highlights' }
 
 export function ProgressScreen({ goTo, progress, todayLabel, data, today, onOpenHabit, store, openChallengeId, onOpenedChallenge }: {
   goTo: (t: TabId) => void; progress?: HeaderProgress; todayLabel?: string; data: Data; today: DateKey
@@ -111,6 +114,10 @@ export function ProgressScreen({ goTo, progress, todayLabel, data, today, onOpen
     return <Screen id="progress">{pushed('history', <ChallengeHistory data={data} today={today} onBack={() => setPage({ kind: 'list' })} onOpen={(id) => setPage({ kind: 'challenge', id })} />)}</Screen>
   }
 
+  if (store && page.kind === 'highlights') {
+    return <Screen id="progress">{pushed('highlights', <Suspense fallback={null}><HighlightsPage data={data} today={today} store={store} goTo={goTo} onBack={() => setPage({ kind: 'list' })} /></Suspense>)}</Screen>
+  }
+
   return (
     <Screen id="progress">
       {forceSkeleton() ? <ProgressSkeleton /> : !hasHabits ? (
@@ -122,6 +129,12 @@ export function ProgressScreen({ goTo, progress, todayLabel, data, today, onOpen
         <>
           {header}
           <RangeControl value={range} onChange={setRange} />
+          {store && (
+            <button type="button" data-testid="highlights-row" onClick={() => setPage({ kind: 'highlights' })} className="mt-4 flex min-h-14 w-full items-center justify-between gap-3 rounded-card bg-tint px-4 py-3 text-left">
+              <span className="min-w-0"><span className="block text-[16px] font-semibold">{highlightsRow.title}</span><span className="block text-sm text-muted">{highlightsRow.note}</span></span>
+              <span aria-hidden="true" className="text-muted"><Icon name="chevronRight" size={18} /></span>
+            </button>
+          )}
           <p className="sr-only" role="status" aria-live="polite">{liveSummary(stats, stats.rate === null)}</p>
           <m.div variants={stackParent(reduced)} initial="hidden" animate="show">
             <Hero s={stats} onlyWeekly={onlyWeekly} item={item} />
