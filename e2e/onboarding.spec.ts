@@ -14,7 +14,7 @@ const settle = (page: Page) => page.waitForTimeout(700) // the sideways slide is
 
 async function fresh(page: Page) {
   await page.goto('/')
-  await expect(h1(page, 'Welcome to Telos')).toBeVisible({ timeout: 10_000 })
+  await expect(h1(page, 'What are you working toward?')).toBeVisible({ timeout: 10_000 })
   await settle(page)
 }
 
@@ -58,7 +58,7 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page.getByTestId('greeting-preview')).toContainText('Ada')
       await audit(page, 'Name', `name-${tag}`)
       await (await only(page, 'Continue')).click()
-      await expect(h1(page, 'What are you building toward?')).toBeVisible()
+      await expect(h1(page, 'Put it in one line')).toBeVisible()
       await audit(page, 'Intention', `intention-${tag}`)
       await page.getByRole('button', { name: 'Start Telos' }).click()
       await expect(page.getByRole('checkbox', { name: `Mark ${WATER} done` })).toBeVisible()
@@ -83,7 +83,7 @@ test('Setup: the Name step stays usable at 320 px with the keyboard open', async
   await expect(await only(page, 'Continue')).toBeInViewport()
   await input.fill('Ada')
   await (await only(page, 'Continue')).click()
-  await expect(h1(page, 'What are you building toward?')).toBeVisible()
+  await expect(h1(page, 'Put it in one line')).toBeVisible()
   await page.getByLabel('Your intention').focus()
   await expect(page.getByLabel('Your intention')).toBeInViewport()
   await expect(page.getByRole('button', { name: 'Start Telos' })).toBeInViewport()
@@ -123,7 +123,7 @@ test('Setup: can be done by keyboard alone, and focus moves to each step title',
   await page.getByLabel('Your name').focus()
   await page.keyboard.type('Ada')
   await page.keyboard.press('Enter')
-  await focusIsTitle('What are you building toward?')
+  await focusIsTitle('Put it in one line')
   await page.getByLabel('Your intention').focus()
   await page.keyboard.press('Enter')
   await expect(page.getByRole('checkbox', { name: `Mark ${WATER} done` })).toBeVisible()
@@ -160,7 +160,7 @@ test('Back path: Back and the phone’s Back button go one step back and keep th
   await page.goBack()
   await expect(h1(page, 'What do you want to work on?')).toBeVisible()
   await (await only(page, 'Back')).click()
-  await expect(h1(page, 'Welcome to Telos')).toBeVisible()
+  await expect(h1(page, 'What are you working toward?')).toBeVisible()
 })
 
 test('Draft survives a reload and resumes the same step with the same picks', async ({ page }) => {
@@ -192,13 +192,13 @@ test('Offline: setup completes with the network cut mid-session', async ({ page,
 // Pass 10: the service worker keeps the app, so a cold start with no network still opens setup.
 test('Offline: a cold start with no network still opens setup', async ({ page, context }) => {
   await page.goto('/')
-  await expect(h1(page, 'Welcome to Telos')).toBeVisible({ timeout: 10_000 })
+  await expect(h1(page, 'What are you working toward?')).toBeVisible({ timeout: 10_000 })
   // Wait until the worker is controlling the page, which means everything is saved.
   await page.evaluate(async () => { await navigator.serviceWorker.ready })
   await page.waitForFunction(() => !!navigator.serviceWorker.controller)
   await context.setOffline(true)
   await page.reload()
-  await expect(h1(page, 'Welcome to Telos')).toBeVisible({ timeout: 10_000 })
+  await expect(h1(page, 'What are you working toward?')).toBeVisible({ timeout: 10_000 })
 })
 
 test('The 60-second test: fresh profile to first completed habit', async ({ page }, info) => {
@@ -207,7 +207,7 @@ test('The 60-second test: fresh profile to first completed habit', async ({ page
   const tap = async (target: ReturnType<Page['getByRole']>) => { taps++; await target.click() }
   const start = Date.now()
   await page.goto('/')
-  await expect(h1(page, 'Welcome to Telos')).toBeVisible({ timeout: 10_000 })
+  await expect(h1(page, 'What are you working toward?')).toBeVisible({ timeout: 10_000 })
   await tap(page.getByRole('button', { name: 'Get started' }))
   await tap(page.getByRole('checkbox', { name: /^Body/ }))
   await tap(await only(page, 'Continue'))

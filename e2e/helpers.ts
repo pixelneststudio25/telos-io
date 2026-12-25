@@ -6,7 +6,7 @@ export async function skipSetup(page: Page) {
   await page.getByRole('button', { name: 'Get started' }).click()
   await page.getByRole('button', { name: 'Start blank' }).click()
   await (await only(page, 'Skip for now')).click()
-  await expect(page.getByRole('heading', { level: 1, name: 'What are you building toward?' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Put it in one line' })).toBeVisible()
   await (await only(page, 'Skip for now')).click()
   await expect(page.getByText('Start with one habit')).toBeVisible()
   // Setup starts the app tour, whose cards can sit over the controls a layout check needs to tap.
