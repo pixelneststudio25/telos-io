@@ -5,6 +5,7 @@ export interface Account { id: string; name: string; email: string; /** 96 px da
 
 export const ACCOUNT_KEY = 'telos.account'
 export const AUTH_KEY = 'telos.auth' // the Supabase session
+export const SYNC_KEY = 'telos.sync' // present while this phone's sync record is valid
 
 const listeners = new Set<() => void>()
 let cacheRaw: string | null = null

@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
 import { AUTH_KEY, writeAccount } from './account'
+import type { Remote, Row } from './sync'
 
 /** Loaded only when someone opens the Account page or signs out, so it costs nothing at first start. */
 let client: SupabaseClient | undefined
@@ -55,4 +56,19 @@ export async function signOut(): Promise<void> {
   try { await supabase().auth.signOut({ scope: 'local' }) } catch { /* offline: the local session is removed below */ }
   try { localStorage.removeItem(AUTH_KEY) } catch { /* storage unavailable */ }
   writeAccount(null)
+}
+
+/** The `records` table, as the sync engine sees it. Row Level Security limits every call to this person. */
+export function supabaseRemote(): Remote {
+  return {
+    async pull(cursor) {
+      const { data, error } = await supabase().from('records').select('kind,id,data,edited_at,deleted_at,server_seq').gt('server_seq', cursor).order('server_seq').limit(500)
+      if (error) throw error
+      return data as Row[]
+    },
+    async push(rows) {
+      const { error } = await supabase().from('records').upsert(rows, { onConflict: 'user_id,kind,id' })
+      if (error) throw error
+    },
+  }
 }

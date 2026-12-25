@@ -1,4 +1,4 @@
-import { ACCOUNT_KEY, AUTH_KEY } from '../lib/account'
+import { ACCOUNT_KEY, AUTH_KEY, SYNC_KEY } from '../lib/account'
 import { useSyncExternalStore } from 'react'
 import type { Challenge, ChallengeEndReason, Data, DateKey, Habit, HabitNote, Log, Reflection, Season, Settings, TimerState } from '../domain/types'
 import { CHALLENGE_LENGTHS, evaluateChallenge, habitProblem, isChallengeOpen } from '../domain/challenge'
@@ -15,7 +15,7 @@ import { INSTALL_DISMISS_KEY } from '../lib/install'
 import { NOTIFY_ASKED_KEY } from '../lib/notifyAsk'
 
 /** Small per-device conveniences kept in localStorage. Erasing everything clears them too, including the old pre-redesign state. */
-export const DEVICE_KEYS = ['telos.v1', 'telos.insight.last', 'telos.greetedOn', LEGACY_HINT_KEY, TOUR_KEY, CAROUSEL_KEY, NAME_PROMPT_KEY, INSTALL_DISMISS_KEY, NOTIFY_ASKED_KEY, ACCOUNT_KEY, AUTH_KEY]
+export const DEVICE_KEYS = ['telos.v1', 'telos.insight.last', 'telos.greetedOn', LEGACY_HINT_KEY, TOUR_KEY, CAROUSEL_KEY, NAME_PROMPT_KEY, INSTALL_DISMISS_KEY, NOTIFY_ASKED_KEY, ACCOUNT_KEY, AUTH_KEY, SYNC_KEY]
 
 const newChallengeId = () => typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `c-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 
@@ -899,6 +899,11 @@ export class Store {
     const levelSeen = Math.max(cur.levelSeen, Math.floor(seen.level ?? 0))
     if (badgesSeen.length === cur.badgesSeen.length && levelSeen === cur.levelSeen) return
     await this.updateSettings({ rewards: { badgesSeen, levelSeen } })
+  }
+  /** Takes in the merged result of a sync. The screen updates at once; the database follows in the same order as other writes. */
+  async applySynced(data: Data): Promise<void> {
+    this.commit({ data })
+    await replaceAll(this.db, data).catch(this.onError)
   }
   async updateSettings(patch: Partial<Settings>) {
     const settings = { ...this.snap.data.settings, ...patch }
