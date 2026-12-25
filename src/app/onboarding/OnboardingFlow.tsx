@@ -17,7 +17,7 @@ import { readBackupFile } from '../you/dataActions'
 import { greetingWord } from '../Screens'
 import { firstName } from '../you/NamePage'
 import { ONBOARDING_COPY as C } from './copy'
-import { Band, GoogleButton, WelcomeSky } from './visuals'
+import { GoogleButton, STAGE_H, Stage, WelcomeSky } from './visuals'
 import { useAccount } from '../../lib/account'
 import {
   DRAFT_KEY, INTENTION_MAX, NAME_MAX, TIMES, emptyDraft, parseDraft, serializeDraft, setPickTime, stepNumbers, stepsFor,
@@ -27,7 +27,7 @@ import {
 const newId = () => typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `h-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
 
 /** Steps in their fixed order, so a move is sideways forward or back whatever the path taken. */
-const ORDER: readonly StepId[] = ['welcome', 'areas', 'starters', 'name', 'intention']
+const ORDER: readonly StepId[] = ['welcome', 'areas', 'starters', 'times', 'name', 'intention', 'ready']
 /** Starter rows rise one after another after the step has slid in, at most five staggered. */
 const ROW_DELAY = 0.18
 const ROW_STAGGER_MAX = 5
@@ -129,25 +129,19 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
 
   const shell = (h1: string, body: string, content: ReactNode, footer: ReactNode) => (
     <div className="flex min-h-[100dvh] flex-col">
-      <header className="relative flex h-14 items-center justify-between pt-[var(--safe-t)]">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 flex h-14 items-center justify-center text-ink">
-          <m.div layoutId={reduced ? undefined : 'telos-mark'} transition={reduced ? undefined : spring.soft}><Logo height={22} /></m.div>
-        </div>
-        {idx > 0 || mode === 'replay'
-          ? <button type="button" onClick={back} aria-label={idx > 0 ? 'Back' : 'Close'} className="-ml-3 grid size-12 place-items-center text-muted"><Icon name={idx > 0 ? 'chevronLeft' : 'close'} size={22} /></button>
-          : <span className="size-12" />}
-        {numbers && <p className="text-sm font-medium text-muted" aria-hidden="true">{numbers.n} / {numbers.total}</p>}
-      </header>
-      <p className="sr-only" role="status" aria-live="polite">{numbers ? C.steps(numbers.n, numbers.total) : ''}</p>
-      <main className="flex-1 pb-6">
-        {step !== 'welcome' && <Band step={step} />}
-        <h1 ref={title} tabIndex={-1} className="serif mt-4 text-[32px] leading-[36px] outline-none focus-visible:outline-none">{h1}</h1>
+      <main className="flex-1 pb-6" style={{ paddingTop: STAGE_H }}>
+        <h1 ref={title} tabIndex={-1} className="serif text-[32px] leading-[36px]" style={{ outline: 'none' }}>{h1}</h1>
         <p className="mt-2 text-[16px] leading-6 text-muted">{body}</p>
         <div className="mt-6">{content}</div>
       </main>
       <footer className="sticky bottom-0 -mx-5 grid gap-1 bg-[var(--bg)] px-5 pb-[calc(var(--safe-b)+12px)] pt-3">{footer}</footer>
     </div>
   )
+  const tile = (on: boolean) => `relative flex h-full w-full flex-col items-start gap-3 rounded-card bg-surface p-4 text-left ring-2 transition active:scale-[.97] ${on ? 'ring-[var(--accent)]' : 'ring-transparent'}`
+  const tick = <span className="absolute right-3 top-3 text-accent"><Icon name="check" size={18} /></span>
+  const chosen = toStarterPicks(draft)
+  const badge = 'grid size-10 shrink-0 place-items-center rounded-[14px] bg-tint text-muted'
+  const TIME_ICON = { morning: 'sunrise', afternoon: 'sun', evening: 'moon', anytime: 'clock' } as const
 
   let screen: ReactNode
   if (step === 'welcome') {
@@ -156,15 +150,14 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
         <WelcomeSky />
         <main className="relative flex flex-1 flex-col items-center text-center text-[#14222b]">
           <m.div layoutId={reduced ? undefined : 'telos-mark'} transition={reduced ? undefined : spring.soft}><Logo key={revealed ? 'drawn' : 'waiting'} height={56} drawLine /></m.div>
-          <h1 ref={title} tabIndex={-1} className="serif mt-8 text-[34px] leading-[38px] outline-none focus-visible:outline-none">{C.welcome.title}</h1>
+          <h1 ref={title} tabIndex={-1} className="serif mt-8 text-[34px] leading-[38px]" style={{ outline: 'none' }}>{C.welcome.title}</h1>
           <p className="mx-auto mt-3 max-w-[30ch] text-[16px] leading-6">{C.welcome.body}</p>
         </main>
         <div className="relative grid gap-2 text-white">
           <button type="button" className="h-14 w-full rounded-control bg-[#1f7a8c] font-semibold text-white" onClick={next}>{C.welcome.start}</button>
           {!account && <GoogleButton onProblem={setRestoreError} />}
           <input ref={fileInput} type="file" accept=".json,application/json" aria-label="Backup file" className="sr-only" tabIndex={-1} onChange={(e) => void pickFile(e.target.files?.[0])} />
-          <button type="button" className="h-14 w-full rounded-control bg-white/15 font-semibold backdrop-blur" onClick={() => fileInput.current?.click()}>{C.welcome.restore}</button>
-          <p className="text-center text-sm">{C.welcome.restoreHint}</p>
+          <button type="button" className="h-12 w-full font-semibold" onClick={() => fileInput.current?.click()}>{C.welcome.restore}</button>
           <p className="text-center text-sm"><a className="underline" href="/privacy.html">Privacy policy</a> <span aria-hidden="true">|</span> <a className="underline" href="/terms.html">Terms</a></p>
           {restoreError && <p role="alert" className="text-center text-sm">{restoreError}</p>}
         </div>
@@ -172,16 +165,16 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
     )
   } else if (step === 'areas') {
     screen = shell(C.areas.title, C.areas.body,
-      <div role="group" aria-label="Areas" className="grid gap-3">
-        <p role="status" className="text-sm text-muted">{C.areas.hint(draft.areas.length)}</p>
+      <div role="group" aria-label="Areas" className="grid grid-cols-2 gap-3">
+        <p role="status" className="col-span-2 text-sm text-muted">{C.areas.hint(draft.areas.length)}</p>
         {AREAS.map((a) => {
           const on = draft.areas.includes(a.id)
           return (
             <button key={a.id} type="button" role="checkbox" aria-checked={on} onClick={() => setDraft((d) => toggleArea(d, a.id))}
-              className={`flex min-h-16 w-full items-center justify-between gap-3 rounded-card bg-surface p-4 text-left ring-2 ${on ? 'ring-[var(--accent)]' : 'ring-transparent'}`}>
-              <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-[14px] bg-tint text-muted"><Icon name={startersFor(a.id)[0].icon} size={21} /></span>
-              <span className="flex-1"><span className="block font-semibold">{a.title}</span><span className="block text-sm text-muted">{a.line}</span></span>
-              {on && <Icon name="check" size={18} />}
+              className={`${tile(on)} last:col-span-2`}>
+              <span aria-hidden="true" className={badge}><Icon name={startersFor(a.id)[0].icon} size={21} /></span>
+              <span><span className="block font-semibold leading-5">{a.title}</span><span className="mt-1 block text-sm text-muted">{a.line}</span></span>
+              {on && tick}
             </button>
           )
         })}
@@ -200,7 +193,7 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
         {AREAS.filter((a) => draft.areas.includes(a.id)).map((a) => (
           <section key={a.id} aria-label={a.title} className="mb-6">
             <h2 className="mb-2 px-1 text-[13px] font-semibold text-muted">{a.title}</h2>
-            <ul className="grid gap-2">
+            <ul className="grid grid-cols-2 gap-3">
               {startersFor(a.id).map((s) => {
                 const pick = draft.picks.find((p) => p.id === s.id)
                 const hue = hueOf(s)
@@ -211,20 +204,11 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
                     initial={reduced ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
                     transition={reduced ? { duration: duration.feedback } : { ...spring.soft, delay: ROW_DELAY + order * stagger.step }}>
                     <button type="button" role="checkbox" aria-checked={!!pick} aria-disabled={blocked || undefined} onClick={() => { if (!blocked) setDraft((d) => togglePick(d, s.id)) }}
-                      className={`flex min-h-14 w-full items-center gap-3 p-3 text-left ${blocked ? 'opacity-45' : ''}`}>
-                      <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-[14px] bg-tint text-muted"
-                        style={hue === null ? undefined : { background: `hsl(${hue} 80% 55% / 0.14)`, color: `hsl(${hue} 60% var(--lightness))` }}><Icon name={s.icon} size={21} /></span>
-                      <span className="min-w-0 flex-1 font-medium">{s.name}</span>
-                      {pick && <Icon name="check" size={18} />}
+                      className={`relative flex h-full min-h-28 w-full flex-col items-start gap-3 p-4 text-left ${blocked ? 'opacity-45' : ''}`}>
+                      <span aria-hidden="true" className={badge} style={hue === null ? undefined : { background: `hsl(${hue} 80% 55% / 0.14)`, color: `hsl(${hue} 60% var(--lightness))` }}><Icon name={s.icon} size={21} /></span>
+                      <span className="font-medium leading-5">{s.name}</span>
+                      {pick && tick}
                     </button>
-                    {pick && (
-                      <div role="radiogroup" aria-label={`${C.starters.when} ${s.name}`} className="flex flex-wrap gap-2 px-3 pb-3">
-                        {TIMES.map((t) => (
-                          <button key={t} type="button" role="radio" aria-checked={pick.timeOfDay === t} onClick={() => setDraft((d) => setPickTime(d, s.id, t))}
-                            className={`min-h-12 rounded-full px-4 text-sm font-semibold ${pick.timeOfDay === t ? 'bg-ink text-on-ink' : 'bg-tint text-muted'}`}>{C.starters.times[t]}</button>
-                        ))}
-                      </div>
-                    )}
                   </m.li>
                 )
               })}
@@ -236,6 +220,22 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
         <button type="button" className={primary} disabled={draft.picks.length === 0} onClick={next}>{C.starters.next}</button>
         <button type="button" className={quiet} onClick={() => { setDraft((d) => ({ ...d, picks: [] })); next() }}>{C.starters.skip}</button>
       </>)
+  } else if (step === 'times') {
+    screen = shell(C.times.title, C.times.body,
+      <ul className="grid gap-3">
+        {chosen.map(({ starter, timeOfDay }) => (
+          <li key={starter.id} className="rounded-card bg-surface p-4">
+            <p className="flex items-center gap-3 font-semibold"><span aria-hidden="true" className={badge}><Icon name={starter.icon} size={21} /></span>{starter.name}</p>
+            <div role="radiogroup" aria-label={`${C.starters.when} ${starter.name}`} className="mt-3 grid grid-cols-2 gap-2">
+              {TIMES.map((t) => (
+                <button key={t} type="button" role="radio" aria-checked={timeOfDay === t} onClick={() => setDraft((d) => setPickTime(d, starter.id, t))}
+                  className={`flex min-h-12 items-center justify-center gap-2 rounded-full text-sm font-semibold transition active:scale-95 ${timeOfDay === t ? 'bg-ink text-on-ink' : 'bg-tint text-muted'}`}><Icon name={TIME_ICON[t]} size={18} />{C.starters.times[t]}</button>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ul>,
+      <button type="button" className={primary} onClick={next}>{C.times.next}</button>)
   } else if (step === 'name') {
     const first = firstName(draft.name)
     const hello = greetingWord(new Date().getHours())
@@ -254,13 +254,38 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
         <button type="button" className={primary} disabled={!draft.name.trim()} onClick={next}>{C.name.next}</button>
         <button type="button" className={quiet} onClick={() => { setName(''); next() }}>{C.name.skip}</button>
       </>)
-  } else {
+  } else if (step === 'intention') {
     screen = shell(C.intention.title, C.intention.body,
       <>
         <label htmlFor="ob-intention" className="mb-2 block px-1 text-[13px] font-semibold text-muted">{C.intention.label}</label>
         <input id="ob-intention" value={draft.intention} maxLength={INTENTION_MAX} placeholder={C.intention.placeholder} enterKeyHint="done"
           onChange={(e) => setIntention(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !busy) void finish(true) }}
           className="h-14 w-full rounded-control bg-surface px-4 text-[17px] outline-none ring-1 ring-[var(--line)] focus:ring-2 focus:ring-accent" />
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {C.intention.ideas.map((idea) => (
+            <button key={idea} type="button" aria-pressed={draft.intention === idea} onClick={() => setIntention(idea)}
+              className={`min-h-14 rounded-control px-3 text-sm font-medium transition active:scale-95 ${draft.intention === idea ? 'bg-ink text-on-ink' : 'bg-tint text-muted'}`}>{idea}</button>
+          ))}
+        </div>
+      </>,
+      <>
+        <button type="button" className={primary} onClick={next}>{C.intention.next}</button>
+        <button type="button" className={quiet} onClick={() => { setIntention(''); next() }}>{C.intention.skip}</button>
+      </>)
+  } else {
+    screen = shell(C.ready.title(firstName(draft.name)), chosen.length ? C.ready.body : C.ready.empty,
+      <>
+        {draft.intention && <p className="serif mb-4 text-[20px] leading-7">{draft.intention}</p>}
+        <ul className="grid gap-2">
+          {[...chosen].sort((x, y) => TIMES.indexOf(x.timeOfDay) - TIMES.indexOf(y.timeOfDay)).map(({ starter, timeOfDay }, i) => (
+            <m.li key={starter.id} className="flex items-center gap-3 rounded-card bg-surface p-3"
+              initial={reduced ? { opacity: 0 } : { opacity: 0, y: -24 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring.soft, delay: ROW_DELAY + i * 0.12 }}>
+              <span aria-hidden="true" className={badge}><Icon name={starter.icon} size={21} /></span>
+              <span className="flex-1 font-medium">{starter.name}</span>
+              <span className="text-sm text-muted">{C.starters.times[timeOfDay]}</span>
+            </m.li>
+          ))}
+        </ul>
         {error && (
           <div role="alert" className="mt-4 rounded-card bg-surface p-4">
             <p className="font-semibold">{C.error.title}</p>
@@ -268,15 +293,22 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
           </div>
         )}
       </>,
-      <>
-        <button type="button" className={primary} disabled={busy} onClick={() => void finish(true)}>{busy ? 'Saving…' : error ? C.error.retry : C.intention.finish}</button>
-        <button type="button" className={quiet} disabled={busy} onClick={() => { setIntention(''); void finish(false) }}>{C.intention.skip}</button>
-      </>)
+      <button type="button" className={primary} disabled={busy} onClick={() => void finish(true)}>{busy ? 'Saving…' : error ? C.error.retry : C.ready.finish}</button>)
   }
 
   return (
     <div className="fixed inset-0 z-[60] overflow-y-auto overflow-x-hidden bg-[var(--bg)]">
       <div className="relative mx-auto max-w-[480px] px-5">
+        {step !== 'welcome' && (
+          <>
+            <Stage step={step} />
+            <div className="absolute inset-x-2 top-[calc(var(--safe-t)+4px)] z-10 flex items-center gap-2">
+              <button type="button" onClick={back} aria-label={idx > 0 ? 'Back' : 'Close'} className="grid size-12 place-items-center text-ink"><Icon name={idx > 0 ? 'chevronLeft' : 'close'} size={22} /></button>
+              <div aria-hidden="true" className="mr-4 h-0.5 flex-1 overflow-hidden rounded-full bg-[var(--line)]"><div className="h-full origin-left bg-[#c9a227] transition-transform duration-500" style={{ transform: `scaleX(${ORDER.indexOf(step) / (ORDER.length - 1)})` }} /></div>
+            </div>
+            <p className="sr-only" role="status" aria-live="polite">{numbers ? C.steps(numbers.n, numbers.total) : ''}</p>
+          </>
+        )}
         <AnimatePresence mode="popLayout" custom={dir} initial={false}>
           <m.div key={step} custom={dir} variants={slideStep(reduced)} initial="enter" animate="center" exit="exit">{screen}</m.div>
         </AnimatePresence>

@@ -27,6 +27,8 @@ export const ONBOARDING_COPY = {
     next: 'Continue',
     skip: 'Skip for now',
   },
+  times: { title: 'When will you do them?', body: 'A rough time is enough. Anytime works too.', next: 'Continue' },
+  ready: { title: (n: string) => (n ? `You’re set, ${n}` : 'You’re set'), body: 'Here is your first day.', empty: 'Your Today starts clear. Add a habit whenever you like.', finish: 'Start Telos' },
   name: {
     title: 'What should we call you?',
     body: 'Your first name appears in your greeting and on your avatar.',
@@ -39,7 +41,8 @@ export const ONBOARDING_COPY = {
     body: 'One line, just for you. You’ll see it now and then on Today.',
     label: 'Your intention',
     placeholder: 'For example: be steadier, every day',
-    finish: 'Start Telos',
+    next: 'Continue',
+    ideas: ['Be steadier, every day', 'Look after my health', 'Finish what I start', 'Make room for calm'],
     skip: 'Skip for now',
   },
   error: {

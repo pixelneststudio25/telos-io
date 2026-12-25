@@ -1,7 +1,7 @@
 import { AREAS, MAX_STARTERS, STARTERS, type AreaId, type StarterPick } from '../../domain/starters'
 import type { TimeOfDay } from '../../domain/types'
 
-export type StepId = 'welcome' | 'areas' | 'starters' | 'name' | 'intention'
+export type StepId = 'welcome' | 'areas' | 'starters' | 'times' | 'name' | 'intention' | 'ready'
 export type FlowMode = 'first' | 'replay'
 
 export interface Pick { id: string; timeOfDay: TimeOfDay }
@@ -18,13 +18,14 @@ export const emptyDraft = (): Draft => ({ areas: [], picks: [], name: '', intent
 export function stepsFor(draft: Draft, mode: FlowMode): StepId[] {
   const steps: StepId[] = mode === 'first' ? ['welcome', 'areas'] : ['areas']
   if (draft.areas.length > 0) steps.push('starters')
-  steps.push('name', 'intention')
+  if (draft.picks.length > 0) steps.push('times')
+  steps.push('name', 'intention', 'ready')
   return steps
 }
 
 /** "Step 2 of 4" counts every step except Welcome. Welcome has no number. */
 export function stepNumbers(steps: StepId[], step: StepId): { n: number; total: number } | null {
-  const numbered: StepId[] = steps.filter((s) => s !== 'welcome')
+  const numbered: StepId[] = steps.filter((s) => s !== 'welcome' && s !== 'ready')
   const i = numbered.indexOf(step)
   return i === -1 ? null : { n: i + 1, total: numbered.length }
 }
@@ -61,7 +62,7 @@ export function toStarterPicks(d: Draft): StarterPick[] {
 export const serializeDraft = (d: Draft, step: StepId): string => JSON.stringify({ v: 1, step, ...d })
 
 const isTime = (x: unknown): x is TimeOfDay => typeof x === 'string' && (TIMES as readonly string[]).includes(x)
-const STEP_IDS: readonly StepId[] = ['welcome', 'areas', 'starters', 'name', 'intention']
+const STEP_IDS: readonly StepId[] = ['welcome', 'areas', 'starters', 'times', 'name', 'intention', 'ready']
 
 /** Reads a saved draft defensively. Anything unknown or malformed is dropped, never thrown. */
 export function parseDraft(text: string | null): { draft: Draft; step: StepId } | null {
