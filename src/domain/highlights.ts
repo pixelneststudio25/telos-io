@@ -80,8 +80,9 @@ const NUDGE_BELOW = 0.7
  * The week that just ended, offered during its first three days. Hidden until that week has enough scored days
  * to say anything honest (the same bar as the Progress recap), so a first week never shows a made-up summary.
  */
-export function recapHighlight(data: Data, today: DateKey, ctx: Ctx = makeCtx(data)): RecapHighlight | null {
-  if (daysIntoWeek(data, today) >= RECAP_DAYS) return null
+export function recapHighlight(data: Data, today: DateKey, ctx: Ctx = makeCtx(data), opts: { always?: boolean } = {}): RecapHighlight | null {
+  // Today only offers the recap early in the week. The Highlights screen passes `always` to keep it reachable all week.
+  if (!opts.always && daysIntoWeek(data, today) >= RECAP_DAYS) return null
   const week = weeklyRollup(data, lastCompletedWeekStart(today, data.settings.weekStart), today, ctx)
   if (!week.complete || week.rate === null) return null
   const habits: HabitWeek[] = data.habits
