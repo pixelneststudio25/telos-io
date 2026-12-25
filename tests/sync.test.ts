@@ -89,4 +89,52 @@ describe('sync', () => {
     expect([...cloud.rows.values()].every((r) => !r.deleted_at)).toBe(true)
     expect(names(a.store)).toEqual(names(b.store))
   })
+
+  async function conflict() {
+    const { cloud, a, b, sync } = await pair()
+    const c = await phone(dataWith({ habits: [habit({ id: 'p1', name: 'read' })], logs: [{ habitId: 'p1', date: '2026-12-03', done: true }] }))
+    const choose = (choice: 'combine' | 'account' | 'phone') => syncOnce(c.store, 'u', cloud.remote, c.states, at(3), { choice })
+    return { cloud, a, b, c, sync, choose }
+  }
+  const ids = (s: Store) => s.getSnapshot().data.habits.map((h) => h.id).sort()
+
+  it('describes both sides and flags matching names', async () => {
+    const { cloud, c } = await conflict()
+    let seen: unknown
+    await syncOnce(c.store, 'u', cloud.remote, c.states, at(3), { onConflict: (x) => { seen = x } })
+    expect(seen).toMatchObject({ phone: { habits: 1, days: 1 }, account: { habits: 1, days: 2 }, matches: ['read'] })
+  })
+  it('combines both on every device', async () => {
+    const { a, c, sync, choose } = await conflict()
+    expect(await choose('combine')).toBe('synced')
+    await sync(a, 4)
+    expect(ids(c.store)).toEqual(['h1', 'p1'])
+    expect(ids(a.store)).toEqual(['h1', 'p1'])
+    expect((await loadAll(c.db)).logs).toHaveLength(3)
+  })
+  it('replaces the phone with the account and leaves the account alone', async () => {
+    const { cloud, c, choose } = await conflict()
+    await choose('account')
+    expect(ids(c.store)).toEqual(['h1'])
+    expect([...cloud.rows.values()].some((r) => r.id.startsWith('p1') || r.deleted_at)).toBe(false)
+  })
+  it('replaces the account with the phone, even if another clock runs ahead', async () => {
+    const { cloud, a, c, sync, choose } = await conflict()
+    cloud.rows.get('habit/h1')!.edited_at = '2027-01-01T00:00:00.000Z'
+    await choose('phone')
+    await sync(a, 4)
+    expect(ids(c.store)).toEqual(['p1'])
+    expect(ids(a.store)).toEqual(['p1'])
+  })
+  it('never reuses a record from before an erase when the first send fails', async () => {
+    const { cloud, a, b, sync } = await pair()
+    await a.erase()
+    await a.store.updateSettings({ name: 'New' })
+    const broken: Remote = { pull: cloud.remote.pull, push: async () => { throw new Error('offline') } }
+    await syncOnce(a.store, 'u', broken, a.states, at(3)).catch(() => {})
+    await sync(a, 4)
+    await sync(b, 5)
+    expect([...cloud.rows.values()].every((r) => !r.deleted_at)).toBe(true)
+    expect(ids(b.store)).toEqual(['h1'])
+  })
 })
