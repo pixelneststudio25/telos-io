@@ -10,6 +10,7 @@ export type YouPageId =
   | 'seasons' | 'pause'
   | 'how' | 'whatsnew'
   | 'erase'
+  | 'account'
 
 export const PAGE_TITLES: Record<YouPageId, string> = {
   name: 'Name', reflections: 'Reflections', appearance: 'Appearance', reward: 'Reward style', weekstart: 'Week starts on', haptics: 'Haptics', sound: 'Sound', backgrounds: 'Backgrounds', addside: 'Add button side',
@@ -18,6 +19,7 @@ export const PAGE_TITLES: Record<YouPageId, string> = {
   seasons: 'Seasons', pause: 'Pause',
   how: 'How Telos works', whatsnew: 'What’s new',
   erase: 'Erase all data',
+  account: 'Account',
 }
 
 const THEME = { device: 'Device', light: 'Light', dark: 'Dark' } as const

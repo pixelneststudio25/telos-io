@@ -1,3 +1,4 @@
+import { writeAccount } from '../../lib/account'
 import { useEffect, useRef, useState } from 'react'
 import { GoalLine } from '../../components/GoalLine'
 import { ConfirmSheet, SettingsGroup, SettingsRow } from '../../components/settings'
@@ -142,6 +143,7 @@ export function ErasePage({ store, data, onDone }: { store: Store; data: Data; o
     setBusy(false)
     if (!ok) { toast({ message: 'Couldn’t erase. Nothing was changed.' }); return }
     setOpen(false); setWord('')
+    writeAccount(null) // the stored sign-in was just cleared; update the tab photo too
     toast({ message: 'All data erased' })
     onDone()
   }

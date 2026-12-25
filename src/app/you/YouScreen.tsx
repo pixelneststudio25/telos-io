@@ -15,6 +15,8 @@ import { BackupPage, CsvPage, ErasePage, RestorePage, StoragePage } from './Data
 import { backupNudge } from './dataActions'
 import { PausePage } from './PausePage'
 import { NamePage } from './NamePage'
+import { AccountPage } from './AccountPage'
+import { signInConfigured, useAccount } from '../../lib/account'
 import { ReflectionsPage } from './ReflectionsPage'
 import { RemindersPage } from './RemindersPage'
 import { useBackLayer } from '../../lib/backstack'
@@ -38,6 +40,7 @@ export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onRe
   const [page, setPage] = useState<YouPageId | null>(null)
   const installMode = useInstallMode()
   const backgroundsOn = useBackgrounds()
+  const account = useAccount()
   const today = toKey(new Date())
   // A pushed page starts at the top, and the hub comes back where it was.
   useEffect(() => { (document.getElementById('scroller') as HTMLElement | null)?.scrollTo?.(0, 0) }, [page])
@@ -54,6 +57,7 @@ export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onRe
     const s = data.settings
     const body = (() => {
       switch (page) {
+        case 'account': return <AccountPage />
         case 'name': return <NamePage store={store} name={s.name} />
         case 'reflections': return <ReflectionsPage store={store} data={data} today={today} />
         case 'appearance': return <AppearancePage store={store} theme={s.theme} />
@@ -89,7 +93,7 @@ export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onRe
   return (
     <Screen id="you">
       <m.div initial={reduced ? { opacity: 0 } : { opacity: 0, x: '-20%' }} animate={{ opacity: 1, x: 0 }} transition={{ duration: reduced ? duration.feedback : 0.35, ease: ease.out }}>
-        <ScreenHeader title="You" subline={data.settings.name || 'Your space'} progress={progress} />
+        <ScreenHeader title="You" subline={data.settings.name || 'Your space'} progress={progress} action={account?.photo ? <img src={account.photo} alt="" className="size-12 rounded-full" /> : undefined} />
         {nudge.due && (
           <section data-testid="backup-nudge" className="mt-6 rounded-card bg-surface p-5">
             <p className="font-semibold">{nudge.days === null ? 'You haven’t backed up yet' : `Your last backup was ${nudge.days} days ago`}</p>
@@ -105,7 +109,7 @@ export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onRe
           </section>
         )}
         <InstallCard />
-        <SettingsGroup title="Profile">{row('name')}</SettingsGroup>
+        <SettingsGroup title="Profile">{row('name')}{signInConfigured() && <SettingsRow label={PAGE_TITLES.account} value={account ? 'Signed in' : 'Sign in'} onClick={() => setPage('account')} />}</SettingsGroup>
         <SettingsGroup title="Reflect">{row('reflections')}</SettingsGroup>
         <SettingsGroup title="Experience">{(['appearance', 'reward', 'weekstart', 'haptics', 'sound', 'backgrounds', 'addside'] as const).map(row)}</SettingsGroup>
         <SettingsGroup title="Reminders">{row('reminders')}</SettingsGroup>
