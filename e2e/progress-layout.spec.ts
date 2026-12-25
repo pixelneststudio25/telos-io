@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { skipSetup } from './helpers'
 
 /**
  * Pass 6 layout checks. The production preview starts empty, so each test boots the app once (creating the
@@ -7,8 +8,7 @@ import { expect, test, type Page } from '@playwright/test'
 const widths = [320, 375, 414, 768, 1280]
 
 async function seed(page: Page, opts: { activeChallenge: boolean }) {
-  await page.goto('/')
-  await page.waitForLoadState('networkidle')
+  await skipSetup(page)
   await page.evaluate(async ({ activeChallenge }) => {
     const pad = (n: number) => String(n).padStart(2, '0')
     const key = (offset: number) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - offset); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` }
@@ -25,6 +25,12 @@ async function seed(page: Page, opts: { activeChallenge: boolean }) {
     if (activeChallenge) challenges.push({ id: 'now', name: 'Thirty days of showing up', length: 30, habitIds: ['h1', 'h2'], startsAt: key(4) })
     const db: IDBDatabase = await new Promise((res, rej) => { const r = indexedDB.open('telos'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error) })
     const put = (store: string, rows: object[]) => new Promise<void>((res, rej) => { const tx = db.transaction(store, 'readwrite'); const s = tx.objectStore(store); s.clear(); rows.forEach((row) => s.put(row)); tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error) })
+    // Without badge markers the app marks everything seeded as already seen, so no ceremony covers the screen.
+    await new Promise<void>((res, rej) => {
+      const tx = db.transaction('kv', 'readwrite'); const kv = tx.objectStore('kv'); const get = kv.get('settings')
+      get.onsuccess = () => { const row = get.result; delete row.value.rewards; kv.put(row) }
+      tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error)
+    })
     await put('habits', habits); await put('logs', logs); await put('challenges', challenges)
     db.close()
   }, opts)
@@ -85,8 +91,8 @@ test('touch targets on the Challenges block are at least 48px', async ({ page })
   const count = await buttons.count()
   expect(count).toBeGreaterThan(0)
   for (let i = 0; i < count; i++) {
-    const box = await buttons.nth(i).boundingBox()
-    expect(box?.height ?? 0).toBeGreaterThanOrEqual(47.5)
+    // Layout height, so a card still scaling in does not read a fraction short.
+    expect(await buttons.nth(i).evaluate((el: HTMLElement) => el.offsetHeight)).toBeGreaterThanOrEqual(48)
   }
 })
 

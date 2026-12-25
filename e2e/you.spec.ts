@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { skipSetup } from './helpers'
 
 const widths = [320, 375, 414, 768, 1280]
 const PAGES = ['Appearance', 'Reward style', 'Week starts on', 'Haptics', 'Add button side', 'Reminders', 'Back up now', 'Restore', 'Export CSV', 'Storage status', 'Seasons', 'Pause', 'How Telos works', 'What’s new']
@@ -6,8 +7,7 @@ const PAGES = ['Appearance', 'Reward style', 'Week starts on', 'Haptics', 'Add b
 const overflow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
 
 async function openYou(page: Page) {
-  await page.goto('/')
-  await page.waitForLoadState('networkidle')
+  await skipSetup(page)
   await page.getByRole('button', { name: 'You' }).first().click()
   await expect(page.getByRole('heading', { level: 2, name: 'Experience' })).toBeVisible()
 }
@@ -21,7 +21,7 @@ for (const scheme of ['light', 'dark'] as const) {
       expect(await overflow(page)).toBe(0)
       for (const name of PAGES) {
         await page.getByRole('button', { name: new RegExp(`^${name}`) }).first().click()
-        await expect(page.getByRole('heading', { name })).toBeVisible()
+        await expect(page.getByRole('heading', { level: 1, name, exact: true })).toBeVisible()
         expect(await overflow(page), `${name} overflows at ${width}`).toBe(0)
         await page.getByRole('button', { name: /back/i }).first().click()
       }
