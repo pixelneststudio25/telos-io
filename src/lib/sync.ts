@@ -1,7 +1,11 @@
 import Dexie from 'dexie'
 import { fromItems, splitKey, stable, toItems, type Items, type Kind } from '../domain/syncRecords'
 import type { Store } from '../state/store'
-import { setSyncStatus } from './syncStatus'
+import type { Data } from '../domain/types'
+import { combine, matchingNames } from '../domain/firstMerge'
+import { toKey } from '../domain/dates'
+import { emptyData } from '../domain/types'
+import { setChooser, setConflict, setSyncStatus, type Conflict, type MergeChoice } from './syncStatus'
 import { SYNC_KEY } from './account'
 
 export interface Row { kind: Kind; id: string; data: unknown; edited_at: string; deleted_at: string | null; server_seq?: number }
@@ -31,6 +35,11 @@ export function dexieState(name = 'telos-sync'): StateStore {
   }
 }
 
+function describeConflict(phone: Data, account: Data): Conflict {
+  const count = (d: Data) => ({ habits: d.habits.length, days: new Set(d.logs.map((l) => l.date)).size })
+  return { phone: count(phone), account: count(account), matches: matchingNames(phone.habits, account.habits), accountData: account }
+}
+
 const PAGE = 500
 const hasContent = (keys: Iterable<string>) => [...keys].some((k) => !k.startsWith('settings/'))
 
@@ -57,7 +66,7 @@ async function pullAll(remote: Remote, cursor: number): Promise<{ rows: Row[]; c
 export type SyncResult = 'synced' | 'needs-choice'
 
 /** One round: take in what other devices did, then send what this one did. */
-export async function syncOnce(store: Store, userId: string, remote: Remote, states: StateStore, now = () => new Date().toISOString()): Promise<SyncResult> {
+export async function syncOnce(store: Store, userId: string, remote: Remote, states: StateStore, now = () => new Date().toISOString(), options: { choice?: MergeChoice; onConflict?: (c: Conflict) => void } = {}): Promise<SyncResult> {
   let state = await states.load()
   if (state && state.userId !== userId) state = undefined
   const first = !state
@@ -67,17 +76,41 @@ export async function syncOnce(store: Store, userId: string, remote: Remote, sta
   if (!first && !(await states.load())) return 'synced' // erased while we were waiting: start over next round
   // No awaits between reading the app's data and writing the merge back, so a tap in between cannot be lost.
   const data = store.getSnapshot().data
-  const items = toItems(data)
+  let items = toItems(data)
+  let changed = false
   if (first) {
     const cloudHasData = pulled.rows.some((r) => !r.deleted_at && r.kind !== 'settings')
     const phoneHasData = hasContent(items.keys())
-    if (cloudHasData && phoneHasData) return 'needs-choice' // never merged silently: the choice screen comes with F4
-    if (cloudHasData) for (const [key, value] of items) state.items[key] = { h: stable(value) } // empty phone: the account wins
+    if (cloudHasData && phoneHasData) {
+      const cloud: Items = new Map()
+      const deleted = new Set<string>()
+      const editedAt = new Map<string, number>()
+      for (const row of pulled.rows) {
+        const key = `${row.kind}/${row.id}`
+        editedAt.set(key, Date.parse(row.edited_at))
+        if (row.deleted_at) deleted.add(key)
+        else cloud.set(key, row.data)
+      }
+      const { choice } = options
+      if (!choice) { // never merged silently: the person chooses
+        options.onConflict?.(describeConflict(data, fromItems(cloud, { ...emptyData(), settings: data.settings })))
+        return 'needs-choice'
+      }
+      const stamp = now()
+      if (choice === 'combine') items = combine(items, cloud, deleted, toKey(new Date(stamp)))
+      else if (choice === 'account') items = new Map([['settings/settings', items.get('settings/settings')], ...cloud])
+      changed = choice !== 'phone'
+      for (const [key, value] of cloud) state.items[key] = { h: stable(value) }
+      markChanges(state, items, stamp)
+      // The server keeps the newest edit, so ours must be newer even if another device's clock runs ahead.
+      for (const [key, e] of Object.entries(state.items)) {
+        const theirs = editedAt.get(key)
+        if (e.at && theirs !== undefined && theirs >= Date.parse(e.at)) e.at = new Date(theirs + 1).toISOString()
+      }
+    } else if (cloudHasData) for (const [key, value] of items) state.items[key] = { h: stable(value) } // empty phone: the account wins
     else markChanges(state, items, now())
-    states.begin()
   } else markChanges(state, items, now())
 
-  let changed = false
   for (const row of pulled.rows) {
     const key = `${row.kind}/${row.id}`
     const mine = state.items[key]
@@ -93,6 +126,8 @@ export async function syncOnce(store: Store, userId: string, remote: Remote, sta
   }
   state.cursor = pulled.cursor
   if (changed) await store.applySynced(fromItems(items, data))
+  // Saved before it is marked valid, so a failure below can never bring back a record from before an erase.
+  if (first) { await states.save(state); states.begin() }
 
   const pending = Object.entries(state.items).filter(([, e]) => e.at)
   for (let i = 0; i < pending.length; i += 200) {
@@ -111,12 +146,17 @@ export function startSync(store: Store, userId: string, remote: Remote, states: 
   let running = false
   let again = false
   let stopped = false
+  let choice: MergeChoice | undefined
   const run = async () => {
     if (stopped) return
     if (running) { again = true; return }
     running = true
     setSyncStatus('syncing')
-    try { setSyncStatus(await syncOnce(store, userId, remote, states)) }
+    try {
+      const result = await syncOnce(store, userId, remote, states, undefined, { choice, onConflict: (c) => { if (!stopped) setConflict(c) } })
+      if (result === 'synced') { choice = undefined; setConflict(null) }
+      setSyncStatus(result)
+    }
     catch (e) {
       console.warn('sync failed', e)
       setSyncStatus(typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'error')
@@ -126,6 +166,7 @@ export function startSync(store: Store, userId: string, remote: Remote, states: 
     }
   }
   const schedule = (ms = delayMs) => { clearTimeout(timer); timer = setTimeout(() => void run(), ms) }
+  setChooser((c) => { choice = c; schedule(0) })
   const unsubscribe = store.subscribe(() => schedule())
   const wake = () => { if (document.visibilityState === 'visible') schedule(200) }
   window.addEventListener('online', wake)
@@ -136,6 +177,8 @@ export function startSync(store: Store, userId: string, remote: Remote, states: 
     stopped = true
     clearTimeout(timer)
     unsubscribe()
+    setChooser(undefined)
+    setConflict(null)
     window.removeEventListener('online', wake)
     window.removeEventListener('focus', wake)
     document.removeEventListener('visibilitychange', wake)
