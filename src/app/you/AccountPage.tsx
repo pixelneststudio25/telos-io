@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { signInConfigured, useAccount } from '../../lib/account'
+import { SYNC_TEXT, useSyncStatus } from '../../lib/syncStatus'
 
 interface GoogleId {
   initialize(o: { client_id: string; nonce: string; callback: (r: { credential: string }) => void }): void
@@ -18,6 +19,7 @@ const loadGoogle = () => new Promise<GoogleId>((resolve, reject) => {
 
 export function AccountPage() {
   const account = useAccount()
+  const sync = useSyncStatus()
   const slot = useRef<HTMLDivElement>(null)
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
@@ -56,7 +58,7 @@ export function AccountPage() {
           <p className="serif mt-3 text-[22px] leading-7">{account.name || 'Signed in'}</p>
           <p className="mt-1 break-all text-sm text-muted">{account.email}</p>
         </section>
-        <p className="mt-4 px-1 text-sm leading-5 text-muted">Sync isn’t on yet. Your habits are still only on this phone, so keep backing up.</p>
+        <p role="status" className="mt-4 px-1 text-sm leading-5 text-muted">{SYNC_TEXT[sync]}</p>
         {problem && <p role="alert" className="mt-3 px-1 text-sm text-danger">{problem}</p>}
         <button type="button" disabled={busy} onClick={() => void leave()} className="mt-4 h-14 w-full rounded-control bg-tint font-semibold disabled:opacity-40">Sign out</button>
       </div>
@@ -64,7 +66,7 @@ export function AccountPage() {
   }
   return (
     <div className="pb-8">
-      <p className="px-1 text-[15px] leading-6 text-muted">Sign in now to set up your account. Syncing between devices is coming next.</p>
+      <p className="px-1 text-[15px] leading-6 text-muted">Sign in to keep your habits in step across your devices.</p>
       <div ref={slot} className="mt-6 flex min-h-12 justify-center" />
       {problem && <p role="alert" className="mt-3 px-1 text-sm text-danger">{problem}</p>}
       <p className="mt-4 text-center text-sm text-muted"><a className="underline" href="/privacy.html">Privacy policy</a></p>

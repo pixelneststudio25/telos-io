@@ -1,3 +1,4 @@
+import { signInConfigured, useAccount } from '../lib/account'
 import { startTabHistory } from '../lib/backstack'
 import { recolouredDefaults } from '../domain/palette'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -100,6 +101,15 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
   const cameFromSetup = useRef(!isOnboarded(data))
   const [store] = useState(() => new Store(db, data, timer, () => toast({ message: 'Couldn’t save that. Try again.' })))
   const { data: live } = useStore(store)
+  // Sync runs only while signed in, and its code loads only then.
+  const accountId = useAccount()?.id
+  useEffect(() => {
+    if (!accountId || !signInConfigured()) return
+    let stop: (() => void) | undefined
+    let alive = true
+    void Promise.all([import('../lib/sync'), import('../lib/authClient')]).then(([s, a]) => { if (alive) stop = s.startSync(store, accountId, a.supabaseRemote()) }).catch(() => {})
+    return () => { alive = false; stop?.() }
+  }, [store, accountId])
   const [tab, setTabRaw] = useState<TabId>('today')
   const tabRef = useRef<TabId>('today')
   tabRef.current = tab
