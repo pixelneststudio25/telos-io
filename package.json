@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vitest run && vite build",
+    "build": "node scripts/validate-quotes.mjs && tsc --noEmit && vitest run && vite build",
+    "validate:quotes": "node scripts/validate-quotes.mjs",
     "preview": "vite preview --port 4173",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
@@ -14,6 +15,7 @@
     "og": "node scripts/make-og.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.120.0",
     "dexie": "^4.0.10",
     "motion": "^12.0.0",
     "react": "^19.0.0",
