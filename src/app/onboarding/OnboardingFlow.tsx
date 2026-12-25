@@ -17,6 +17,8 @@ import { readBackupFile } from '../you/dataActions'
 import { greetingWord } from '../Screens'
 import { firstName } from '../you/NamePage'
 import { ONBOARDING_COPY as C } from './copy'
+import { Band, GoogleButton, WelcomeSky } from './visuals'
+import { useAccount } from '../../lib/account'
 import {
   DRAFT_KEY, INTENTION_MAX, NAME_MAX, TIMES, emptyDraft, parseDraft, serializeDraft, setPickTime, stepNumbers, stepsFor,
   toStarterPicks, toggleArea, togglePick, type Draft, type FlowMode, type StepId,
@@ -60,6 +62,9 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(false)
   const title = useRef<HTMLHeadingElement>(null)
+  const account = useAccount()
+  // A Google user's first name is filled in, without overwriting anything typed.
+  useEffect(() => { if (account?.name) setDraft((d) => (d.name ? d : { ...d, name: firstName(account.name).slice(0, NAME_MAX) })) }, [account?.name])
 
   const steps = stepsFor(draft, mode)
   const idx = Math.max(0, steps.indexOf(step))
@@ -135,7 +140,8 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
       </header>
       <p className="sr-only" role="status" aria-live="polite">{numbers ? C.steps(numbers.n, numbers.total) : ''}</p>
       <main className="flex-1 pb-6">
-        <h1 ref={title} tabIndex={-1} className="serif mt-4 text-[32px] leading-[36px] outline-none">{h1}</h1>
+        {step !== 'welcome' && <Band step={step} />}
+        <h1 ref={title} tabIndex={-1} className="serif mt-4 text-[32px] leading-[36px] outline-none focus-visible:outline-none">{h1}</h1>
         <p className="mt-2 text-[16px] leading-6 text-muted">{body}</p>
         <div className="mt-6">{content}</div>
       </main>
@@ -146,31 +152,35 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
   let screen: ReactNode
   if (step === 'welcome') {
     screen = (
-      <div className="flex min-h-[100dvh] flex-col pb-[calc(var(--safe-b)+12px)] pt-[calc(var(--safe-t)+24px)]">
-        <main className="flex flex-1 flex-col items-center justify-center text-center">
-          <m.div className="text-ink" layoutId={reduced ? undefined : 'telos-mark'} transition={reduced ? undefined : spring.soft}><Logo key={revealed ? 'drawn' : 'waiting'} height={88} drawLine /></m.div>
-          <h1 ref={title} tabIndex={-1} className="serif mt-8 text-[34px] leading-[38px] outline-none">{C.welcome.title}</h1>
-          <p className="mx-auto mt-3 max-w-[30ch] text-[16px] leading-6 text-muted">{C.welcome.body}</p>
+      <div className="relative flex min-h-[100dvh] flex-col pb-[calc(var(--safe-b)+12px)] pt-[calc(var(--safe-t)+24px)]">
+        <WelcomeSky />
+        <main className="relative flex flex-1 flex-col items-center text-center text-[#14222b]">
+          <m.div layoutId={reduced ? undefined : 'telos-mark'} transition={reduced ? undefined : spring.soft}><Logo key={revealed ? 'drawn' : 'waiting'} height={56} drawLine /></m.div>
+          <h1 ref={title} tabIndex={-1} className="serif mt-8 text-[34px] leading-[38px] outline-none focus-visible:outline-none">{C.welcome.title}</h1>
+          <p className="mx-auto mt-3 max-w-[30ch] text-[16px] leading-6">{C.welcome.body}</p>
         </main>
-        <div className="grid gap-2">
-          <button type="button" className={primary} onClick={next}>{C.welcome.start}</button>
+        <div className="relative grid gap-2 text-white">
+          <button type="button" className="h-14 w-full rounded-control bg-[#1f7a8c] font-semibold text-white" onClick={next}>{C.welcome.start}</button>
+          {!account && <GoogleButton onProblem={setRestoreError} />}
           <input ref={fileInput} type="file" accept=".json,application/json" aria-label="Backup file" className="sr-only" tabIndex={-1} onChange={(e) => void pickFile(e.target.files?.[0])} />
-          <button type="button" className="h-14 w-full rounded-control bg-tint font-semibold" onClick={() => fileInput.current?.click()}>{C.welcome.restore}</button>
-          <p className="text-center text-sm text-muted">{C.welcome.restoreHint}</p>
-          <p className="text-center text-sm text-muted"><a className="underline" href="/privacy.html">Privacy policy</a> <span aria-hidden="true">|</span> <a className="underline" href="/terms.html">Terms</a></p>
-          {restoreError && <p role="alert" className="text-center text-sm text-danger">{restoreError}</p>}
+          <button type="button" className="h-14 w-full rounded-control bg-white/15 font-semibold backdrop-blur" onClick={() => fileInput.current?.click()}>{C.welcome.restore}</button>
+          <p className="text-center text-sm">{C.welcome.restoreHint}</p>
+          <p className="text-center text-sm"><a className="underline" href="/privacy.html">Privacy policy</a> <span aria-hidden="true">|</span> <a className="underline" href="/terms.html">Terms</a></p>
+          {restoreError && <p role="alert" className="text-center text-sm">{restoreError}</p>}
         </div>
       </div>
     )
   } else if (step === 'areas') {
     screen = shell(C.areas.title, C.areas.body,
       <div role="group" aria-label="Areas" className="grid gap-3">
+        <p role="status" className="text-sm text-muted">{C.areas.hint(draft.areas.length)}</p>
         {AREAS.map((a) => {
           const on = draft.areas.includes(a.id)
           return (
             <button key={a.id} type="button" role="checkbox" aria-checked={on} onClick={() => setDraft((d) => toggleArea(d, a.id))}
               className={`flex min-h-16 w-full items-center justify-between gap-3 rounded-card bg-surface p-4 text-left ring-2 ${on ? 'ring-[var(--accent)]' : 'ring-transparent'}`}>
-              <span><span className="block font-semibold">{a.title}</span><span className="block text-sm text-muted">{a.line}</span></span>
+              <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-[14px] bg-tint text-muted"><Icon name={startersFor(a.id)[0].icon} size={21} /></span>
+              <span className="flex-1"><span className="block font-semibold">{a.title}</span><span className="block text-sm text-muted">{a.line}</span></span>
               {on && <Icon name="check" size={18} />}
             </button>
           )
