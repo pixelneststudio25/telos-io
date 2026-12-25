@@ -157,6 +157,7 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
           <input ref={fileInput} type="file" accept=".json,application/json" aria-label="Backup file" className="sr-only" tabIndex={-1} onChange={(e) => void pickFile(e.target.files?.[0])} />
           <button type="button" className="h-14 w-full rounded-control bg-tint font-semibold" onClick={() => fileInput.current?.click()}>{C.welcome.restore}</button>
           <p className="text-center text-sm text-muted">{C.welcome.restoreHint}</p>
+          <p className="text-center text-sm text-muted"><a className="underline" href="/privacy.html">Privacy policy</a> <span aria-hidden="true">|</span> <a className="underline" href="/terms.html">Terms</a></p>
           {restoreError && <p role="alert" className="text-center text-sm text-danger">{restoreError}</p>}
         </div>
       </div>
