@@ -1,21 +1,21 @@
 import { m, useReducedMotion } from 'motion/react'
 import { Icon } from '../../icons'
-import type { Badges } from '../../domain/badges'
+import { BADGE_ORDER, type Badges } from '../../domain/badges'
 import { riseItem } from '../../motion/tokens'
 import { badgeIcon, badgeNote, badgeTitle, badgesTitle, nextLabel } from './badgeCopy'
 import { GOLD, fmtDate } from '../challenges/shared'
 
-/** Hidden until the first badge is earned. After that: everything earned, and only the single next one teased. */
+/** Earned medals in gold, the next one called out, and the rest shown locked so there is something to chase. */
 export function BadgesCard({ badges }: { badges: Badges }) {
   const reduced = useReducedMotion()
-  if (!badges.earned.length) return null
+  const locked = BADGE_ORDER.filter((id) => id !== badges.next && !badges.earned.some((b) => b.id === id))
   return (
     <m.section variants={riseItem(reduced)} aria-labelledby="progress-badges" data-testid="progress-badges">
       <h2 id="progress-badges" className="mb-3 text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">{badgesTitle}</h2>
       <ul className="grid grid-cols-2 gap-3">
         {badges.earned.map((b) => (
-          <li key={b.id} data-testid="badge-earned" data-badge={b.id} className="flex min-w-0 flex-col items-start rounded-card bg-surface p-4">
-            <span aria-hidden="true" className="grid size-11 place-items-center rounded-full" style={{ background: GOLD, color: 'var(--on-gold)' }}><Icon name={badgeIcon[b.id]} size={22} /></span>
+          <li key={b.id} data-testid="badge-earned" data-badge={b.id} className="card card-reward flex min-w-0 flex-col items-center text-center">
+            <span aria-hidden="true" className="grid size-16 place-items-center rounded-full ring-4 ring-[color-mix(in_srgb,var(--gold)_35%,transparent)]" style={{ background: GOLD, color: 'var(--on-gold)' }}><Icon name={badgeIcon[b.id]} size={30} /></span>
             <span className="mt-3 block text-[15px] font-semibold leading-5">{badgeTitle[b.id]}</span>
             <span className="mt-0.5 block text-[13px] leading-5 text-muted">{b.on ? `Earned ${fmtDate(b.on)}` : badgeNote[b.id]}</span>
           </li>
@@ -26,6 +26,17 @@ export function BadgesCard({ badges }: { badges: Badges }) {
           <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-tint text-muted"><Icon name={badgeIcon[badges.next]} size={22} /></span>
           <span className="min-w-0"><span className="block text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">{nextLabel}</span><span className="block text-[15px] font-semibold leading-5">{badgeTitle[badges.next]}</span><span className="block text-[13px] leading-5 text-muted">{badgeNote[badges.next]}</span></span>
         </div>
+      )}
+      {locked.length > 0 && (
+        <ul className="mt-3 grid grid-cols-3 gap-3">
+          {locked.map((id) => (
+            <li key={id} data-testid="badge-locked" data-badge={id} className="flex min-w-0 flex-col items-center rounded-card bg-tint px-2 py-3 text-center">
+              <span aria-hidden="true" className="grid size-12 place-items-center rounded-full border-2 border-dashed border-[var(--muted)]/50 text-muted"><Icon name={badgeIcon[id]} size={22} /></span>
+              <span className="mt-2 text-[13px] leading-4 text-muted">{badgeTitle[id]}</span>
+              <span className="sr-only">Locked. {badgeNote[id]}</span>
+            </li>
+          ))}
+        </ul>
       )}
     </m.section>
   )

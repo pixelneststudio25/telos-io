@@ -41,7 +41,7 @@ export function YearCard({ data, today }: { data: Data; today: DateKey }) {
 
   return (
     <>
-      <section aria-labelledby="year-title" data-testid="year-card" className="rounded-card bg-surface p-5">
+      <section aria-labelledby="year-title" data-testid="year-card" className="card card-reward">
         <h2 id="year-title" className="text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">Your Telos year</h2>
         <p className="serif mt-2 text-[28px] leading-[34px]">{stats.completed} {stats.completed === 1 ? 'habit' : 'habits'} completed in {year}</p>
         <p className="mt-1 text-[15px] leading-6 text-muted">{stats.activeDays} active days · {stats.perfectDays} perfect · best streak {stats.bestStreak}</p>

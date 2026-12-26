@@ -1,7 +1,7 @@
 import { useBackLayer } from '../../lib/backstack'
 import { m, useReducedMotion } from 'motion/react'
 import { Suspense, lazy, useEffect, useMemo, useState } from 'react'
-import { Icon } from '../../icons'
+import { Icon, type IconName } from '../../icons'
 import { DigitRoll } from '../../components/DigitRoll'
 import { EmptyState } from '../../components/EmptyState'
 import { GoalLine } from '../../components/GoalLine'
@@ -31,9 +31,12 @@ import { RangeControl } from './RangeControl'
 
 const HighlightsPage = lazy(() => import('./HighlightsPage').then((m) => ({ default: m.HighlightsPage })))
 
-function Tile({ label, value, note, item }: { label: string; value: number | string; note: string; item: ReturnType<typeof riseItem> }) {
+const TONE = { gold: 'bg-[color-mix(in_srgb,var(--gold)_20%,var(--surface))] text-gold', teal: 'bg-[color-mix(in_srgb,var(--progress)_18%,var(--surface))] text-progress' }
+
+function Tile({ label, value, note, item, icon, tone }: { icon: IconName; tone: keyof typeof TONE; label: string; value: number | string; note: string; item: ReturnType<typeof riseItem> }) {
   return (
-    <m.div variants={item} className="rounded-card bg-tint p-4" data-testid="progress-tile">
+    <m.div variants={item} className="rounded-card bg-surface p-4 shadow-[0_3px_0_var(--line)]" data-testid="progress-tile">
+      <span aria-hidden="true" className={`mb-3 grid size-10 place-items-center rounded-full ${TONE[tone]}`}><Icon name={icon} size={20} /></span>
       <p className="text-[13px] leading-5 text-muted">{label}</p>
       <p className="serif mt-1 text-[34px] leading-[40px]"><DigitRoll value={value} /></p>
       <p className="mt-0.5 text-[13px] leading-5 text-muted">{note}</p>
@@ -53,13 +56,18 @@ function Hero({ s, onlyWeekly, item }: { s: RangeStats; onlyWeekly: boolean; ite
           <p className="mt-2 max-w-[32ch] text-[17px] leading-6 text-muted">{copy.body}</p>
           {!onlyWeekly && <div className="mt-5 w-28"><GoalLine value={Math.min(s.eligibleDays, MIN_ELIGIBLE_DAYS) / MIN_ELIGIBLE_DAYS} sweep={false} label="Days until your percentage appears" /></div>}
         </div>
+      ) : s.rate === 0 ? (
+        <div data-testid="progress-rate">
+          <h2 className="serif mt-2 text-[34px] leading-[38px]">{s.range === 'week' ? 'A fresh week to climb' : 'A fresh stretch to climb'}</h2>
+          <p className="mt-2 max-w-[32ch] text-[17px] leading-6 text-muted">{s.completed} of {s.eligible} done so far. One small tick gets you moving.</p>
+        </div>
       ) : (
         <div data-testid="progress-rate">
           <p className="serif mt-1 flex items-baseline text-[96px] leading-[104px] tracking-[-0.02em]">
             <DigitRoll value={s.rate as number} /><span className="ml-1 text-[40px] leading-[48px] text-muted" aria-hidden="true">%</span>
           </p>
           <p className="mt-1 max-w-[30ch] text-[17px] leading-6 text-muted">{heroSentence(s.rate as number)}</p>
-          <div className="mt-5 w-28"><GoalLine value={(s.rate as number) / 100} complete={s.rate === 100} sweep={false} thick fill="var(--accent)" label="Consistency" /></div>
+          <div className="mt-5 w-28"><GoalLine value={(s.rate as number) / 100} complete={s.rate === 100} sweep={false} thick fill="var(--progress)" label="Consistency" /></div>
         </div>
       )}
     </m.section>
@@ -139,14 +147,14 @@ export function ProgressScreen({ goTo, progress, todayLabel, data, today, onOpen
           <m.div variants={stackParent(reduced)} initial="hidden" animate="show">
             <Hero s={stats} onlyWeekly={onlyWeekly} item={item} />
             <div className="mt-6 grid grid-cols-2 gap-3">
-              <Tile item={item} label="Best streak" value={stats.bestStreak} note={stats.bestStreak === 1 ? 'day' : 'days'} />
-              <Tile item={item} label="Habits completed" value={stats.completed} note={`of ${stats.eligible} scored`} />
-              <Tile item={item} label="Perfect days" value={stats.perfectDays} note="every habit done" />
-              <Tile item={item} label="Weekly goals" value={stats.weekly.total ? `${stats.weekly.hit}/${stats.weekly.total}` : '—'} note={stats.weekly.total ? 'full weeks hit' : 'no full weeks yet'} />
+              <Tile item={item} icon="flame" tone="gold" label="Best streak" value={stats.bestStreak} note={stats.bestStreak === 1 ? 'day' : 'days'} />
+              <Tile item={item} icon="check" tone="teal" label="Habits completed" value={stats.completed} note={`of ${stats.eligible} scored`} />
+              <Tile item={item} icon="star" tone="gold" label="Perfect days" value={stats.perfectDays} note="every habit done" />
+              <Tile item={item} icon="target" tone="teal" label="Weekly goals" value={stats.weekly.total ? `${stats.weekly.hit}/${stats.weekly.total}` : '—'} note={stats.weekly.total ? 'full weeks hit' : 'no full weeks yet'} />
             </div>
             <m.div variants={item} className="mt-6 space-y-6">
               <Heatmap data={data} today={today} />
-              <HabitBars rows={bars} rangeLabel={rangeLong(range)} onOpen={onOpenHabit} />
+              <HabitBars today={today} rows={bars} rangeLabel={rangeLong(range)} onOpen={onOpenHabit} />
               {insight && <InsightCard insight={insight} />}
               {recap.complete && recap.daysWithScore > 0 && <RecapCard week={recap} reward={data.settings.reward} />}
               {store && <ChallengeSection data={data} today={today} onOpen={(id) => setPage({ kind: 'challenge', id })} onStart={(prefill) => setStarting({ prefill: prefill ?? null })} onHistory={() => setPage({ kind: 'history' })} />}

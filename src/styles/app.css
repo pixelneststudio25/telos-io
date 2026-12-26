@@ -29,7 +29,8 @@
 @theme inline {
   --color-bg: var(--bg); --color-surface: var(--surface); --color-tint: var(--tint);
   --color-ink: var(--ink); --color-on-ink: var(--on-ink); --color-muted: var(--muted);
-  --color-accent: var(--accent); --color-accent-text: var(--accent-text); --color-gold: var(--gold); --color-danger: var(--danger);
+  --color-accent: var(--accent);
+  --color-progress: var(--progress); --color-accent-text: var(--accent-text); --color-gold: var(--gold); --color-danger: var(--danger);
   --font-sans: "Figtree Variable", system-ui, sans-serif;
   --font-serif: "Newsreader Variable", Georgia, serif;
   --radius-control: var(--r-control); --radius-card: var(--r-card); --radius-sheet: var(--r-sheet);

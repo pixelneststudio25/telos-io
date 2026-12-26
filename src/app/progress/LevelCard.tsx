@@ -19,7 +19,7 @@ export function LevelCard({ data }: { data: Data }) {
   return (
     <m.section variants={riseItem(reduced)} aria-labelledby="progress-level" data-testid="progress-level">
       <h2 id="progress-level" className="mb-3 text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">{levelCopy.title}</h2>
-      <div className="rounded-card bg-surface p-4">
+      <div className="card card-reward">
         <div className="flex items-baseline justify-between gap-3">
           <p data-testid="level-chip" className="serif flex items-baseline gap-2 text-[34px] leading-[40px]">
             <span className="text-[15px] font-semibold leading-5 text-muted">{levelCopy.label}</span>

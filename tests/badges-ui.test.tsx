@@ -8,9 +8,10 @@ afterEach(cleanup)
 const show = (data = dataWith()) => render(<ProgressScreen goTo={() => {}} data={data} today={D.fri} />)
 
 describe('Badges on Progress', () => {
-  it('stays hidden until the first badge is earned', () => {
+  it('shows the medals still to chase before the first one is earned', () => {
     show(dataWith({ habits: [habit({ createdAt: D.thu })], logs: [] }))
-    expect(screen.queryByTestId('progress-badges')).toBeNull()
+    expect(screen.queryByTestId('badge-earned')).toBeNull()
+    expect(screen.getAllByTestId('badge-locked')).toHaveLength(6)
   })
 
   it('shows what is earned and teases only the next one', () => {

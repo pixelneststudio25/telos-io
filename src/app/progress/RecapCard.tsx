@@ -9,7 +9,7 @@ import { recapBest, recapHeadline, recapKicker, recapPerfect, recapSentence } fr
 export function RecapCard({ week, reward }: { week: WeekRollup; reward: Settings['reward'] }) {
   const perfect = week.rate === 100
   return (
-    <section aria-labelledby="recap-title" data-testid="progress-recap" data-reward={reward} className="rounded-card bg-surface p-5">
+    <section aria-labelledby="recap-title" data-testid="progress-recap" data-reward={reward} className={`card ${reward === 'full' && perfect ? 'card-reward' : 'card-plain'}`}>
       <h2 id="recap-title" className="text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">{recapKicker(week)}</h2>
       <p className="serif mt-2 text-[28px] leading-[34px]">{recapHeadline(week)}</p>
       <p className="mt-1 text-[15px] leading-6 text-muted">{recapPerfect(week.perfectDays)}{week.bestHabit ? ` · ${recapBest(week.bestHabit.name)}` : ''}</p>

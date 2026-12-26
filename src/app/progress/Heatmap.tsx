@@ -14,16 +14,16 @@ const POPOVER_W = 264
 /** Gold is earned: only a day with every habit done. Everything else is a calm accent ramp. */
 function fill(c: HeatCell): string {
   if (c.state === 'perfect') return 'bg-gold'
-  if (c.state === 'none') return 'bg-tint'
-  if (c.level === 0) return 'bg-[color-mix(in_srgb,var(--muted)_22%,var(--surface))]'
-  if (c.level === 1) return 'bg-[color-mix(in_srgb,var(--accent)_38%,var(--surface))]'
-  return 'bg-[color-mix(in_srgb,var(--accent)_75%,var(--surface))]'
+  if (c.state === 'none') return 'bg-[color-mix(in_srgb,var(--muted)_13%,var(--surface))]'
+  if (c.level === 0) return 'bg-[color-mix(in_srgb,var(--muted)_34%,var(--surface))]'
+  if (c.level === 1) return 'bg-[color-mix(in_srgb,var(--progress)_58%,var(--surface))]'
+  return 'bg-[color-mix(in_srgb,var(--progress)_100%,var(--surface))]'
 }
 const swatch: Record<string, string> = {
-  none: 'bg-tint',
-  l0: 'bg-[color-mix(in_srgb,var(--muted)_22%,var(--surface))]',
-  l1: 'bg-[color-mix(in_srgb,var(--accent)_38%,var(--surface))]',
-  l2: 'bg-[color-mix(in_srgb,var(--accent)_75%,var(--surface))]',
+  none: 'bg-[color-mix(in_srgb,var(--muted)_13%,var(--surface))]',
+  l0: 'bg-[color-mix(in_srgb,var(--muted)_34%,var(--surface))]',
+  l1: 'bg-[color-mix(in_srgb,var(--progress)_58%,var(--surface))]',
+  l2: 'bg-[color-mix(in_srgb,var(--progress)_100%,var(--surface))]',
 }
 
 interface Anchor { left: number; top?: number; bottom?: number; width: number; origin: string }

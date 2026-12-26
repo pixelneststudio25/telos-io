@@ -1,4 +1,7 @@
 import { m, useReducedMotion } from 'motion/react'
+import { useState } from 'react'
+import type { DateKey } from '../../domain/types'
+import { habitPausedOn } from '../../domain/schedule'
 import { Icon, type IconName } from '../../icons'
 import type { HabitConsistency } from '../../domain/progress'
 import { duration, ease } from '../../motion/tokens'
@@ -10,13 +13,20 @@ function Bar({ rate }: { rate: number | null }) {
   const v = (rate ?? 0) / 100
   return (
     <div aria-hidden="true" className="mt-2 h-2 overflow-hidden rounded-full bg-tint">
-      <m.div className="h-full origin-left rounded-full bg-accent" initial={reduced ? { opacity: 0, scaleX: v } : { scaleX: 0 }} animate={{ opacity: 1, scaleX: v }}
+      <m.div className="h-full origin-left rounded-full bg-progress" initial={reduced ? { opacity: 0, scaleX: v } : { scaleX: 0 }} animate={{ opacity: 1, scaleX: v }}
         transition={reduced ? { duration: duration.feedback } : { duration: duration.move, ease: ease.out }} data-testid="habit-bar-fill" />
     </div>
   )
 }
 
-export function HabitBars({ rows, rangeLabel, onOpen }: { rows: HabitConsistency[]; rangeLabel: string; onOpen?: (habitId: string) => void }) {
+const FIRST = 5
+
+export function HabitBars({ rows, today, rangeLabel, onOpen }: { today: DateKey; rows: HabitConsistency[]; rangeLabel: string; onOpen?: (habitId: string) => void }) {
+  const [all, setAll] = useState(false)
+  // Paused habits with nothing done in this range go last, so they never fill the first screenful with zeros.
+  const idle = (r: HabitConsistency) => Number(r.completed === 0 && habitPausedOn(r.habit, today))
+  const sorted = [...rows].sort((a, b) => idle(a) - idle(b))
+  const shown = all ? sorted : sorted.slice(0, FIRST)
   return (
     <section aria-labelledby="bars-title" data-testid="progress-bars">
       <div className="flex items-baseline justify-between">
@@ -27,7 +37,7 @@ export function HabitBars({ rows, rangeLabel, onOpen }: { rows: HabitConsistency
         <p className="mt-3 rounded-card bg-surface p-4 text-[15px] leading-6 text-muted">{barsCopy.empty}</p>
       ) : (
         <ul className="mt-2 space-y-2">
-          {rows.map((r) => (
+          {shown.map((r) => (
             <li key={r.habit.id}>
               <button type="button" onClick={() => onOpen?.(r.habit.id)} aria-label={barLabel(r)} data-testid="habit-bar"
                 className="flex min-h-12 w-full items-center gap-3 rounded-card bg-surface px-4 py-3 text-left active:scale-[0.99]">
@@ -45,6 +55,11 @@ export function HabitBars({ rows, rangeLabel, onOpen }: { rows: HabitConsistency
             </li>
           ))}
         </ul>
+      )}
+      {rows.length > FIRST && (
+        <button type="button" aria-expanded={all} onClick={() => setAll((v) => !v)} className="mt-2 h-12 w-full rounded-control bg-tint font-semibold">
+          {all ? 'Show less' : `See all ${rows.length}`}
+        </button>
       )}
     </section>
   )

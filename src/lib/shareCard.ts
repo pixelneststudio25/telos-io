@@ -35,6 +35,14 @@ function backdrop(ctx: CanvasRenderingContext2D, w: number, h: number) {
   g.addColorStop(1, 'rgba(217,169,46,0)')
   ctx.fillStyle = g
   ctx.fillRect(0, 0, w, h)
+  // A faint teal range along the foot of every card: the climb.
+  ctx.fillStyle = 'rgba(69,196,179,0.14)'
+  ctx.beginPath()
+  ctx.moveTo(0, h)
+  ;[[0, 0.86], [0.18, 0.78], [0.3, 0.83], [0.54, 0.68], [0.72, 0.82], [0.84, 0.76], [1, 0.85]].forEach(([x, y]) => ctx.lineTo(w * x, h * y))
+  ctx.lineTo(w, h)
+  ctx.closePath()
+  ctx.fill()
 }
 
 function text(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, font: string, color: string, align: CanvasTextAlign = 'center') {
