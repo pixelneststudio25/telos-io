@@ -333,6 +333,8 @@ export function AppShell() {
   const [minDone, setMinDone] = useState(false)
   useEffect(() => { const t = setTimeout(() => setMinDone(true), SPLASH_MIN_MS); return () => clearTimeout(t) }, [])
   const ready = state.status !== 'loading' && minDone
+  const onboarded = state.status === 'ready' && isOnboarded(state.data)
+  useEffect(() => { if (onboarded) try { localStorage.setItem('telos.returning', '1') } catch { /* storage unavailable */ } }, [onboarded])
   // Start fetching the quote bank during the splash, so Today's quote is there when Today first draws.
   useEffect(() => { void import('./today/QuoteLine').then((m) => m.preloadQuote()) }, [])
 

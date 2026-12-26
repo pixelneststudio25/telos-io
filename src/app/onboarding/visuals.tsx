@@ -4,13 +4,13 @@ import { signInConfigured } from '../../lib/account'
 
 const url = `url(${mountain})`
 const fade = 'linear-gradient(#000 65%, transparent)'
-const CROPS = { areas: ['150%', '50% 44%'], starters: ['210%', '42% 41%'], times: ['240%', '75% 55%'], name: ['170%', '8% 61%'], intention: ['135%', '50% 33%'], ready: ['110%', '50% 40%'] } as const
-export const STAGE_H = 'clamp(150px, 28dvh, 260px)'
+const CROPS = { areas: ['150%', '50% 44%'], starters: ['210%', '42% 41%'], name: ['170%', '8% 61%'], intention: ['135%', '50% 33%'], ready: ['110%', '50% 40%'] } as const
+export const stageHeight = (typing: boolean) => (typing ? 60 : 112)
 
 /** One mountain that stays put; the view travels across it from step to step. */
-export function Stage({ step }: { step: keyof typeof CROPS }) {
+export function Stage({ step, typing }: { step: keyof typeof CROPS; typing: boolean }) {
   const [size, position] = CROPS[step]
-  return <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 transition-[background-size,background-position] duration-700 ease-out dark:opacity-60" style={{ height: STAGE_H, backgroundImage: url, backgroundSize: size, backgroundPosition: position, maskImage: fade, WebkitMaskImage: fade }} />
+  return <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 transition-[background-size,background-position,height] duration-700 ease-out dark:opacity-60" style={{ height: stageHeight(typing), backgroundImage: url, backgroundSize: size, backgroundPosition: position, maskImage: fade, WebkitMaskImage: fade }} />
 }
 
 export function WelcomeSky() {
@@ -21,20 +21,16 @@ export function WelcomeSky() {
   )
 }
 
-const RETURNING = 'telos.oauth'
-
 export function GoogleButton({ onProblem }: { onProblem: (text: string) => void }) {
   const [busy, setBusy] = useState(false)
   const fail = () => { setBusy(false); onProblem('Sign-in didn’t work. Check your connection and try again.') }
   useEffect(() => {
-    try { if (!sessionStorage.getItem(RETURNING)) return; sessionStorage.removeItem(RETURNING) } catch { return }
-    setBusy(true)
-    void import('../../lib/authClient').then((a) => a.finishGoogleRedirect()).then((ok) => { if (ok) setBusy(false); else fail() }, fail)
+    try { if (!sessionStorage.getItem('telos.oauth')) return } catch { return }
+    void import('../../lib/googleRedirect').then((g) => g.finishGoogle()).then((ok) => { if (ok === false) fail() }, fail)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const start = () => {
     setBusy(true); onProblem('')
-    try { sessionStorage.setItem(RETURNING, '1') } catch { /* storage unavailable */ }
-    void import('../../lib/authClient').then((a) => a.startGoogleRedirect()).then((ok) => { if (!ok) fail() }, fail)
+    void import('../../lib/googleRedirect').then((g) => g.startGoogle()).catch(fail)
   }
   if (!signInConfigured()) return null
   return (

@@ -27,8 +27,7 @@ export const ONBOARDING_COPY = {
     next: 'Continue',
     skip: 'Skip for now',
   },
-  times: { title: 'When will you do them?', body: 'A rough time is enough. Anytime works too.', next: 'Continue' },
-  ready: { title: (n: string) => (n ? `You’re set, ${n}` : 'You’re set'), body: 'Here is your first day.', empty: 'Your Today starts clear. Add a habit whenever you like.', finish: 'Start Telos' },
+  ready: { title: (n: string) => (n ? `You’re set, ${n}` : 'You’re set'), body: 'Tap a time to change it.', empty: 'Your Today starts clear. Add a habit whenever you like.', finish: 'Start Telos' },
   name: {
     title: 'What should we call you?',
     body: 'Your first name appears in your greeting and on your avatar.',

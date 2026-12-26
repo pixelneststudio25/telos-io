@@ -5,7 +5,7 @@ import type { Remote, Row } from './sync'
 /** Loaded only when someone opens the Account page or signs out, so it costs nothing at first start. */
 let client: SupabaseClient | undefined
 export const supabase = (): SupabaseClient =>
-  (client ??= createClient(import.meta.env.VITE_SUPABASE_URL!, import.meta.env.VITE_SUPABASE_ANON_KEY!, { auth: { storageKey: AUTH_KEY, flowType: 'pkce' } }))
+  (client ??= createClient(import.meta.env.VITE_SUPABASE_URL!, import.meta.env.VITE_SUPABASE_ANON_KEY!, { auth: { storageKey: AUTH_KEY } }))
 
 /** Google gets the hash, Supabase gets the original: a stolen token cannot be replayed. */
 export async function makeNonce(): Promise<{ raw: string; hashed: string }> {
@@ -48,19 +48,6 @@ export async function signInWithGoogleToken(token: string, nonce: string): Promi
   const { data, error } = await supabase().auth.signInWithIdToken({ provider: 'google', token, nonce })
   if (error || !data.user) return false
   await remember(data.user)
-  return true
-}
-
-/** Our own button: leaves for Google, and comes back to this page. */
-export async function startGoogleRedirect(): Promise<boolean> {
-  const { error } = await supabase().auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${location.origin}/` } })
-  return !error
-}
-
-export async function finishGoogleRedirect(): Promise<boolean> {
-  const { data } = await supabase().auth.getSession()
-  if (!data.session) return false
-  await remember(data.session.user)
   return true
 }
 

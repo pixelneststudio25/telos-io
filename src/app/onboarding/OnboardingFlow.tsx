@@ -4,20 +4,19 @@ import { ConfirmSheet } from '../../components/settings'
 import { Logo } from '../../components/Logo'
 import { useToast } from '../../components/Toast'
 import { toKey } from '../../domain/dates'
-import { AREAS, MAX_STARTERS, buildHabits, startersFor, type Starter } from '../../domain/starters'
+import { AREAS, MAX_STARTERS, buildHabits, startersFor } from '../../domain/starters'
 import type { Data } from '../../domain/types'
-import { HABIT_PALETTE } from '../../domain/palette'
 import { Icon } from '../../icons'
 import { useBackLayer } from '../../lib/backstack'
 import { clearTour, startTour } from '../../lib/tour'
-import { duration, slideStep, spring, stagger } from '../../motion/tokens'
+import { slideStep, spring } from '../../motion/tokens'
 import { BackupError, summarize } from '../../state/backup'
 import type { Store } from '../../state/store'
 import { readBackupFile } from '../you/dataActions'
 import { greetingWord } from '../Screens'
 import { firstName } from '../you/NamePage'
 import { ONBOARDING_COPY as C } from './copy'
-import { GoogleButton, STAGE_H, Stage, WelcomeSky } from './visuals'
+import { GoogleButton, Stage, stageHeight, WelcomeSky } from './visuals'
 import { useAccount } from '../../lib/account'
 import {
   DRAFT_KEY, INTENTION_MAX, NAME_MAX, TIMES, emptyDraft, parseDraft, serializeDraft, setPickTime, stepNumbers, stepsFor,
@@ -27,13 +26,11 @@ import {
 const newId = () => typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `h-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`
 
 /** Steps in their fixed order, so a move is sideways forward or back whatever the path taken. */
-const ORDER: readonly StepId[] = ['welcome', 'areas', 'starters', 'times', 'name', 'intention', 'ready']
+const ORDER: readonly StepId[] = ['welcome', 'areas', 'starters', 'name', 'intention', 'ready']
 /** Starter rows rise one after another after the step has slid in, at most five staggered. */
 const ROW_DELAY = 0.18
-const ROW_STAGGER_MAX = 5
 
-const primary = 'h-14 w-full rounded-control bg-ink font-semibold text-on-ink disabled:opacity-40'
-const quiet = 'h-12 w-full rounded-control font-semibold text-muted'
+const primary = 'h-13 w-full rounded-control bg-ink font-semibold text-on-ink disabled:opacity-40'
 
 function loadDraft(mode: FlowMode, name: string, intention: string): { draft: Draft; step: StepId } {
   const first: StepId = mode === 'first' ? 'welcome' : 'areas'
@@ -60,6 +57,8 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
   const [dir, setDir] = useState<1 | -1>(1)
   const [layerKey, setLayerKey] = useState(0)
   const [busy, setBusy] = useState(false)
+  const [typing, setTyping] = useState(false)
+  const [tab, setTab] = useState('')
   const [error, setError] = useState(false)
   const title = useRef<HTMLHeadingElement>(null)
   const account = useAccount()
@@ -78,7 +77,7 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
   }, [draft, step, mode])
   useEffect(() => { title.current?.focus() }, [step])
 
-  const go = (s: StepId) => { setError(false); setDir(ORDER.indexOf(s) >= ORDER.indexOf(stepRef.current.step) ? 1 : -1); setStep(s) }
+  const go = (s: StepId) => { setError(false); setTyping(false); setDir(ORDER.indexOf(s) >= ORDER.indexOf(stepRef.current.step) ? 1 : -1); setStep(s) }
   const next = () => { const { idx: i, steps: st } = stepRef.current; if (st[i + 1]) go(st[i + 1]) }
   const back = () => {
     const { idx: i, steps: st } = stepRef.current
@@ -129,19 +128,24 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
 
   const shell = (h1: string, body: string, content: ReactNode, footer: ReactNode) => (
     <div className="flex min-h-[100dvh] flex-col">
-      <main className="flex-1 pb-6" style={{ paddingTop: STAGE_H }}>
-        <h1 ref={title} tabIndex={-1} className="serif text-[32px] leading-[36px]" style={{ outline: 'none' }}>{h1}</h1>
-        <p className="mt-2 text-[16px] leading-6 text-muted">{body}</p>
-        <div className="mt-6">{content}</div>
+      <main className="flex-1 pb-3" style={{ paddingTop: stageHeight(typing) }}>
+        <h1 ref={title} tabIndex={-1} className="serif text-[28px] leading-8" style={{ outline: 'none' }}>{h1}</h1>
+        <p className="mt-1 text-sm leading-5 text-muted">{body}</p>
+        <div className="mt-4">{content}</div>
       </main>
-      <footer className="sticky bottom-0 -mx-5 grid gap-1 bg-[var(--bg)] px-5 pb-[calc(var(--safe-b)+12px)] pt-3">{footer}</footer>
+      <footer className="sticky bottom-0 -mx-5 grid bg-[var(--bg)] px-5 pb-[calc(var(--safe-b)+12px)] pt-2">{footer}</footer>
     </div>
   )
-  const tile = (on: boolean) => `relative flex h-full w-full flex-col items-start gap-3 rounded-card bg-surface p-4 text-left ring-2 transition active:scale-[.97] ${on ? 'ring-[var(--accent)]' : 'ring-transparent'}`
+  const field = { onFocus: () => setTyping(true), onBlur: () => setTyping(false) }
+  const skip: Partial<Record<StepId, { text: string; label: string; run: () => void }>> = {
+    areas: { text: C.areas.blank, label: C.areas.blank, run: () => { setDraft((d) => ({ ...d, areas: [], picks: [] })); go('name') } },
+    starters: { text: 'Skip', label: C.starters.skip, run: () => { setDraft((d) => ({ ...d, picks: [] })); next() } },
+    name: { text: 'Skip', label: C.name.skip, run: () => { setName(''); next() } },
+    intention: { text: 'Skip', label: C.intention.skip, run: () => { setIntention(''); next() } },
+  }
+  const tile = (on: boolean) => `relative flex h-full w-full flex-col items-start justify-center rounded-card bg-surface p-3 text-left ring-2 transition active:scale-[.97] ${on ? 'ring-[var(--accent)]' : 'ring-transparent'}`
   const tick = <span className="absolute right-3 top-3 text-accent"><Icon name="check" size={18} /></span>
   const chosen = toStarterPicks(draft)
-  const badge = 'grid size-10 shrink-0 place-items-center rounded-[14px] bg-tint text-muted'
-  const TIME_ICON = { morning: 'sunrise', afternoon: 'sun', evening: 'moon', anytime: 'clock' } as const
 
   let screen: ReactNode
   if (step === 'welcome') {
@@ -154,7 +158,7 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
           <p className="mx-auto mt-3 max-w-[30ch] text-[16px] leading-6">{C.welcome.body}</p>
         </main>
         <div className="relative grid gap-2 text-white">
-          <button type="button" className="h-14 w-full rounded-control bg-[#1f7a8c] font-semibold text-white" onClick={next}>{C.welcome.start}</button>
+          <button type="button" className="h-14 w-full rounded-control bg-[#0F1B33] font-semibold text-white" onClick={next}>{C.welcome.start}</button>
           {!account && <GoogleButton onProblem={setRestoreError} />}
           <input ref={fileInput} type="file" accept=".json,application/json" aria-label="Backup file" className="sr-only" tabIndex={-1} onChange={(e) => void pickFile(e.target.files?.[0])} />
           <button type="button" className="h-12 w-full font-semibold" onClick={() => fileInput.current?.click()}>{C.welcome.restore}</button>
@@ -165,129 +169,89 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
     )
   } else if (step === 'areas') {
     screen = shell(C.areas.title, C.areas.body,
-      <div role="group" aria-label="Areas" className="grid grid-cols-2 gap-3">
-        <p role="status" className="col-span-2 text-sm text-muted">{C.areas.hint(draft.areas.length)}</p>
+      <div role="group" aria-label="Areas" className="grid grid-cols-2 gap-2">
         {AREAS.map((a) => {
           const on = draft.areas.includes(a.id)
           return (
-            <button key={a.id} type="button" role="checkbox" aria-checked={on} onClick={() => setDraft((d) => toggleArea(d, a.id))}
-              className={`${tile(on)} last:col-span-2`}>
-              <span aria-hidden="true" className={badge}><Icon name={startersFor(a.id)[0].icon} size={21} /></span>
-              <span><span className="block font-semibold leading-5">{a.title}</span><span className="mt-1 block text-sm text-muted">{a.line}</span></span>
+            <button key={a.id} type="button" role="checkbox" aria-checked={on} onClick={() => setDraft((d) => toggleArea(d, a.id))} className={`${tile(on)} min-h-[68px] last:col-span-2`}>
+              <span className="flex items-center gap-2 text-[15px] font-semibold leading-5"><span aria-hidden="true" className="text-muted"><Icon name={startersFor(a.id)[0].icon} size={18} /></span>{a.title}</span>
+              <span className="mt-1 block text-xs text-muted">{a.line}</span>
               {on && tick}
             </button>
           )
         })}
       </div>,
-      <>
-        <button type="button" className={primary} disabled={draft.areas.length === 0} onClick={next}>{C.areas.next}</button>
-        <button type="button" className={quiet} onClick={() => { setDraft((d) => ({ ...d, areas: [], picks: [] })); go('name') }}>{C.areas.blank}</button>
-      </>)
+      <button type="button" className={primary} disabled={draft.areas.length === 0} onClick={next}>{C.areas.next}</button>)
   } else if (step === 'starters') {
     const full = draft.picks.length >= MAX_STARTERS
-    let rowOrder = 0
-    const hueOf = (s: Starter) => { const i = draft.picks.findIndex((p) => p.id === s.id); return i === -1 ? null : HABIT_PALETTE[i % HABIT_PALETTE.length] }
-    screen = shell(C.starters.title, C.starters.body,
+    const areas = AREAS.filter((a) => draft.areas.includes(a.id))
+    const active = areas.find((a) => a.id === tab) ?? areas[0]
+    screen = shell(C.starters.title, full ? C.starters.limit : `${draft.picks.length} of ${MAX_STARTERS} chosen`,
       <>
-        <p role="status" aria-live="polite" className="mb-3 text-sm text-muted">{full ? C.starters.limit : `${draft.picks.length} of ${MAX_STARTERS}`}</p>
-        {AREAS.filter((a) => draft.areas.includes(a.id)).map((a) => (
-          <section key={a.id} aria-label={a.title} className="mb-6">
-            <h2 className="mb-2 px-1 text-[13px] font-semibold text-muted">{a.title}</h2>
-            <ul className="grid grid-cols-2 gap-3">
-              {startersFor(a.id).map((s) => {
-                const pick = draft.picks.find((p) => p.id === s.id)
-                const hue = hueOf(s)
-                const blocked = full && !pick
-                const order = Math.min(rowOrder++, ROW_STAGGER_MAX - 1)
-                return (
-                  <m.li key={s.id} className={`rounded-card bg-surface ring-2 ${pick ? 'ring-[var(--accent)]' : 'ring-transparent'}`}
-                    initial={reduced ? { opacity: 0 } : { opacity: 0, y: 16, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }}
-                    transition={reduced ? { duration: duration.feedback } : { ...spring.soft, delay: ROW_DELAY + order * stagger.step }}>
-                    <button type="button" role="checkbox" aria-checked={!!pick} aria-disabled={blocked || undefined} onClick={() => { if (!blocked) setDraft((d) => togglePick(d, s.id)) }}
-                      className={`relative flex h-full min-h-28 w-full flex-col items-start gap-3 p-4 text-left ${blocked ? 'opacity-45' : ''}`}>
-                      <span aria-hidden="true" className={badge} style={hue === null ? undefined : { background: `hsl(${hue} 80% 55% / 0.14)`, color: `hsl(${hue} 60% var(--lightness))` }}><Icon name={s.icon} size={21} /></span>
-                      <span className="font-medium leading-5">{s.name}</span>
-                      {pick && tick}
-                    </button>
-                  </m.li>
-                )
-              })}
-            </ul>
-          </section>
-        ))}
+        {areas.length > 1 && (
+          <div role="tablist" className="-mx-5 mb-3 flex gap-2 overflow-x-auto px-5">
+            {areas.map((a) => <button key={a.id} type="button" role="tab" aria-selected={a.id === active?.id} onClick={() => setTab(a.id)} className={`min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold ${a.id === active?.id ? 'bg-[var(--accent)] text-white' : 'bg-tint text-muted'}`}>{a.title}</button>)}
+          </div>
+        )}
+        <div className="grid grid-cols-2 gap-2">
+          {active && startersFor(active.id).map((s) => {
+            const on = draft.picks.some((p) => p.id === s.id)
+            const blocked = full && !on
+            return (
+              <button key={s.id} type="button" role="checkbox" aria-checked={on} aria-disabled={blocked || undefined} onClick={() => { if (!blocked) setDraft((d) => togglePick(d, s.id)) }} className={`${tile(on)} min-h-[72px] ${blocked ? 'opacity-45' : ''}`}>
+                <span aria-hidden="true" className="mb-1 text-muted"><Icon name={s.icon} size={20} /></span>
+                <span className="text-sm font-medium leading-[18px]">{s.name}</span>
+                {on && tick}
+              </button>
+            )
+          })}
+        </div>
       </>,
-      <>
-        <button type="button" className={primary} disabled={draft.picks.length === 0} onClick={next}>{C.starters.next}</button>
-        <button type="button" className={quiet} onClick={() => { setDraft((d) => ({ ...d, picks: [] })); next() }}>{C.starters.skip}</button>
-      </>)
-  } else if (step === 'times') {
-    screen = shell(C.times.title, C.times.body,
-      <ul className="grid gap-3">
-        {chosen.map(({ starter, timeOfDay }) => (
-          <li key={starter.id} className="rounded-card bg-surface p-4">
-            <p className="flex items-center gap-3 font-semibold"><span aria-hidden="true" className={badge}><Icon name={starter.icon} size={21} /></span>{starter.name}</p>
-            <div role="radiogroup" aria-label={`${C.starters.when} ${starter.name}`} className="mt-3 grid grid-cols-2 gap-2">
-              {TIMES.map((t) => (
-                <button key={t} type="button" role="radio" aria-checked={timeOfDay === t} onClick={() => setDraft((d) => setPickTime(d, starter.id, t))}
-                  className={`flex min-h-12 items-center justify-center gap-2 rounded-full text-sm font-semibold transition active:scale-95 ${timeOfDay === t ? 'bg-ink text-on-ink' : 'bg-tint text-muted'}`}><Icon name={TIME_ICON[t]} size={18} />{C.starters.times[t]}</button>
-              ))}
-            </div>
-          </li>
-        ))}
-      </ul>,
-      <button type="button" className={primary} onClick={next}>{C.times.next}</button>)
+      <button type="button" className={primary} disabled={draft.picks.length === 0} onClick={next}>{C.starters.next}</button>)
   } else if (step === 'name') {
     const first = firstName(draft.name)
     const hello = greetingWord(new Date().getHours())
     screen = shell(C.name.title, C.name.body,
       <>
-        <div className="flex items-center gap-4 rounded-card bg-surface p-5">
-          <span aria-hidden="true" data-testid="avatar-preview" className="grid size-14 shrink-0 place-items-center rounded-full bg-ink text-2xl font-medium text-on-ink">{(first[0] ?? 'T').toUpperCase()}</span>
-          <p data-testid="greeting-preview" className="min-w-0 text-[17px] font-medium leading-6">{first ? `${hello}, ${first}` : hello}</p>
-        </div>
-        <label htmlFor="ob-name" className="mb-2 mt-6 block px-1 text-[13px] font-semibold text-muted">{C.name.label}</label>
-        <input id="ob-name" value={draft.name} maxLength={NAME_MAX} autoComplete="given-name" autoCapitalize="words" enterKeyHint="next"
+        <input {...field} aria-label={C.name.label} placeholder={C.name.label} value={draft.name} maxLength={NAME_MAX} autoComplete="given-name" autoCapitalize="words" enterKeyHint="next"
           onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && draft.name.trim()) next() }}
-          className="h-14 w-full rounded-control bg-surface px-4 text-[17px] outline-none ring-1 ring-[var(--line)] focus:ring-2 focus:ring-accent" />
+          className="h-13 w-full rounded-control bg-surface px-4 text-[17px] outline-none ring-1 ring-[var(--line)] focus:ring-2 focus:ring-accent" />
+        <div className="mt-3 flex items-center gap-3">
+          <span aria-hidden="true" data-testid="avatar-preview" className="grid size-10 shrink-0 place-items-center rounded-full bg-ink font-medium text-on-ink">{(first[0] ?? 'T').toUpperCase()}</span>
+          <p data-testid="greeting-preview" className="min-w-0 font-medium">{first ? `${hello}, ${first}` : hello}</p>
+        </div>
       </>,
-      <>
-        <button type="button" className={primary} disabled={!draft.name.trim()} onClick={next}>{C.name.next}</button>
-        <button type="button" className={quiet} onClick={() => { setName(''); next() }}>{C.name.skip}</button>
-      </>)
+      <button type="button" className={primary} disabled={!draft.name.trim()} onClick={next}>{C.name.next}</button>)
   } else if (step === 'intention') {
     screen = shell(C.intention.title, C.intention.body,
       <>
-        <label htmlFor="ob-intention" className="mb-2 block px-1 text-[13px] font-semibold text-muted">{C.intention.label}</label>
-        <input id="ob-intention" value={draft.intention} maxLength={INTENTION_MAX} placeholder={C.intention.placeholder} enterKeyHint="done"
-          onChange={(e) => setIntention(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && !busy) void finish(true) }}
-          className="h-14 w-full rounded-control bg-surface px-4 text-[17px] outline-none ring-1 ring-[var(--line)] focus:ring-2 focus:ring-accent" />
+        <input {...field} aria-label={C.intention.label} placeholder={C.intention.label} value={draft.intention} maxLength={INTENTION_MAX} enterKeyHint="done"
+          onChange={(e) => setIntention(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') next() }}
+          className="h-13 w-full rounded-control bg-surface px-4 text-[17px] outline-none ring-1 ring-[var(--line)] focus:ring-2 focus:ring-accent" />
         <div className="mt-3 grid grid-cols-2 gap-2">
-          {C.intention.ideas.map((idea) => (
-            <button key={idea} type="button" aria-pressed={draft.intention === idea} onClick={() => setIntention(idea)}
-              className={`min-h-14 rounded-control px-3 text-sm font-medium transition active:scale-95 ${draft.intention === idea ? 'bg-ink text-on-ink' : 'bg-tint text-muted'}`}>{idea}</button>
-          ))}
+          {C.intention.ideas.map((idea) => <button key={idea} type="button" aria-pressed={draft.intention === idea} onClick={() => setIntention(idea)} className={`min-h-13 rounded-control px-3 text-sm font-medium ${draft.intention === idea ? 'bg-[var(--accent)] text-white' : 'bg-tint text-muted'}`}>{idea}</button>)}
         </div>
       </>,
-      <>
-        <button type="button" className={primary} onClick={next}>{C.intention.next}</button>
-        <button type="button" className={quiet} onClick={() => { setIntention(''); next() }}>{C.intention.skip}</button>
-      </>)
+      <button type="button" className={primary} onClick={next}>{C.intention.next}</button>)
   } else {
     screen = shell(C.ready.title(firstName(draft.name)), chosen.length ? C.ready.body : C.ready.empty,
       <>
-        {draft.intention && <p className="serif mb-4 text-[20px] leading-7">{draft.intention}</p>}
+        {draft.intention && <p className="serif mb-2 truncate text-lg">{draft.intention}</p>}
         <ul className="grid gap-2">
-          {[...chosen].sort((x, y) => TIMES.indexOf(x.timeOfDay) - TIMES.indexOf(y.timeOfDay)).map(({ starter, timeOfDay }, i) => (
-            <m.li key={starter.id} className="flex items-center gap-3 rounded-card bg-surface p-3"
-              initial={reduced ? { opacity: 0 } : { opacity: 0, y: -24 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring.soft, delay: ROW_DELAY + i * 0.12 }}>
-              <span aria-hidden="true" className={badge}><Icon name={starter.icon} size={21} /></span>
-              <span className="flex-1 font-medium">{starter.name}</span>
-              <span className="text-sm text-muted">{C.starters.times[timeOfDay]}</span>
+          {chosen.map(({ starter, timeOfDay }, i) => (
+            <m.li key={starter.id} className="flex min-h-13 items-center gap-3 rounded-card bg-surface py-1 pl-3 pr-2"
+              initial={reduced ? { opacity: 0 } : { opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring.soft, delay: ROW_DELAY + i * 0.08 }}>
+              <span aria-hidden="true" className="text-muted"><Icon name={starter.icon} size={20} /></span>
+              <span className="flex-1 text-sm font-medium leading-[18px]">{starter.name}</span>
+              <select aria-label={`${C.starters.when} ${starter.name}`} value={timeOfDay} onChange={(e) => setDraft((d) => setPickTime(d, starter.id, e.target.value as typeof timeOfDay))}
+                className="h-11 rounded-full bg-tint px-3 text-sm font-semibold text-[var(--accent-text)]">
+                {TIMES.map((t) => <option key={t} value={t}>{C.starters.times[t]}</option>)}
+              </select>
             </m.li>
           ))}
         </ul>
         {error && (
-          <div role="alert" className="mt-4 rounded-card bg-surface p-4">
+          <div role="alert" className="mt-3 rounded-card bg-surface p-3">
             <p className="font-semibold">{C.error.title}</p>
             <p className="mt-1 text-sm text-muted">{C.error.body}</p>
           </div>
@@ -301,10 +265,11 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
       <div className="relative mx-auto max-w-[480px] px-5">
         {step !== 'welcome' && (
           <>
-            <Stage step={step} />
+            <Stage step={step} typing={typing} />
             <div className="absolute inset-x-2 top-[calc(var(--safe-t)+4px)] z-10 flex items-center gap-2">
               <button type="button" onClick={back} aria-label={idx > 0 ? 'Back' : 'Close'} className="grid size-12 place-items-center text-ink"><Icon name={idx > 0 ? 'chevronLeft' : 'close'} size={22} /></button>
-              <div aria-hidden="true" className="mr-4 h-0.5 flex-1 overflow-hidden rounded-full bg-[var(--line)]"><div className="h-full origin-left bg-[#c9a227] transition-transform duration-500" style={{ transform: `scaleX(${ORDER.indexOf(step) / (ORDER.length - 1)})` }} /></div>
+              <div aria-hidden="true" className="h-0.5 flex-1 overflow-hidden rounded-full bg-[var(--line)]"><div className="h-full origin-left bg-[var(--gold)] transition-transform duration-500" style={{ transform: `scaleX(${ORDER.indexOf(step) / (ORDER.length - 1)})` }} /></div>
+              {skip[step] ? <button type="button" aria-label={skip[step]!.label} onClick={skip[step]!.run} className="min-h-11 px-2 text-sm font-semibold text-ink">{skip[step]!.text}</button> : <span className="w-2" />}
             </div>
             <p className="sr-only" role="status" aria-live="polite">{numbers ? C.steps(numbers.n, numbers.total) : ''}</p>
           </>

@@ -58,10 +58,13 @@ describe('Areas and Starters', () => {
     expect(heading('Pick a few to begin')).toBeTruthy()
     for (const name of ['Drink a glass of water', 'Drink 8 glasses of water', 'Walk for 20 minutes', 'Stretch for five minutes', 'Be in bed by 10:30 pm']) starter(name)
     expect(screen.getByText('That’s five. Remove one to pick another.')).toBeTruthy()
+    fireEvent.click(screen.getByRole('tab', { name: 'Mind' }))
     starter('Take three slow breaths')
     expect(screen.getByRole('checkbox', { name: 'Take three slow breaths' }).getAttribute('aria-checked')).toBe('false')
     expect(screen.queryByRole('checkbox', { name: 'Read 10 pages' })).toBeNull()
+    fireEvent.click(screen.getByRole('tab', { name: 'Body' }))
     starter('Walk for 20 minutes')
+    fireEvent.click(screen.getByRole('tab', { name: 'Mind' }))
     starter('Take three slow breaths')
     expect(screen.getByRole('checkbox', { name: 'Take three slow breaths' }).getAttribute('aria-checked')).toBe('true')
   })
@@ -98,13 +101,14 @@ describe('Finishing', () => {
   it('saves the habits with their times, the name and the intention, and clears the draft', async () => {
     const { store, db } = await mount()
     click('Get started'); area(/^Body/); click('Continue')
-    starter('Drink a glass of water'); click('Continue')
-    fireEvent.click(screen.getByRole('radio', { name: 'Morning' }))
+    starter('Drink a glass of water')
     click('Continue')
     type('Your name', 'Ada'); click('Continue')
     expect(heading('Put it in one line')).toBeTruthy()
     expect(sessionStorage.getItem(DRAFT_KEY)).not.toBeNull()
-    type('Your intention', 'Be steady'); click('Continue'); click('Start Telos')
+    type('Your intention', 'Be steady'); click('Continue')
+    fireEvent.change(screen.getByRole('combobox', { name: 'When? Drink a glass of water' }), { target: { value: 'morning' } })
+    click('Start Telos')
     await waitFor(() => expect(isOnboarded(store.getSnapshot().data)).toBe(true))
     const d = store.getSnapshot().data
     expect(d.habits).toHaveLength(1)
@@ -124,7 +128,7 @@ describe('Finishing', () => {
   })
   it('says what happened when the save fails, changes nothing, and works on Try again', async () => {
     const { store, db } = await mount()
-    click('Get started'); area(/^Body/); click('Continue'); starter('Drink a glass of water'); click('Continue'); click('Continue')
+    click('Get started'); area(/^Body/); click('Continue'); starter('Drink a glass of water'); click('Continue')
     click('Skip for now'); click('Skip for now')
     const spy = vi.spyOn(db.habits, 'bulkPut').mockRejectedValue(new Error('disk full'))
     click('Start Telos')
@@ -142,11 +146,11 @@ describe('Finishing', () => {
 describe('Resuming', () => {
   it('picks up an interrupted setup where it stopped', async () => {
     const draft = { ...emptyDraft(), areas: ['body' as const], picks: [{ id: 'body-glass', timeOfDay: 'evening' as const }], name: 'Ada' }
-    sessionStorage.setItem(DRAFT_KEY, serializeDraft(draft, 'times'))
+    sessionStorage.setItem(DRAFT_KEY, serializeDraft(draft, 'ready'))
     await mount()
-    expect(heading('When will you do them?')).toBeTruthy()
+    expect(heading(/set, Ada/)).toBeTruthy()
     
-    expect(screen.getByRole('radio', { name: 'Evening' }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByRole('combobox', { name: 'When? Drink a glass of water' })).toHaveProperty('value', 'evening')
   })
   it('ignores a damaged draft', async () => {
     sessionStorage.setItem(DRAFT_KEY, '{oops')
@@ -186,7 +190,7 @@ describe('Replay setup', () => {
   it('adds habits after the existing ones and keeps the name', async () => {
     const onClose = vi.fn()
     const { store } = await mount({ mode: 'replay', data: existing, onClose })
-    area(/^Body/); click('Continue'); starter('Drink a glass of water'); click('Continue'); click('Continue')
+    area(/^Body/); click('Continue'); starter('Drink a glass of water'); click('Continue')
     expect((screen.getByLabelText('Your name') as HTMLInputElement).value).toBe('Ada')
     click('Continue'); click('Skip for now'); click('Start Telos')
     await waitFor(() => expect(onClose).toHaveBeenCalled())
