@@ -70,5 +70,15 @@ export function supabaseRemote(): Remote {
       const { error } = await supabase().from('records').upsert(rows, { onConflict: 'user_id,kind,id' })
       if (error) throw error
     },
+    async resetAt() {
+      const { data, error } = await supabase().from('sync_state').select('reset_at').maybeSingle()
+      if (error) throw error
+      return (data?.reset_at as string | null | undefined) ?? null
+    },
+    async freshStart() {
+      const { data, error } = await supabase().rpc('fresh_start')
+      if (error) throw error
+      return data as string
+    },
   }
 }

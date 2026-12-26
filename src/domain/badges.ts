@@ -40,7 +40,7 @@ export function derivedBadges(data: Data, today: DateKey, ctx: Ctx = makeCtx(dat
   // Records stand even for habits that were archived later, so every habit counts.
   const best = data.habits.reduce((n, h) => Math.max(n, longestStreak(h, ctx, today)), 0)
   for (const s of STREAKS) if (best >= s.days) found.set(s.id, null)
-  const season = data.seasons.filter((s) => s.endsAt < today).sort((a, b) => a.endsAt.localeCompare(b.endsAt))[0]
+  const season = data.seasons.filter((s) => s.endsAt < today && s.endsAt >= (data.settings.historyFrom ?? '')).sort((a, b) => a.endsAt.localeCompare(b.endsAt))[0]
   if (season) found.set('first-season', season.endsAt)
   const done = data.challenges.filter((c) => c.completedAt).sort((a, b) => (a.completedAt as string).localeCompare(b.completedAt as string))[0]
   if (done) found.set('first-challenge', done.completedAt as DateKey)

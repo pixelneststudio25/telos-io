@@ -11,7 +11,7 @@ import { Screen } from '../Screens'
 import { PAGE_TITLES, rowValue, type YouPageId } from './pages'
 import { AddSidePage, AppearancePage, BackgroundsPage, HapticsPage, RewardPage, SoundPage, WeekStartPage } from './ExperiencePages'
 import { HowPage, WhatsNewPage } from './AboutPages'
-import { BackupPage, CsvPage, ErasePage, RestorePage, StoragePage } from './DataPages'
+import { BackupPage, CsvPage, ErasePage, FreshStartPage, RestorePage, StoragePage } from './DataPages'
 import { backupNudge } from './dataActions'
 import { PausePage } from './PausePage'
 import { NamePage } from './NamePage'
@@ -75,6 +75,7 @@ export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onRe
         case 'restore': return <RestorePage store={store} today={today} />
         case 'csv': return <CsvPage data={data} />
         case 'storage': return <StoragePage />
+        case 'freshstart': return <FreshStartPage store={store} onDone={back} />
         case 'erase': return <ErasePage store={store} data={data} onDone={back} />
         case 'how': return <HowPage />
         case 'whatsnew': return <WhatsNewPage />
@@ -113,7 +114,7 @@ export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onRe
         <SettingsGroup title="Reflect">{row('reflections')}</SettingsGroup>
         <SettingsGroup title="Experience">{(['appearance', 'reward', 'weekstart', 'haptics', 'sound', 'backgrounds', 'addside'] as const).map(row)}</SettingsGroup>
         <SettingsGroup title="Reminders">{row('reminders')}</SettingsGroup>
-        <SettingsGroup title="Data">{(['backup', 'restore', 'csv', 'archived', 'storage'] as const).map(row)}</SettingsGroup>
+        <SettingsGroup title="Data">{(['backup', 'restore', 'csv', 'archived', 'storage', 'freshstart'] as const).map(row)}</SettingsGroup>
         <SettingsGroup title="Seasons and Pause">{(['seasons', 'pause'] as const).map(row)}</SettingsGroup>
         <SettingsGroup title="About">{installRow}{(['how', 'whatsnew'] as const).map(row)}{onReplaySetup && <SettingsRow label="Replay setup" onClick={onReplaySetup} />}{onReplayTour && <SettingsRow label="Replay tour" onClick={onReplayTour} />}<SettingsRow label="Version" value={APP_VERSION} /></SettingsGroup>
         <div className="mt-12"><SettingsGroup><SettingsRow label={PAGE_TITLES.erase} danger onClick={() => setPage('erase')} /></SettingsGroup></div>

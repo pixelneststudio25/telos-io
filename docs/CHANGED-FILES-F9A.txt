@@ -1,0 +1,16 @@
+F9 Part A: Fresh start, plus the offline timestamp fix. Unzip over the repo root. No new SQL or Edge Function.
+
+src/app/you/DataPages.tsx
+src/app/you/YouScreen.tsx
+src/app/you/pages.ts
+src/domain/badges.ts
+src/domain/freshStart.ts
+src/domain/types.ts
+src/lib/authClient.ts
+src/lib/freshStart.ts
+src/lib/sync.ts
+src/state/backup.ts
+src/state/store.ts
+tests/fresh-start-sync.test.ts
+tests/fresh-start-ui.test.tsx
+tests/fresh-start.test.ts

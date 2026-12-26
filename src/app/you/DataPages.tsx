@@ -1,4 +1,5 @@
-import { writeAccount, useAccount } from '../../lib/account'
+import { writeAccount, useAccount, signInConfigured } from '../../lib/account'
+import { toKey } from '../../domain/dates'
 import { useEffect, useRef, useState } from 'react'
 import { GoalLine } from '../../components/GoalLine'
 import { ConfirmSheet, SettingsGroup, SettingsRow } from '../../components/settings'
@@ -122,6 +123,53 @@ export function StoragePage() {
       </SettingsGroup>
       {isIosBrowserTab() && <p className="mt-4 rounded-card bg-tint p-4 text-[15px] leading-6" data-testid="ios-note">On iPhone, Safari can clear a website’s data after about 7 days without use. Tap Share, then Add to Home Screen, to install Telos, and back up weekly.</p>}
       {!st.supported && <p className="mt-4 px-1 text-sm text-muted">This browser can’t report storage. Back up regularly.</p>}
+    </div>
+  )
+}
+
+export function FreshStartPage({ store, onDone }: { store: Store; onDone: () => void }) {
+  const account = useAccount()
+  const accountId = signInConfigured() ? account?.id : undefined
+  const toast = useToast()
+  const [open, setOpen] = useState(false)
+  const [word, setWord] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const run = async () => {
+    setBusy(true); setError('')
+    const fail = (text: string) => { setError(text); setOpen(false); setBusy(false) }
+    if (accountId && navigator.onLine === false) return fail('You’re signed in, so this needs a connection. Nothing was changed.')
+    try { await backUpNow(store) } catch { return fail('Couldn’t save a backup, so nothing was changed.') }
+    if (accountId) {
+      try {
+        const [f, s, a] = await Promise.all([import('../../lib/freshStart'), import('../../lib/sync'), import('../../lib/authClient')])
+        await f.freshStartAccount(store, accountId, a.supabaseRemote(), s.dexieState())
+      } catch (e) {
+        return fail((e as Error)?.message === 'needs-choice' ? 'Open Account and choose how to combine your data first. Nothing was changed.' : 'Couldn’t reach your account. Check your connection and try again.')
+      }
+    } else if (!(await store.freshStart(toKey(new Date())))) return fail('Couldn’t start again. Nothing was changed.')
+    setBusy(false); setOpen(false)
+    toast({ message: 'Fresh start done' })
+    onDone()
+  }
+  return (
+    <div className="pb-8">
+      <p className="px-1 text-[15px] leading-6">Your habits stay. Your history begins again from today{accountId ? ', on every device' : ''}.</p>
+      <section className="mt-4 rounded-card bg-surface p-4">
+        <h3 className="text-xs font-semibold text-muted">Clears</h3>
+        <p className="mt-1 text-sm leading-5">History, shields and challenges. Streaks, badges and level. A running timer.</p>
+        <h3 className="mt-3 text-xs font-semibold text-muted">Keeps</h3>
+        <p className="mt-1 text-sm leading-5">Habits, checklists and Seasons. Reminders and settings. Day notes, habit notes and reflections.</p>
+      </section>
+      <p className="mt-4 px-1 text-sm leading-5 text-muted">There is no Undo. A backup is downloaded first, and restoring that file is the only way back{accountId ? '. Restoring brings the old history into your account again' : ''}.</p>
+      {error && <p role="alert" className="mt-4 rounded-card bg-tint p-4 text-[15px] leading-6 text-danger">{error}</p>}
+      <button type="button" onClick={() => { setWord(''); setError(''); setOpen(true) }} className={`mt-5 ${primary}`}>Fresh start…</button>
+      <ConfirmSheet open={open} onClose={() => { if (!busy) setOpen(false) }} title="Start again?" confirmLabel="Back up and start again" busy={busy} confirmDisabled={word.trim() !== 'FRESH'} onConfirm={() => void run()}
+        body="Type FRESH to confirm. There is no Undo.">
+        <label className="mt-4 block text-xs font-medium text-muted" htmlFor="fresh-word">Type FRESH</label>
+        <input id="fresh-word" value={word} onChange={(e) => setWord(e.target.value)} autoCapitalize="characters" autoComplete="off" autoCorrect="off" spellCheck={false}
+          className="mt-1 h-12 w-full rounded-control bg-tint px-3 text-[16px] font-semibold tracking-wide" />
+      </ConfirmSheet>
     </div>
   )
 }

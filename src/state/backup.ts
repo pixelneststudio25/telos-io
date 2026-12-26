@@ -29,6 +29,8 @@ const settings = z.object({
   onboarded: z.boolean().optional(), intention: z.string().max(200).optional(),
   // Added in Pass 9 as an optional field, so the backup version stays 6.
   rewards: z.object({ badgesSeen: z.array(z.string()), levelSeen: z.number().int().min(0).max(10000) }).optional(),
+  // Added with Fresh start. Optional, so the backup version stays 7.
+  historyFrom: key.optional(),
 })
 const habitNote = z.object({ id: z.string(), habitId: z.string(), date: key, text: z.string(), createdAt: z.string(), updatedAt: z.string(), deletedAt: z.string().nullable().optional() })
 // Text is capped like the app caps it. promptId is a plain string, so a prompt added by a newer app still restores.

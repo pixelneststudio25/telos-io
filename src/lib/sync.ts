@@ -4,6 +4,7 @@ import type { Store } from '../state/store'
 import type { Data } from '../domain/types'
 import { combine, matchingNames } from '../domain/firstMerge'
 import { toKey } from '../domain/dates'
+import { applyReset } from '../domain/freshStart'
 import { emptyData } from '../domain/types'
 import { setChooser, setConflict, setSyncStatus, type Conflict, type MergeChoice } from './syncStatus'
 import { SYNC_KEY } from './account'
@@ -13,10 +14,14 @@ export interface Remote {
   /** Rows that arrived after `cursor`, oldest first. */
   pull(cursor: number): Promise<Row[]>
   push(rows: Row[]): Promise<void>
+  /** When the account last had a Fresh start, or null. */
+  resetAt?(): Promise<string | null>
+  /** Clears the account's history. Returns when. */
+  freshStart?(): Promise<string>
 }
 /** What the server is known to hold (`h`), and when a change not yet sent was made (`at`). */
 interface Entry { h: string; at?: string; del?: boolean }
-export interface SyncState { userId: string; cursor: number; items: Record<string, Entry> }
+export interface SyncState { userId: string; cursor: number; items: Record<string, Entry>; /** The last Fresh start this device has applied. */ resetAt?: string }
 export interface StateStore {
   /** Undefined before the first sync, and again after "Erase all data", so an erased phone never reads as deletions. */
   load(): Promise<SyncState | undefined>
@@ -65,14 +70,29 @@ async function pullAll(remote: Remote, cursor: number): Promise<{ rows: Row[]; c
 
 export type SyncResult = 'synced' | 'needs-choice'
 
+let queue: Promise<unknown> = Promise.resolve()
+/** One sync (or Fresh start) at a time: they share the saved sync state. */
+export function exclusive<T>(job: () => Promise<T>): Promise<T> {
+  const result = queue.then(job)
+  queue = result.catch(() => {})
+  return result
+}
+
 /** One round: take in what other devices did, then send what this one did. */
 export async function syncOnce(store: Store, userId: string, remote: Remote, states: StateStore, now = () => new Date().toISOString(), options: { choice?: MergeChoice; onConflict?: (c: Conflict) => void } = {}): Promise<SyncResult> {
   let state = await states.load()
   if (state && state.userId !== userId) state = undefined
   const first = !state
   state ??= { userId, cursor: 0, items: {} }
+  // Changes are stamped and saved before any network call, so one made offline keeps the time it was made.
+  if (!first) {
+    markChanges(state, toItems(store.getSnapshot().data), now())
+    await states.save(state)
+  }
 
   const pulled = await pullAll(remote, state.cursor)
+  // Read after the pull: a reset that lands in between is simply handled with its rows next round.
+  const resetAt = (await remote.resetAt?.()) ?? undefined
   if (!first && !(await states.load())) return 'synced' // erased while we were waiting: start over next round
   // No awaits between reading the app's data and writing the merge back, so a tap in between cannot be lost.
   const data = store.getSnapshot().data
@@ -125,9 +145,23 @@ export async function syncOnce(store: Store, userId: string, remote: Remote, sta
     }
   }
   state.cursor = pulled.cursor
-  if (changed) await store.applySynced(fromItems(items, data))
+  const reset = !first && resetAt && resetAt !== state.resetAt ? Date.parse(resetAt) : undefined
+  if (reset !== undefined) {
+    const live = new Map(pulled.rows.filter((r) => !r.deleted_at).map((r) => [`${r.kind}/${r.id}`, { data: r.data, editedAt: Date.parse(r.edited_at) }]))
+    applyReset(items, state.items, { at: reset, date: toKey(new Date(reset)), live })
+    markChanges(state, items, now())
+    // What the reset changes here must be newer than the server's copy, whatever this phone's clock says.
+    for (const [key, e] of Object.entries(state.items)) {
+      const theirs = live.get(key)?.editedAt
+      if (e.at && theirs !== undefined && theirs >= Date.parse(e.at)) e.at = new Date(theirs + 1).toISOString()
+    }
+    changed = true
+  }
+  state.resetAt = resetAt
+  if (changed) await store.applySynced(fromItems(items, data), reset)
   // Saved before it is marked valid, so a failure below can never bring back a record from before an erase.
-  if (first) { await states.save(state); states.begin() }
+  await states.save(state)
+  if (first) states.begin()
 
   const pending = Object.entries(state.items).filter(([, e]) => e.at)
   for (let i = 0; i < pending.length; i += 200) {
@@ -153,7 +187,7 @@ export function startSync(store: Store, userId: string, remote: Remote, states: 
     running = true
     setSyncStatus('syncing')
     try {
-      const result = await syncOnce(store, userId, remote, states, undefined, { choice, onConflict: (c) => { if (!stopped) setConflict(c) } })
+      const result = await exclusive(() => syncOnce(store, userId, remote, states, undefined, { choice, onConflict: (c) => { if (!stopped) setConflict(c) } }))
       if (result === 'synced') { choice = undefined; setConflict(null) }
       setSyncStatus(result)
     }
@@ -168,7 +202,8 @@ export function startSync(store: Store, userId: string, remote: Remote, states: 
   const schedule = (ms = delayMs) => { clearTimeout(timer); timer = setTimeout(() => void run(), ms) }
   setChooser((c) => { choice = c; schedule(0) })
   const unsubscribe = store.subscribe(() => schedule())
-  const wake = () => { if (document.visibilityState === 'visible') schedule(200) }
+  // Leaving the app runs at once, so the last changes are stamped before the phone can close it.
+  const wake = () => schedule(document.visibilityState === 'visible' ? 200 : 0)
   window.addEventListener('online', wake)
   window.addEventListener('focus', wake)
   document.addEventListener('visibilitychange', wake)

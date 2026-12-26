@@ -6,7 +6,7 @@ export type YouPageId =
   | 'name' | 'reflections'
   | 'appearance' | 'reward' | 'weekstart' | 'haptics' | 'sound' | 'backgrounds' | 'addside'
   | 'reminders' | 'install'
-  | 'backup' | 'restore' | 'csv' | 'archived' | 'storage'
+  | 'backup' | 'restore' | 'csv' | 'archived' | 'storage' | 'freshstart'
   | 'seasons' | 'pause'
   | 'how' | 'whatsnew'
   | 'erase'
@@ -18,6 +18,7 @@ export const PAGE_TITLES: Record<YouPageId, string> = {
   backup: 'Back up now', restore: 'Restore', csv: 'Export CSV', archived: 'Archived habits', storage: 'Storage status',
   seasons: 'Seasons', pause: 'Pause',
   how: 'How Telos works', whatsnew: 'What’s new',
+  freshstart: 'Fresh start',
   erase: 'Erase all data',
   account: 'Account',
 }

@@ -7,6 +7,7 @@ import { addDays, toKey } from '../domain/dates'
 import { habitPausedOn, itemsForDay } from '../domain/schedule'
 import { pauseFrom, resumeOn } from '../domain/habitsView'
 import { emptyData, REFLECTION_MAX } from '../domain/types'
+import { freshStart } from '../domain/freshStart'
 import { TelosDB, replaceAll } from './db'
 import { LEGACY_HINT_KEY, NAME_PROMPT_KEY } from '../lib/firstRun'
 import { TOUR_KEY } from '../lib/tour'
@@ -858,6 +859,13 @@ export class Store {
     this.commit({ data, timer: null })
     return previous
   }
+  /** Starts history again from `today` (see domain/freshStart). Saves first. Returns false when nothing changed. */
+  async freshStart(today: DateKey): Promise<boolean> {
+    const data = freshStart(this.snap.data, today)
+    try { await replaceAll(this.db, data); await this.db.kv.delete('timer') } catch (e) { this.onError(e); return false }
+    this.commit({ data, timer: null })
+    return true
+  }
   /** Erases habits, history, notes, Seasons, challenges and settings. Returns false when the save failed and nothing changed. */
   async eraseAll(storage: Pick<Storage, 'removeItem'> | undefined = typeof localStorage !== 'undefined' ? localStorage : undefined): Promise<boolean> {
     const empty = await seededRewards(emptyData())
@@ -901,9 +909,12 @@ export class Store {
     await this.updateSettings({ rewards: { badgesSeen, levelSeen } })
   }
   /** Takes in the merged result of a sync. The screen updates at once; the database follows in the same order as other writes. */
-  async applySynced(data: Data): Promise<void> {
-    this.commit({ data })
-    await replaceAll(this.db, data).catch(this.onError)
+  async applySynced(data: Data, resetAt?: number): Promise<void> {
+    // A running timer cannot outlive its habit, or a Fresh start made after it began.
+    const timer = this.snap.timer
+    const orphaned = !!timer && (!data.habits.some((h) => h.id === timer.habitId) || (resetAt !== undefined && timer.startedAt <= resetAt))
+    this.commit(orphaned ? { data, timer: null } : { data })
+    await replaceAll(this.db, data).then(async () => { if (orphaned) await this.db.kv.delete('timer') }).catch(this.onError)
   }
   async updateSettings(patch: Partial<Settings>) {
     const settings = { ...this.snap.data.settings, ...patch }

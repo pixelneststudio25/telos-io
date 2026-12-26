@@ -136,6 +136,8 @@ export interface Settings {
   intention?: string
   /** Pass 9. What the person has already been shown. Absent until seeded; see `withSeededRewards`. */
   rewards?: RewardMarks
+  /** The day of the last Fresh start. Seasons that ended before it no longer count towards badges. */
+  historyFrom?: DateKey
 }
 
 /** The badges and level the person has already seen celebrated. Ids are plain strings so a newer app's badge never breaks an older one. */
