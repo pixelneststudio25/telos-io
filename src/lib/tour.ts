@@ -1,5 +1,5 @@
 /**
- * The app tour: five contextual coach marks, each tied to a real control on a real screen.
+ * The app tour: six contextual coach marks, each tied to a real control on a real screen.
  * This file is the small part the first load needs (saved progress). The steps and their words live in
  * `tourSteps.ts` and the overlay in `app/tour/Tour.tsx`; both load on demand. Progress is kept in localStorage on this device and cleared by Erase (see DEVICE_KEYS).
  *
@@ -8,7 +8,7 @@
  */
 export const TOUR_KEY = 'telos.tour'
 
-export const TOUR_STEP_IDS = ['complete', 'add', 'select', 'challenges', 'reminders'] as const
+export const TOUR_STEP_IDS = ['complete', 'add', 'theme', 'select', 'challenges', 'reminders'] as const
 export type TourStepId = typeof TOUR_STEP_IDS[number]
 
 export interface TourState {
@@ -31,7 +31,9 @@ export function readTour(): TourState | null {
     const v = JSON.parse(raw) as { active?: unknown; done?: unknown; replay?: unknown }
     if (typeof v?.active !== 'boolean' || !Array.isArray(v.done)) return null
     const done = [...new Set(v.done.filter((d): d is TourStepId => typeof d === 'string' && IDS.has(d)))]
-    return { active: v.active, done, ...(v.replay === true ? { replay: true } : {}) }
+    // People who finished the five-mark tour see the newer theme mark once.
+    const catchUp = !v.active && !done.includes('theme') && (['complete', 'add', 'select', 'challenges', 'reminders'] as const).every((id) => done.includes(id))
+    return { active: v.active || catchUp, done, ...(v.replay === true ? { replay: true } : {}) }
   } catch { return null }
 }
 
@@ -56,5 +58,5 @@ export function completeTourStep(id: TourStepId): TourState {
 /** "Skip tour": ends it for good. Replay tour in About starts it again. */
 export function skipTour(): TourState {
   const cur = readTour() ?? { active: false, done: [] }
-  return save({ ...cur, active: false })
+  return save({ ...cur, active: false, done: cur.done.includes('theme') ? cur.done : [...cur.done, 'theme'] })
 }

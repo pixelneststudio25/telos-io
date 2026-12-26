@@ -1,6 +1,16 @@
 import { useEffect, useRef } from 'react'
+import { useClaimedPhoto, type Photo } from '../lib/photo'
+import todayPhoto from '../assets/bg-today.webp'
+import habitsPhoto from '../assets/bg-habits.webp'
+import progressPhoto from '../assets/bg-progress.webp'
+import youPhoto from '../assets/bg-you.webp'
+import peakPhoto from '../assets/bg-peak.webp'
+import trailPhoto from '../assets/bg-trail.webp'
+import nightPhoto from '../assets/bg-night.webp'
 import { getBackground, type BackgroundContext } from '../lib/backgrounds'
 import { useBackgrounds } from '../lib/backgroundPref'
+
+const PHOTOS: Record<Photo, string> = { today: todayPhoto, habits: habitsPhoto, progress: progressPhoto, you: youPhoto, peak: peakPhoto, trail: trailPhoto, night: nightPhoto }
 
 /**
  * The fixed, decorative layer behind the app. Two layers crossfade: a change only ever writes to the hidden one,
@@ -11,6 +21,8 @@ export function AppBackground({ ctx }: { ctx: BackgroundContext }) {
   const a = useRef<HTMLDivElement>(null)
   const b = useRef<HTMLDivElement>(null)
   const next = getBackground(ctx)
+  const claimed = useClaimedPhoto()
+  const photo: Photo = claimed ?? (ctx.tab === 'habits' && ctx.habitsView === 'seasons' ? 'peak' : ctx.tab)
   const first = useRef(next) // painted on the first render, so there is no fade-in on launch
   const state = useRef<{ shown: 0 | 1 | null; value: string }>({ shown: 0, value: next })
 
@@ -38,6 +50,7 @@ export function AppBackground({ ctx }: { ctx: BackgroundContext }) {
     <div className="bg" aria-hidden="true" data-testid="app-background">
       <div ref={a} className="bg-layer is-on" style={{ background: first.current }} />
       <div ref={b} className="bg-layer" />
+      <div key={photo} className="bg-photo" data-photo={photo} style={{ backgroundImage: `linear-gradient(var(--veil), var(--veil)), url(${PHOTOS[photo]})` }} />
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { usePhoto } from '../../lib/photo'
 import { Button } from '../../components/Button'
 import { useScrolled } from '../../hooks/useScroll'
 import { useInnerScreen } from '../../components/inner'
@@ -27,6 +28,7 @@ export function HabitDetail({ habit, data, store, today, onBack, onEdit, celebra
   /** Returns true when a celebration took over from the toast. */
   celebrate: (habit: Habit, milestone: number, start: DateKey, newBest?: boolean) => boolean; popBadge: number | null
 }) {
+  usePhoto('trail')
   useInnerScreen()
   const scrolled = useScrolled(8)
   const toast = useToast()

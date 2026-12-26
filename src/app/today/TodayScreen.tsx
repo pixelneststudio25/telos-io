@@ -73,6 +73,7 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
   const yOpen = yView ? yView.rows.filter((r) => r.state === 'open').length : 0
   const yesterdayHl = useMemo(() => (yView ? yesterdayHighlight(data, today, ctx, yView) : null), [yView, data, today, ctx])
   const recapHl = useMemo(() => (isToday ? recapHighlight(data, today, ctx) : null), [isToday, data, today, ctx])
+  const recapDays = useMemo(() => (recapHl ? Array.from({ length: 7 }, (_, i) => { const d = buildDay(data, addDays(recapHl.week.from, i), today, ctx); return d.total ? d.done / d.total : 0 }) : []), [recapHl, data, today, ctx])
   const part = useMemo(() => dayPart(new Date().getHours()), [today]) // eslint-disable-line react-hooks/exhaustive-deps
   const [autoplayFresh] = useState(() => autoplayedOn() !== today)
   const [sheet, setSheet] = useState<{ kind: HighlightKind; open: boolean } | null>(null)
@@ -214,10 +215,10 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
     challenge: isToday && challengeNow && onOpenChallenge ? <TodayChallengeCard key="c" challenge={challengeNow} data={data} today={today} onOpen={onOpenChallenge} /> : null,
     insight: isToday && insight ? <InsightCard key="i" insight={insight} fill /> : null,
     yesterday: yesterdayHl ? <YesterdayCard key="y" h={yesterdayHl} onOpen={() => setSheet({ kind: 'yesterday', open: true })} /> : null,
-    recap: recapHl ? <RecapSummaryCard key="r" r={recapHl} onOpen={() => setSheet({ kind: 'recap', open: true })} /> : null,
+    recap: recapHl ? <RecapSummaryCard key="r" r={recapHl} days={recapDays} onOpen={() => setSheet({ kind: 'recap', open: true })} /> : null,
     badge: isToday && badgeHl ? <NextBadgeCard key="b" b={badgeHl} onOpen={() => setSheet({ kind: 'badge', open: true })} /> : null,
     reflect: reflectDue && reflectTitle?.id === dayId ? <ReflectCard key="f" title={reflectTitle.title} onOpen={() => reflect.ask(today, dayId)} /> : null,
-    spotlight: spotlightHl ? <SpotlightCard key="p" s={spotlightHl} onOpen={() => setSheet({ kind: 'spotlight', open: true })} /> : null,
+    spotlight: spotlightHl ? <SpotlightCard key="p" s={spotlightHl} habit={data.habits.find((h) => h.id === spotlightHl.id)} onOpen={() => setSheet({ kind: 'spotlight', open: true })} /> : null,
   }
   const ids = (Object.keys(extras) as CardId[]).filter((id) => extras[id])
   const orderedCards = isToday ? chooseCards(ids, { part, weekDay: daysIntoWeek(data, today) }).map((id) => extras[id]) : [extras.season]

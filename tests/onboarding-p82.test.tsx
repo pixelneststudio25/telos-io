@@ -80,7 +80,7 @@ describe('Tour anchor on Today', () => {
   it('has no mark on an empty Today', async () => {
     const { container } = await mount(dataWith())
     expect(screen.getByText('Start with one habit')).toBeTruthy()
-    expect(container.querySelector('[data-tour]')).toBeNull()
+    expect(container.querySelector('[data-tour="complete"]')).toBeNull()
   })
   it('no longer shows the old first-run hint', async () => {
     await mount(dataWith({ habits: [habit({ id: 'w', name: 'Water' })] }))

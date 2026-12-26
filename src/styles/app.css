@@ -159,3 +159,22 @@ html[data-sheet-open] #page { transform: scale(.96); opacity: .85; }
 @keyframes confetti { to { transform: translateY(105vh) rotate(540deg); } }
 @media (prefers-reduced-motion: reduce) { .perfect-day { animation-duration: 2.8s !important; } }
 :root[data-kb] .hide-on-kb { display: none; }
+
+/* Photographs behind the top of each screen. The veil is the page colour, so it is navy in dark and pale in light. */
+.bg-photo { position: absolute; inset: 0 0 auto; height: min(48vh, 430px); background-size: cover; background-position: center; --k: 76%; --veil: color-mix(in srgb, var(--bg) var(--k), transparent); -webkit-mask-image: linear-gradient(#000 42%, transparent); mask-image: linear-gradient(#000 42%, transparent); animation: photo-in .45s ease; }
+@keyframes photo-in { from { opacity: 0; } }
+.bg-photo[data-photo="today"] { --k: 76%; }
+.bg-photo[data-photo="night"] { --k: 82%; }
+:root[data-theme="dark"] .bg-photo { --k: 62%; }
+:root[data-theme="dark"] .bg-photo[data-photo="today"] { --k: 74%; }
+:root[data-theme="dark"] .bg-photo:is([data-photo="you"], [data-photo="peak"]) { --k: 48%; }
+:root[data-theme="dark"] .bg-photo[data-photo="night"] { --k: 28%; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .bg-photo { --k: 62%; }
+  :root:not([data-theme="light"]) .bg-photo[data-photo="today"] { --k: 74%; }
+  :root:not([data-theme="light"]) .bg-photo:is([data-photo="you"], [data-photo="peak"]) { --k: 48%; }
+  :root:not([data-theme="light"]) .bg-photo[data-photo="night"] { --k: 28%; }
+}
+:root[data-past-day] .bg-photo { opacity: .5; }
+@media (prefers-reduced-motion: reduce) { .bg-photo { animation: none; } }
+@media (prefers-contrast: more) { .bg-photo { display: none; } }

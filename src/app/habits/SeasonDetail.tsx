@@ -1,3 +1,4 @@
+import { usePhoto } from '../../lib/photo'
 import { useEffect, useState } from 'react'
 import { Sheet } from '../../components/Sheet'
 import { Icon, type IconName } from '../../icons'
@@ -11,6 +12,7 @@ import { rangeLabel, SubscreenHeading, surface, TODAY } from './ui'
 
 /** Full page for one Season: progress, included habits, manage, end or remove, close-out. */
 export function SeasonDetail({ season, data, store, onBack, onEdit, onCreateTemporary, onToast }: { season: Season; data: Data; store: Store; onBack: () => void; onEdit: (season: Season) => void; onCreateTemporary: (seasonId: string) => void; onToast: (message: string) => void }) {
+  usePhoto('peak')
   const today = TODAY()
   const [closeout, setCloseout] = useState(false)
   const reflect = useReflect(store, data.reflections)

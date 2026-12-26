@@ -1,3 +1,4 @@
+import { usePhoto } from '../../lib/photo'
 import stonePath from '../../assets/stone-path.webp'
 import { useMemo } from 'react'
 import { challengeProgress } from '../../domain/challenge'
@@ -10,6 +11,7 @@ export const finishedChallenges = (data: Data): Challenge[] =>
 
 /** Finished attempts, newest first. Tap one to read it. */
 export function ChallengeHistory({ data, today, onBack, onOpen }: { data: Data; today: DateKey; onBack: () => void; onOpen: (id: string) => void }) {
+  usePhoto('peak')
   const rows = useMemo(() => finishedChallenges(data).map((c) => ({ c, count: challengeProgress(c, data, today).count })), [data, today])
   return (
     <div>

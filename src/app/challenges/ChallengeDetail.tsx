@@ -1,3 +1,4 @@
+import { usePhoto } from '../../lib/photo'
 import { useMemo, useState } from 'react'
 import { m, useReducedMotion } from 'motion/react'
 import { Sheet } from '../../components/Sheet'
@@ -18,6 +19,7 @@ const HISTORY_PREVIEW = 10
 export function ChallengeDetail({ challenge, data, store, today, onBack, onStartAgain }: {
   challenge: Challenge; data: Data; store: Store; today: DateKey; onBack: () => void; onStartAgain: (c: Challenge) => void
 }) {
+  usePhoto('peak')
   const reduced = useReducedMotion()
   const [confirmStop, setConfirmStop] = useState(false)
   const [showAll, setShowAll] = useState(false)

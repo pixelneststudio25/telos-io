@@ -18,7 +18,7 @@ export function TodayChallengeCard({ challenge, data, today, onOpen }: { challen
   const upcoming = challenge.startsAt > today
   return (
     <button type="button" onClick={() => onOpen(challenge.id)} data-testid="challenge-today-card" aria-label={`${challenge.name}, ${openLabel(challenge, data, today)}. Open challenge`}
-      className="flex h-full min-h-[132px] w-full flex-col rounded-card p-5 text-left" style={{ background: 'color-mix(in srgb, var(--accent) 11%, var(--surface))' }}>
+      className="flex h-full min-h-[132px] w-full flex-col rounded-card border-2 border-dashed border-[var(--progress)] p-5 text-left" style={{ background: 'color-mix(in srgb, var(--accent) 11%, var(--surface))' }}>
       <span className="text-sm text-muted">Challenge</span>
       <span className="serif mt-1 block text-[24px] leading-[28px]">{challenge.name}</span>
       <span className="mt-1 block text-[15px]">{openLabel(challenge, data, today)}</span>

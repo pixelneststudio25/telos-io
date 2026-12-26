@@ -10,7 +10,7 @@ afterEach(() => { cleanup(); document.body.innerHTML = ''; vi.restoreAllMocks() 
 describe('tap the instant a mark is drawn', () => {
   it('counts', async () => {
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(() => RECT as DOMRect)
-    startTour(); for (const id of ['complete', 'add', 'select', 'challenges'] as const) completeTourStep(id)
+    startTour(); for (const id of ['complete', 'add', 'theme', 'select', 'challenges'] as const) completeTourStep(id)
     const btn = document.createElement('button'); btn.setAttribute('data-tour', 'reminders'); document.body.appendChild(btn)
     let tapped = false
     const mo = new MutationObserver(() => { if (!tapped && document.querySelector('[data-testid="tour-card"]')) { tapped = true; btn.click() } })

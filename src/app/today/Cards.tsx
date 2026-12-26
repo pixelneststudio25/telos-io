@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { m, useReducedMotion } from 'motion/react'
 import { CountdownBorder } from '../../components/CountdownBorder'
 import { DigitRoll } from '../../components/DigitRoll'
-import { GoalLine } from '../../components/GoalLine'
+import { ProgressRing } from '../../components/ProgressRing'
 import { fromKey } from '../../domain/dates'
 import { useCarouselAutoplay } from '../../hooks/useCarouselAutoplay'
 import { ease, riseItem, stackParent } from '../../motion/tokens'
@@ -85,11 +85,15 @@ export function SeasonCard({ season, on }: { season: Season; on: DateKey }) {
   const day = Math.round((fromKey(on).getTime() - fromKey(season.startsAt).getTime()) / 86_400_000) + 1
   return (
     <article className="flex h-full min-h-[132px] flex-col rounded-card p-5" style={{ background: 'color-mix(in srgb, var(--accent) 11%, var(--surface))' }}>
-      <p className="text-sm text-muted">Season</p>
-      <h2 className="serif mt-1 text-[26px] leading-[30px]">{season.name}</h2>
-      <p className="mt-1 text-[15px]">Day <DigitRoll value={day} /> of {len}</p>
-      <GoalLine value={day / len} className="mt-auto" label="Season progress" />
-      {season.intention && <p className="mt-3 text-sm text-muted">{season.intention}</p>}
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm text-muted">Season</p>
+          <h2 className="serif mt-1 text-[26px] leading-[30px]">{season.name}</h2>
+          <p className="mt-1 text-[15px]">Day <DigitRoll value={day} /> of {len}</p>
+        </div>
+        <ProgressRing value={day / len} label="Season progress" />
+      </div>
+      {season.intention && <p className="mt-auto pt-3 text-sm text-muted">{season.intention}</p>}
     </article>
   )
 }

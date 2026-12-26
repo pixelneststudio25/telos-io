@@ -1,3 +1,4 @@
+import { usePhoto } from '../../lib/photo'
 import { Suspense, lazy, useMemo, useState } from 'react'
 import { badgeHighlight, recapHighlight, spotlightHighlight } from '../../domain/highlights'
 import { makeCtx } from '../../domain/today'
@@ -21,6 +22,7 @@ export function HighlightsPage({ data, today, store, goTo, onBack }: {
   data: Data; today: DateKey; store: Store
   goTo: (t: 'today' | 'habits' | 'progress') => void; onBack: () => void
 }) {
+  usePhoto('night')
   const ctx = useMemo(() => makeCtx(data), [data])
   const recap = useMemo(() => recapHighlight(data, today, ctx, { always: true }), [data, today, ctx])
   const badge = useMemo(() => badgeHighlight(data, today, ctx), [data, today, ctx])

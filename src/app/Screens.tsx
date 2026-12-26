@@ -52,7 +52,7 @@ export function Greeting({ name, remaining, total, hour, dark, onToggleTheme, on
   return (
     <div ref={root} className="relative flex items-center justify-between pt-3">
       <p className="min-w-0 truncate text-sm text-muted">{hello}{toGo && ` · ${toGo}`}</p>
-      <button ref={avatar} type="button" onClick={() => setOpen((o) => !o)} aria-label="Menu" aria-haspopup="true" aria-expanded={open}
+      <button ref={avatar} type="button" data-tour="theme" onClick={() => setOpen((o) => !o)} aria-label="Menu" aria-haspopup="true" aria-expanded={open}
         className="grid size-10 shrink-0 place-items-center rounded-full bg-ink text-base font-medium text-on-ink">{(first[0] ?? 'T').toUpperCase()}</button>
       {open && (
         <div role="menu" aria-label="Menu" className="absolute right-0 top-14 z-20 flex w-52 flex-col gap-1.5 rounded-2xl bg-surface p-2.5 shadow-[0_12px_32px_-8px_rgb(15_27_51/0.3)]">
