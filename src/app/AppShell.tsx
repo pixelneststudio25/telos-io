@@ -1,14 +1,16 @@
 import { signInConfigured, useAccount } from '../lib/account'
 import { startTabHistory } from '../lib/backstack'
 import { recolouredDefaults } from '../domain/palette'
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, m } from 'motion/react'
 import { Fab } from '../components/Fab'
 import { Sheet } from '../components/Sheet'
 import { Nav, type TabId } from '../components/Nav'
 import { Splash } from '../components/Splash'
 import { applyTheme } from '../lib/theme'
-import { ToastProvider, useToast } from '../components/Toast'
+import { NOTICE_SLOT, ToastProvider, useToast } from '../components/Toast'
+import { InnerScreens } from '../components/inner'
+import { createPortal } from 'react-dom'
 import { useScrollDirection } from '../hooks/useScroll'
 import { useOnline } from '../hooks/useLoadingPhase'
 import { useNow } from '../hooks/useNow'
@@ -52,32 +54,46 @@ const AddHabitSheet = lazy(() => import('./add/AddHabitSheet').then((module) => 
 /** A designed brand beat on a cold start. Longer loads keep the splash until data and fonts are ready. */
 const SPLASH_MIN_MS = 700
 
+const NOTICE = 'pointer-events-auto flex w-full max-w-[440px] items-center gap-3 rounded-card border border-[var(--line)] bg-surface py-3 pl-4 pr-3 text-sm font-medium text-ink shadow-[var(--shadow-float)]'
+
+/** Puts a notice in the stack above the bottom bar. Renders in place when there is no stack. */
+function Notice({ children }: { children: ReactNode }) {
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  useEffect(() => { setSlot(document.getElementById(NOTICE_SLOT)) }, [])
+  return slot ? createPortal(children, slot) : <>{children}</>
+}
+
 function OfflinePill() {
   const online = useOnline()
   return (
-    <AnimatePresence>
-      {!online && (
-        <m.div key="offline" role="status" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0, transition: spring.soft }} exit={{ opacity: 0 }}
-          className="fixed left-1/2 top-[calc(var(--safe-t)+8px)] z-[25] -translate-x-1/2 rounded-full bg-tint px-3 py-1 text-xs font-medium text-muted">
-          Offline
-        </m.div>
-      )}
-    </AnimatePresence>
+    <Notice>
+      <AnimatePresence>
+        {!online && (
+          <m.div key="offline" role="status" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0, transition: spring.soft }} exit={{ opacity: 0 }} className={NOTICE}>
+            You’re offline. Telos still works.
+          </m.div>
+        )}
+      </AnimatePresence>
+    </Notice>
   )
 }
 
 /** Shown when a newer version of Telos has been downloaded. Nothing reloads until the person taps Refresh. */
 export function UpdateBanner({ onRefresh }: { onRefresh: (() => void) | null }) {
+  // Later hides the card until the next launch.
+  const [later, setLater] = useState(false)
   return (
-    <AnimatePresence>
-      {onRefresh && (
-        <m.div key="update" role="status" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0, transition: spring.soft }} exit={{ opacity: 0 }}
-          className="fixed left-1/2 top-[calc(var(--safe-t)+44px)] z-[25] flex -translate-x-1/2 items-center gap-3 rounded-full bg-ink py-1 pl-4 pr-1 text-sm font-medium text-on-ink shadow-[var(--shadow-float)]">
-          New version ready
-          <button type="button" onClick={onRefresh} className="h-12 min-w-12 rounded-full bg-on-ink px-4 font-semibold text-ink">Refresh</button>
-        </m.div>
-      )}
-    </AnimatePresence>
+    <Notice>
+      <AnimatePresence>
+        {onRefresh && !later && (
+          <m.div key="update" role="status" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0, transition: spring.soft }} exit={{ opacity: 0 }} className={NOTICE}>
+            <span className="min-w-0 flex-1">A fresh Telos is ready</span>
+            <button type="button" onClick={() => setLater(true)} className="min-h-11 px-2 font-semibold text-muted">Later</button>
+            <button type="button" onClick={onRefresh} className="min-h-11 rounded-control bg-ink px-4 font-semibold text-on-ink">Refresh</button>
+          </m.div>
+        )}
+      </AnimatePresence>
+    </Notice>
   )
 }
 
@@ -123,6 +139,11 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
   }, [])
   const [adding, setAdding] = useState(false)
   const [habitsSub, setHabitsSub] = useState(false)
+  const [innerCount, setInnerCount] = useState(0)
+  const enterInner = useCallback(() => { setInnerCount((n) => n + 1); return () => setInnerCount((n) => n - 1) }, [])
+  const inner = innerCount > 0
+  // Without the bar, only the phone's safe area is kept free at the bottom.
+  useEffect(() => { document.documentElement.toggleAttribute('data-inner', inner) }, [inner])
   const [habitsView, setHabitsView] = useState<'habits' | 'seasons'>('habits')
   /** Bumped when the Habits tab is tapped while already open, so an open detail returns to the list. */
   const [habitsReset, setHabitsReset] = useState(0)
@@ -306,13 +327,17 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
       <div id="page" className="mx-auto max-w-[480px] px-5">
         <OfflinePill />
         <UpdateBanner onRefresh={applyUpdate} />
+        <InnerScreens.Provider value={enterInner}>
+        <m.div key={tab} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }}>
         {tab === 'today' && <TodayScreen store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} showTestTools={import.meta.env.DEV} onTestTools={() => setTestToolsOpen(true)} onOpenChallenge={openChallenge} onCompletion={offerPrompt} completionDelayMs={INSTALL_OFFER_DELAY_MS} />}
         {tab === 'habits' && <HabitsScreen onSegment={setHabitsView} store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} onSubpage={setHabitsSub} resetSignal={habitsReset} openHabitId={habitToOpen} onOpenedHabit={() => setHabitToOpen(null)} startOnArchived={archivedFirst} onOpenedArchived={() => setArchivedFirst(false)} startOnSeasons={seasonsFirst} onOpenedSeasons={() => setSeasonsFirst(false)} onCelebrating={setMilestoneOpen} />}
         {tab === 'progress' && <ProgressScreen goTo={setTab} progress={progress} todayLabel={todayLabel} data={live} today={todayKey} onOpenHabit={(id) => { setHabitToOpen(id); setTab('habits') }} store={store} openChallengeId={challengeToOpen} onOpenedChallenge={() => setChallengeToOpen(null)} />}
         {tab === 'you' && <Suspense fallback={null}><YouScreen store={store} progress={progress} onOpenSeasons={() => { setSeasonsFirst(true); setTab('habits') }} onOpenArchived={() => { setArchivedFirst(true); setTab('habits') }} onReplaySetup={() => setReplaying(true)} onReplayTour={() => { startTour({ replay: true }); setTourRun((n) => n + 1); setTourOn(true); setTab('today') }} /></Suspense>}
+        </m.div>
+        </InnerScreens.Provider>
       </div>
       </m.div>
-      <Nav active={tab} onChange={(t) => { if (t === 'habits' && tab === 'habits') setHabitsReset((n) => n + 1); else setTab(t) }} />
+      {!inner && <Nav active={tab} onChange={(t) => { if (t === 'habits' && tab === 'habits') setHabitsReset((n) => n + 1); else setTab(t) }} />}
       <ChallengeCloseout data={live} store={store} today={todayKey} onView={openChallenge} onReflect={(c) => reflect.ask(c.completedAt!, CHALLENGE_PROMPT_ID)} />
       {reflect.sheet}
       <InstallPrompt open={installOpen} onClose={() => setInstallOpen(false)} reward={settings.reward} haptics={settings.haptics} store={store} />
@@ -320,7 +345,7 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
       {levelUp && <Suspense fallback={null}><LevelUpPill from={levelUp.from} to={levelUp.to} haptics={settings.haptics} sound={settings.sound} onDone={closeLevelUp} /></Suspense>}
       {ceremony && settings.reward !== 'quiet' && <Suspense fallback={null}><BadgeCeremony open={ceremony.open} plan={ceremony.plan} reward={settings.reward} haptics={settings.haptics} sound={settings.sound} onClose={closeCeremony} onSeeAll={() => { closeCeremony(); setTab('progress') }} /></Suspense>}
       {tourOn && <Suspense fallback={null}><Tour key={tourRun} screen={tab} doneToday={todayView.done} adding={adding} reward={settings.reward} blocked={replaying} onVisible={setTourShowing} onEnd={() => { setTourOn(false); setTourShowing(false) }} /></Suspense>}
-      <Fab hidden={dir === 'down' || tab === 'progress' || tab === 'you' || (tab === 'habits' && habitsSub)} open={adding} side={settings.addSide} onClick={adding ? closeAdd : openAdd} />
+      <Fab hidden={inner || dir === 'down' || tab === 'progress' || tab === 'you' || (tab === 'habits' && habitsSub)} open={adding} side={settings.addSide} onClick={adding ? closeAdd : openAdd} />
       {import.meta.env.DEV && <Sheet open={testToolsOpen} onClose={() => setTestToolsOpen(false)} title="Test data" footer={<button type="button" onClick={() => setTestToolsOpen(false)} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink">Close</button>}><TestTools store={store} onDone={() => setTestToolsOpen(false)} /></Sheet>}
       {replaying && <Suspense fallback={null}><OnboardingFlow store={store} mode="replay" onClose={() => setReplaying(false)} /></Suspense>}
       {hasOpenedAdd && <Suspense fallback={null}><AddHabitSheet open={adding} onClose={closeAdd} store={store} habit={editing ? live.habits.find((h) => h.id === editing) ?? null : null} onViewHabits={() => setTab('habits')} initialSeasonId={temporarySeasonId} /></Suspense>}

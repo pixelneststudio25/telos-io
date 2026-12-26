@@ -134,7 +134,7 @@ export function HabitsScreen({ onSegment, onCreate, onEdit, store, onCreateTempo
   return <Screen id="habits">
     <AnimatePresence mode="wait" initial={false}>
       {page.kind === 'list' && <m.div key="list" initial={reduced ? { opacity: 0 } : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: .25 }}>
-        <header className="flex items-end justify-between gap-3 pt-5">
+        <header className="flex items-end justify-between gap-3 pt-7">
           <div className="min-w-0"><h1 className="serif text-[34px] leading-[38px]">Habits</h1><p className="mt-1 text-[14px] leading-5 text-muted">{subtitle}</p></div>
           {segment === 'habits' && <div className="flex shrink-0 items-center gap-2">
             {list.selecting ? <button type="button" onClick={exitSelect} className="h-8 rounded-[12px] bg-ink px-4 text-[13px] font-semibold text-on-ink">Done</button> : <>

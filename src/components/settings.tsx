@@ -1,6 +1,7 @@
 import { m } from 'motion/react'
 import { useId, type KeyboardEvent, type ReactNode } from 'react'
 import { Icon } from '../icons'
+import { Button } from './Button'
 import { Sheet } from './Sheet'
 import { radioKeys } from '../app/challenges/shared'
 
@@ -79,9 +80,8 @@ export function ConfirmSheet({ open, onClose, title, body, confirmLabel, onConfi
   return (
     <Sheet open={open} onClose={onClose} title={title} size="auto" raised={raised} footer={
       <div className="grid gap-2">
-        <button type="button" disabled={confirmDisabled || busy} onClick={onConfirm}
-          className={`h-14 w-full rounded-control font-semibold disabled:opacity-40 ${danger ? 'bg-danger text-on-ink' : 'bg-ink text-on-ink'}`}>{busy ? 'Working…' : confirmLabel}</button>
-        <button type="button" onClick={onClose} className="h-12 w-full rounded-control font-semibold text-muted">Cancel</button>
+        <Button variant={danger ? 'danger' : 'primary'} className="w-full" disabled={confirmDisabled || busy} onClick={onConfirm}>{busy ? 'Working…' : confirmLabel}</Button>
+        <Button variant="quiet" className="w-full" onClick={onClose}>Cancel</Button>
       </div>
     }>
       <div className="px-5 pb-3">

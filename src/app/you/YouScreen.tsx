@@ -1,11 +1,9 @@
-import { m, useReducedMotion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { EmptyState } from '../../components/EmptyState'
 import { PushPage } from '../../components/PushPage'
 import { ScreenHeader, type HeaderProgress } from '../../components/ScreenHeader'
 import { SettingsGroup, SettingsRow } from '../../components/settings'
 import { toKey } from '../../domain/dates'
-import { duration, ease } from '../../motion/tokens'
 import { useStore, type Store } from '../../state/store'
 import { Screen } from '../Screens'
 import { PAGE_TITLES, rowValue, type YouPageId } from './pages'
@@ -36,7 +34,6 @@ function Placeholder({ onBack }: { onBack: () => void }) {
 
 export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onReplaySetup, onReplayTour }: { store: Store; progress?: HeaderProgress; onOpenSeasons?: () => void; onOpenArchived?: () => void; onReplaySetup?: () => void; onReplayTour?: () => void }) {
   const { data } = useStore(store)
-  const reduced = useReducedMotion()
   const [page, setPage] = useState<YouPageId | null>(null)
   const installMode = useInstallMode()
   const backgroundsOn = useBackgrounds()
@@ -93,7 +90,7 @@ export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onRe
   const row = (id: YouPageId) => <SettingsRow key={id} tourId={id === 'reminders' ? 'reminders' : undefined} label={PAGE_TITLES[id]} value={id === 'backgrounds' ? (backgroundsOn ? 'On' : 'Off') : rowValue(id, data, today)} onClick={() => (id === 'archived' && onOpenArchived ? onOpenArchived() : setPage(id))} />
   return (
     <Screen id="you">
-      <m.div initial={reduced ? { opacity: 0 } : { opacity: 0, x: '-20%' }} animate={{ opacity: 1, x: 0 }} transition={{ duration: reduced ? duration.feedback : 0.35, ease: ease.out }}>
+      <div>
         <ScreenHeader title="You" subline={data.settings.name || 'Your space'} progress={progress} action={account?.photo ? <img src={account.photo} alt="" className="size-12 rounded-full" /> : undefined} />
         {nudge.due && (
           <section data-testid="backup-nudge" className="mt-6 rounded-card bg-surface p-5">
@@ -118,7 +115,7 @@ export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onRe
         <SettingsGroup title="Seasons and Pause">{(['seasons', 'pause'] as const).map(row)}</SettingsGroup>
         <SettingsGroup title="About">{installRow}{(['how', 'whatsnew'] as const).map(row)}{onReplaySetup && <SettingsRow label="Replay setup" onClick={onReplaySetup} />}{onReplayTour && <SettingsRow label="Replay tour" onClick={onReplayTour} />}<SettingsRow label="Version" value={APP_VERSION} /></SettingsGroup>
         <div className="mt-12"><SettingsGroup><SettingsRow label={PAGE_TITLES.erase} danger onClick={() => setPage('erase')} /></SettingsGroup></div>
-      </m.div>
+      </div>
     </Screen>
   )
 }

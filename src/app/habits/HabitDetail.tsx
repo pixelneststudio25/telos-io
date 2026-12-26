@@ -1,3 +1,4 @@
+import { useInnerScreen } from '../../components/inner'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useToast } from '../../components/Toast'
 import { Sheet } from '../../components/Sheet'
@@ -24,6 +25,7 @@ export function HabitDetail({ habit, data, store, today, onBack, onEdit, celebra
   /** Returns true when a celebration took over from the toast. */
   celebrate: (habit: Habit, milestone: number, start: DateKey, newBest?: boolean) => boolean; popBadge: number | null
 }) {
+  useInnerScreen()
   const toast = useToast()
   const backRef = useRef<HTMLButtonElement>(null)
   const [archiveAsk, setArchiveAsk] = useState(false)
@@ -120,16 +122,16 @@ export function HabitDetail({ habit, data, store, today, onBack, onEdit, celebra
   const reached = reachedMilestones(best)
 
   return <div>
-    <header className="sticky top-0 z-[2] -mx-5 flex items-center gap-3 px-5 pb-2 pt-2" style={{ background: 'color-mix(in srgb, var(--bg) 82%, transparent)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' }}>
-      <button ref={backRef} type="button" aria-label="Back to habits" onClick={onBack} className="grid size-11 shrink-0 place-items-center rounded-full bg-tint"><Icon name="chevronLeft" /></button>
-      <div className="min-w-0 flex-1">
-        <h1 className="serif truncate text-[22px] leading-[26px]">{habit.name}</h1>
-        <p className="truncate text-[13px] text-muted">{archived ? 'Archived · history kept' : `${formatKind(habit)} · ${formatSchedule(habit)}${paused ? ' · Paused' : ''}`}</p>
-      </div>
+    <header className="sticky top-0 z-[2] -mx-5 flex items-center justify-between gap-3 px-5 pb-1 pt-3" style={{ background: 'color-mix(in srgb, var(--bg) 82%, transparent)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' }}>
+      <button ref={backRef} type="button" aria-label="Back to habits" onClick={onBack} className="-ml-3 grid size-12 shrink-0 place-items-center text-ink"><Icon name="chevronLeft" /></button>
       <MenuButton label="More actions" items={menu} />
     </header>
+      <div className="min-w-0">
+        <h1 className="serif break-words text-[28px] leading-[34px]">{habit.name}</h1>
+        <p className="mt-1 text-[13px] text-muted">{archived ? 'Archived · history kept' : `${formatKind(habit)} · ${formatSchedule(habit)}${paused ? ' · Paused' : ''}`}</p>
+      </div>
 
-    <section className="mt-3">
+    <section className="mt-4">
       <div className="flex items-center gap-4">
         <HabitTile habit={habit} size="detail" />
         <div className="min-w-0">

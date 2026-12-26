@@ -9,12 +9,12 @@ afterEach(cleanup)
 
 const view = (done: number, total: number, paused = false): DayView => ({ key: '2026-12-04', rows: [], done, total, paused })
 
-it('shows the title, the live subline and a decorative goal line', () => {
+it('shows the title and the live subline, with no goal line under them', () => {
   render(<ScreenHeader title="Habits" subline="4 active · 2 of 5 done today" progress={{ value: 0.4 }} />)
   expect(screen.getByRole('heading', { name: 'Habits' })).toBeTruthy()
   expect(screen.getByText('4 active · 2 of 5 done today')).toBeTruthy()
   expect(screen.queryByRole('progressbar')).toBeNull()
-  expect(screen.getByTestId('header-goal').getAttribute('aria-hidden')).toBe('true')
+  expect(screen.queryByTestId('header-goal')).toBeNull()
 })
 
 it('makes the title a calendar button when onTitle is given', () => {

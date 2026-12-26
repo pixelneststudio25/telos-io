@@ -7,6 +7,7 @@ interface Item extends ToastInput { id: number }
 const Ctx = createContext<(t: ToastInput) => void>(() => {})
 export const useToast = () => useContext(Ctx)
 export const TOAST_MS = 3000
+export const NOTICE_SLOT = 'notice-slot'
 /** A toast with Undo stays a little longer, so there is time to reach it. */
 export const TOAST_UNDO_MS = 4500
 
@@ -25,7 +26,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={show}>
       {children}
-      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--bottom-space)+16px+var(--lift,0px))] z-[60] transition-[bottom] duration-300 flex justify-center px-5">
+      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--bottom-space)+16px+var(--lift,0px))] z-[60] transition-[bottom] duration-300 flex flex-col items-center gap-2 px-5">
+        {/* Standing notices (update, offline) portal in here, so they stack with toasts and never overlap. */}
+        <div id={NOTICE_SLOT} className="contents" />
         <AnimatePresence mode="wait">
           {item && (
             <m.div key={item.id} drag="x" dragConstraints={{ left: 0, right: 0 }} dragElastic={0.6}

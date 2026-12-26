@@ -1,3 +1,4 @@
+import { SubHeading } from '../challenges/shared'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Icon, type IconName } from '../../icons'
 import { Sheet } from '../../components/Sheet'
@@ -81,10 +82,6 @@ export const fmtDate = (key: DateKey) => new Intl.DateTimeFormat(undefined, { mo
 export const rangeLabel = (season: Season) => `${fmtDate(season.startsAt)} – ${fmtDate(season.endsAt)}`
 export const newId = () => typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `t-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 
-export function SubscreenHeading({ title, detail, onBack, action }: { title: string; detail?: string; onBack: () => void; action?: ReactNode }) {
-  return <header className="mb-5 flex items-center gap-2 pt-3">
-    <button type="button" onClick={onBack} aria-label="Back" className="grid size-12 shrink-0 place-items-center rounded-full bg-tint"><Icon name="chevronLeft" /></button>
-    <div className="min-w-0 flex-1"><h1 className="serif line-clamp-2 text-[27px] leading-8">{title}</h1>{detail && <p className="mt-0.5 text-xs text-muted">{detail}</p>}</div>
-    {action}
-  </header>
+export function SubscreenHeading(props: { title: string; detail?: string; onBack: () => void; action?: ReactNode }) {
+  return <SubHeading {...props} />
 }

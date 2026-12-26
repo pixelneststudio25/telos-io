@@ -176,7 +176,7 @@ describe('Bulk actions', () => {
     expect(count()).toBe('1 selected')
     fireEvent.click(screen.getByRole('button', { name: 'Archive' }))
     await screen.findByText('Archive 1 habit?')
-    const confirm = screen.getAllByRole('button', { name: 'Archive' }).find((b) => b.className.includes('bg-danger'))!
+    const confirm = screen.getAllByRole('button', { name: 'Archive' }).find((b) => b.className.includes('btn-danger'))!
     fireEvent.click(confirm)
     expect(await screen.findByText('Archived 1')).toBeTruthy()
     expect(habitsOf(store).find((h) => h.id === 'read')?.archivedAt).toBeTruthy()
