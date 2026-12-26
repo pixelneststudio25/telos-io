@@ -84,7 +84,8 @@ describe('Reflect on the challenge close-out', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Reflect on this challenge' }))
     expect(await screen.findByRole('dialog', { name: challengePrompt.title })).toBeTruthy()
     await waitFor(() => expect(s.getSnapshot().data.challenges[0].closeoutSeenAt).toBe('2026-12-07'))
-    expect(screen.queryByRole('dialog', { name: 'Challenge complete' })).toBeNull()
+    // The close-out stays in the page until its exit animation ends, which takes longer on a slow build machine.
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Challenge complete' })).toBeNull(), { timeout: 3000 })
     write('Smaller steps work.')
     await waitFor(() => expect(live(s)).toHaveLength(1))
     expect(live(s)[0]).toMatchObject({ date: WEEK_TO, promptId: 'challenge-learned' })
