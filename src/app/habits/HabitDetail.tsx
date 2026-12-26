@@ -1,3 +1,4 @@
+import { Button } from '../../components/Button'
 import { useScrolled } from '../../hooks/useScroll'
 import { useInnerScreen } from '../../components/inner'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -132,7 +133,7 @@ export function HabitDetail({ habit, data, store, today, onBack, onEdit, celebra
     </header>
       <div className="mt-3 min-w-0">
         <h1 className="serif break-words text-[28px] leading-[34px]">{habit.name}</h1>
-        <p className="mt-1 text-[13px] text-muted">{archived ? 'Archived · history kept' : `${formatKind(habit)} · ${formatSchedule(habit)}${paused ? ' · Paused' : ''}`}</p>
+        {(archived || paused) && <p className="mt-1 text-[13px] text-muted">{archived ? 'Archived · history kept' : 'Paused'}</p>}
       </div>
 
     <section className="mt-4">
@@ -145,10 +146,10 @@ export function HabitDetail({ habit, data, store, today, onBack, onEdit, celebra
         </div>
       </div>
       {!archived && (paused
-        ? <button type="button" onClick={primary} className="mt-4 h-12 w-full rounded-[24px] bg-ink font-semibold text-on-ink">Resume habit</button>
+        ? <Button onClick={primary} className="mt-4 w-full">Resume habit</Button>
         : !scheduledToday
-          ? <button type="button" disabled className="mt-4 h-12 w-full rounded-[24px] bg-tint font-semibold text-muted">Not scheduled today</button>
-          : <button type="button" onClick={primary} className={`mt-4 h-12 w-full rounded-[24px] font-semibold ${doneToday ? 'bg-tint text-ink' : 'bg-ink text-on-ink'}`}>{doneToday ? 'Done today · Undo' : 'Mark today done'}</button>)}
+          ? <Button disabled className="mt-4 w-full">Not scheduled today</Button>
+          : <Button variant={doneToday ? 'secondary' : 'primary'} onClick={primary} className="mt-4 w-full">{doneToday ? 'Done today · Undo' : 'Mark today done'}</Button>)}
     </section>
 
     {(season || habit.intention || habit.cue) && <section className={`${surface} mt-4 space-y-3 p-4`}>
@@ -167,9 +168,10 @@ export function HabitDetail({ habit, data, store, today, onBack, onEdit, celebra
     </div>
 
     {!weekly && habit.trackStreak && <Section title="Milestones">
-      <div className="-mx-5 flex gap-3 overflow-x-auto px-5 pb-1">{MILESTONES.map((n) => { const on = reached.includes(n); return <div key={n} role="img" aria-label={`${n} day streak, ${on ? 'reached' : 'locked'}`}
-        className={`grid size-[60px] shrink-0 place-content-center rounded-full text-center ${popBadge === n ? 'badge-pop' : ''} ${on ? 'text-ink shadow-[0_0_0_2px_var(--gold)]' : 'bg-tint text-muted shadow-[inset_0_0_0_1.5px_color-mix(in_srgb,var(--muted)_25%,transparent)]'}`}
-        style={on ? { background: 'color-mix(in srgb, var(--gold) 22%, var(--surface))' } : undefined}><span className="serif text-[20px] leading-5">{n}</span><span className="text-[10px] leading-3">days</span></div> })}</div>
+      <div className="-mx-5 flex gap-3 overflow-x-auto px-5 pb-1 pt-1">{MILESTONES.map((n) => { const on = reached.includes(n); return <div key={n} role="img" aria-label={`${n} day streak, ${on ? 'reached' : 'locked'}`} className={`flex shrink-0 flex-col items-center ${popBadge === n ? 'badge-pop' : ''}`}>
+        <span className={`relative z-10 grid size-[60px] place-content-center rounded-full border-4 text-center ${on ? 'border-[var(--gold)] text-[var(--on-gold)] bg-[linear-gradient(135deg,var(--gold-from),var(--gold-to))]' : 'border-[color-mix(in_srgb,var(--muted)_30%,transparent)] bg-surface text-muted'}`}><span className="serif text-[20px] leading-5">{n}</span><span className="text-[10px] leading-3">days</span></span>
+        <span aria-hidden="true" className={`-mt-2 h-5 w-7 [clip-path:polygon(0_0,100%_0,100%_100%,50%_65%,0_100%)] ${on ? 'bg-[var(--gold-to)]' : 'bg-[color-mix(in_srgb,var(--muted)_30%,transparent)]'}`} />
+      </div> })}</div>
       <p className="mt-3 text-sm text-muted">{milestoneCaption(best, current)}</p>
     </Section>}
 

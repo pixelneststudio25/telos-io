@@ -28,12 +28,12 @@ const row = (name: string) => screen.getByText(name).closest('button')!
 const openHabit = (name: string) => fireEvent.click(row(name))
 const doneLogs = (...dates: string[]) => dates.map((date) => ({ habitId: 'read', date, done: true }))
 
+const menu = (name: string) => { fireEvent.click(screen.getByRole('button', { name: 'List options' })); fireEvent.click(screen.getByRole('menuitem', { name })) }
 describe('Habits list', () => {
-  it('shows compact rows with a single-line name, schedule, streak and Done today', async () => {
+  it('shows compact rows with a name of up to two lines, schedule, streak and Done today', async () => {
     await mount([habit({ id: 'read', name: 'Read ten pages of a book before bed' })], [], { logs: doneLogs(D.wed, D.thu, D.fri) })
     const name = screen.getByText('Read ten pages of a book before bed')
-    expect(name.className).toContain('truncate')
-    expect(name.className).not.toContain('line-clamp')
+    expect(name.className).toContain('line-clamp-2')
     const r = row('Read ten pages of a book before bed')
     expect(r.getAttribute('aria-label')).toContain('streak 3 days')
     expect(r.getAttribute('aria-label')).toContain('done today')
@@ -49,17 +49,19 @@ describe('Habits list', () => {
 
   it('toggles between rows and cards, adding the 7-day strip', async () => {
     await mount()
-    fireEvent.click(screen.getByRole('button', { name: 'Switch to cards' }))
-    expect(screen.getByRole('button', { name: 'Switch to compact rows' })).toBeTruthy()
+    menu('Switch to cards')
+    fireEvent.click(screen.getByRole('button', { name: 'List options' }))
+    expect(screen.getByRole('menuitem', { name: 'Switch to compact rows' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'List options' }))
     expect(document.querySelectorAll('[data-habit-row] i[class*="hs-"]')).toHaveLength(7)
-    fireEvent.click(screen.getByRole('button', { name: 'Switch to compact rows' }))
+    menu('Switch to compact rows')
     expect(document.querySelectorAll('[data-habit-row] i[class*="hs-"]')).toHaveLength(0)
   })
 
   it('Edit order shows arrows, disables the ends, moves habits and persists the order', async () => {
     const { store } = await mount([habit({ id: 'read', name: 'Read', order: 0 }), habit({ id: 'write', name: 'Write', order: 1 })])
     expect(screen.queryByRole('button', { name: /^Move/ })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Edit order' }))
+    menu('Edit order')
     expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Search habits' })).toBeNull()
     expect((screen.getByRole('button', { name: 'Move Read up' }) as HTMLButtonElement).disabled).toBe(true)
@@ -67,7 +69,7 @@ describe('Habits list', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Move Write up' }))
     await waitFor(() => expect(store.getSnapshot().data.habits.map((h) => h.id)).toEqual(['write', 'read']))
     fireEvent.click(screen.getByRole('button', { name: 'Done' }))
-    expect(screen.getByRole('button', { name: 'Edit order' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'List options' })).toBeTruthy()
     expect(screen.getByRole('group', { name: 'Filter habits' })).toBeTruthy()
   })
 
@@ -161,7 +163,8 @@ describe('Habit detail', () => {
   it('shows subtitle, stats with the unlock hint, milestones with a next-badge caption, and a legend', async () => {
     await mount(undefined, [], { logs: doneLogs(D.wed, D.thu) })
     openHabit('Read')
-    expect(await screen.findByText('Done or not · Every day')).toBeTruthy()
+    expect(await screen.findByText('Every day')).toBeTruthy()
+    expect(screen.queryByText('Done or not · Every day')).toBeNull()
     expect(screen.getByText('No reminder')).toBeTruthy()
     expect(screen.getByText('Current streak')).toBeTruthy()
     expect(screen.getByText('Next badge: 3 days · 1 to go')).toBeTruthy()

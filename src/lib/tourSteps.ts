@@ -18,7 +18,7 @@ export interface TourStep {
 export const TOUR_STEPS: readonly TourStep[] = [
   { id: 'complete', screen: 'today', by: 'signal', title: 'Tap the circle', body: 'When a habit is done, tap its circle. That’s your first win.' },
   { id: 'add', screen: 'today', by: 'signal', after: 'complete', title: 'Add anything else', body: 'Tap + for counts, timers and checklists too.' },
-  { id: 'select', screen: 'habits', by: 'click', title: 'Change several at once', body: 'Tap Select to pause or archive more than one habit.' },
+  { id: 'select', screen: 'habits', by: 'click', title: 'Change several at once', body: 'Open this menu and tap Select to pause or archive several habits.' },
   { id: 'challenges', screen: 'progress', by: 'click', title: 'Try a challenge', body: 'Pick habits to do every day. One miss ends the run.' },
   { id: 'reminders', screen: 'you', by: 'click', title: 'Set your reminders', body: 'Choose when Telos nudges you, and back up your data here.' },
 ]

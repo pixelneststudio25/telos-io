@@ -1,3 +1,4 @@
+import { MenuButton } from './ui'
 import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
 import { useBackLayer } from '../../lib/backstack'
@@ -140,12 +141,16 @@ export function HabitsScreen({ onSegment, onCreate, onEdit, store, onCreateTempo
           <div className="min-w-0"><h1 className="serif text-[34px] leading-[38px]">Habits</h1><p className="mt-1 text-[14px] leading-5 text-muted">{subtitle}</p></div>
           {segment === 'habits' && <div className="flex shrink-0 items-center gap-2">
             {list.selecting ? <button type="button" onClick={exitSelect} className="h-8 rounded-[12px] bg-ink px-4 text-[13px] font-semibold text-on-ink">Done</button> : <>
-            {!list.editOrder && <>
-              <button type="button" aria-label="Search habits" aria-expanded={list.searchOpen} onClick={() => setList({ searchOpen: !list.searchOpen, query: list.searchOpen ? '' : list.query })} className={chip}><Icon name="search" size={20} /></button>
-              <button type="button" aria-label={list.view === 'rows' ? 'Switch to cards' : 'Switch to compact rows'} onClick={() => setList({ view: list.view === 'rows' ? 'cards' : 'rows' })} className={chip}><Icon name={list.view === 'rows' ? 'grid' : 'rows'} size={20} /></button>
-            </>}
-              {!list.editOrder && <button type="button" data-tour="select" onClick={startSelect} className="h-8 rounded-[12px] bg-tint px-2.5 text-[13px] font-medium">Select</button>}
-            <button type="button" onClick={toggleEdit} className="h-8 rounded-[12px] bg-tint px-2.5 text-[13px] font-medium">{list.editOrder ? 'Done' : 'Edit order'}</button>
+            {list.editOrder
+              ? <button type="button" onClick={toggleEdit} className="h-11 rounded-[14px] bg-ink px-4 text-[13px] font-semibold text-on-ink">Done</button>
+              : <>
+                <button type="button" aria-label="Search habits" aria-expanded={list.searchOpen} onClick={() => setList({ searchOpen: !list.searchOpen, query: list.searchOpen ? '' : list.query })} className={chip}><Icon name="search" size={20} /></button>
+                <div data-tour="select"><MenuButton label="List options" items={[
+                  { label: list.view === 'rows' ? 'Switch to cards' : 'Switch to compact rows', onSelect: () => setList({ view: list.view === 'rows' ? 'cards' : 'rows' }) },
+                  { label: 'Select', onSelect: startSelect },
+                  { label: 'Edit order', onSelect: toggleEdit },
+                ]} /></div>
+              </>}
             </>}
           </div>}
         </header>

@@ -349,8 +349,8 @@ export function AddHabitSheet({ open, onClose, store, habit, onViewHabits, initi
   const preview = (!keyboardOpen || step !== 1) && (
     <div className="border-b border-[var(--line)] px-6 pb-3 pt-1">
       <div className="mb-3 h-[3px] overflow-hidden rounded-full bg-tint"><div className="h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${(step / 5) * 100}%` }} /></div>
-      <div className="flex min-h-[58px] items-center gap-3 rounded-card bg-surface px-3 py-2 shadow-[0_2px_12px_rgb(15_27_51/0.04)]">
-        <span className="grid size-10 shrink-0 place-items-center rounded-[14px]" style={{ background: `hsl(${draft.hue} 80% 55% / 0.14)`, color: `hsl(${draft.hue} 60% var(--lightness))` }}><Icon name={draft.icon} size={21} /></span>
+      <div className="flex min-h-[68px] items-center gap-3 rounded-card px-3 py-2 ring-1 ring-inset ring-[var(--line)] transition-colors duration-300" style={{ background: `linear-gradient(120deg, hsl(${draft.hue} 80% 55% / 0.2), var(--surface) 75%)` }}>
+        <span key={draft.icon} className="badge-pop grid size-12 shrink-0 place-items-center rounded-[16px]" style={{ background: `hsl(${draft.hue} 80% 55% / 0.22)`, color: `hsl(${draft.hue} 60% var(--lightness))` }}><Icon name={draft.icon} size={26} /></span>
         <div className="min-w-0 flex-1"><p className="truncate text-[15px] font-semibold">{draft.name.trim() || 'Your new habit'}</p><p className="truncate text-xs text-muted">{previewDescription(draft)}</p></div>
         <span className="grid size-8 place-items-center rounded-full bg-tint text-muted"><Icon name={draft.type === 'done' ? 'check' : draft.type === 'count' ? 'plus' : draft.type === 'timer' ? 'timer' : 'list'} size={16} /></span>
       </div>

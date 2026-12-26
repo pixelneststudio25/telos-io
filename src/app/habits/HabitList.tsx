@@ -58,7 +58,7 @@ const Row = memo(function Row({ habit, info, card, selecting, checked, onOpen, o
     className={`grid w-full select-none [-webkit-touch-callout:none] grid-cols-[auto_1fr_auto_auto] items-center gap-3 bg-surface text-left ${checked ? 'ring-2 ring-accent ' : ''}${card ? 'min-h-[92px] rounded-[24px] py-4 pl-4 pr-2.5 shadow-[0_10px_30px_-14px_rgb(15_27_51/0.18)]' : 'min-h-[68px] rounded-[20px] py-2.5 pl-3 pr-1.5'} ${info.paused ? 'opacity-60' : ''}`}>
     <HabitTile habit={habit} size={card ? 'card' : 'row'} />
     <span className="min-w-0">
-      <span className="block truncate text-[16px] font-medium leading-6">{habit.name}</span>
+      <span className="block break-words line-clamp-2 text-[16px] font-medium leading-6">{habit.name}</span>
       <span className="block truncate text-[13px] leading-5 text-muted">{schedule}{info.paused ? ' · Paused' : info.doneToday ? <> · <span className="font-medium text-accent-text">Done today</span></> : ''}</span>
       {card && <span className="mt-2 flex gap-1" aria-hidden="true">{info.strip.map((c) => <i key={c.key} title={`${c.key}: ${DAY_STATE_LABEL[c.state]}`} className={`size-3.5 rounded-[4px] hs-${c.state}`} />)}</span>}
     </span>
@@ -134,6 +134,24 @@ export function HabitList({ data, store, today, list, setList, onOpen, onCreate 
     void store.restoreHabit(h.id, today).then(() => toast({ message: 'Habit restored' })).catch(() => toast({ message: 'Couldn’t restore this habit.' }))
   }
 
+  // Paused habits fold away in the plain list. Filtering, searching, selecting and reordering show one flat list.
+  const [restingOpen, setRestingOpen] = useState<boolean | null>(null)
+  const grouped = list.filter === 'all' && !list.query && !list.editOrder && !list.selecting
+  const resting = grouped ? visible.filter((h) => infoFor.get(h.id)?.paused) : []
+  const main = grouped ? visible.filter((h) => !infoFor.get(h.id)?.paused) : visible
+  const showResting = restingOpen ?? main.length === 0
+  const gap = list.view === 'cards' && !list.editOrder ? 'space-y-3' : 'space-y-2'
+  const renderRow = (h: Habit, i: number) => <m.li key={h.id} layout={reduced ? false : 'position'} transition={spring.soft}>
+        {list.editOrder
+          ? <div className="grid min-h-[68px] grid-cols-[auto_1fr_auto_auto] items-center gap-2 rounded-[20px] bg-surface py-2.5 pl-3 pr-2">
+            <HabitTile habit={h} size="row" />
+            <span className="line-clamp-2 min-w-0 break-words pl-1 text-[16px] font-medium">{h.name}</span>
+            <button type="button" aria-label={`Move ${h.name} up`} disabled={i === 0} onClick={() => move(h.id, -1)} className={chip}><Icon name="chevronUp" size={20} /></button>
+            <button type="button" aria-label={`Move ${h.name} down`} disabled={i === visible.length - 1} onClick={() => move(h.id, 1)} className={chip}><Icon name="chevronDown" size={20} /></button>
+          </div>
+          : <Row habit={h} info={infoFor.get(h.id)!} card={list.view === 'cards'} selecting={activeSelecting} checked={list.selected.includes(h.id)} onOpen={onOpen} onToggle={toggle} onStart={start} />}
+      </m.li>
+
   if (!everyActive.length && !archived.length) return <EmptyState title="Make space for what matters" body="Create your first habit. You can edit its rhythm, track progress and keep its history here." action="Create your first habit" onAction={onCreate} />
 
   return <>
@@ -153,18 +171,15 @@ export function HabitList({ data, store, today, list, setList, onOpen, onCreate 
     </div>}
     {list.editOrder && <p className="mt-3 text-[13px] text-muted">Edit order is on. Use the arrows to move habits, then tap Done.</p>}
 
-    {archivedSelecting ? null : visible.length === 0 ? <p className="py-10 text-center text-[15px] text-muted">No habits match.</p> : <ul className={`mt-4 ${list.view === 'cards' && !list.editOrder ? 'space-y-3' : 'space-y-2'}`}>
-      {visible.map((h, i) => <m.li key={h.id} layout={reduced ? false : 'position'} transition={spring.soft}>
-        {list.editOrder
-          ? <div className="grid min-h-[68px] grid-cols-[auto_1fr_auto_auto] items-center gap-2 rounded-[20px] bg-surface py-2.5 pl-3 pr-2">
-            <HabitTile habit={h} size="row" />
-            <span className="min-w-0 truncate pl-1 text-[16px] font-medium">{h.name}</span>
-            <button type="button" aria-label={`Move ${h.name} up`} disabled={i === 0} onClick={() => move(h.id, -1)} className={chip}><Icon name="chevronUp" size={20} /></button>
-            <button type="button" aria-label={`Move ${h.name} down`} disabled={i === visible.length - 1} onClick={() => move(h.id, 1)} className={chip}><Icon name="chevronDown" size={20} /></button>
-          </div>
-          : <Row habit={h} info={infoFor.get(h.id)!} card={list.view === 'cards'} selecting={activeSelecting} checked={list.selected.includes(h.id)} onOpen={onOpen} onToggle={toggle} onStart={start} />}
-      </m.li>)}
-    </ul>}
+    {archivedSelecting ? null : visible.length === 0 ? <p className="py-10 text-center text-[15px] text-muted">No habits match.</p> : <>
+      {main.length > 0 && <ul className={`mt-4 ${gap}`}>{main.map(renderRow)}</ul>}
+      {resting.length > 0 && <div className="mt-4">
+        <button type="button" aria-expanded={showResting} onClick={() => setRestingOpen(!showResting)} className="flex h-11 items-center gap-1.5 rounded-full bg-tint px-4 text-[14px] font-medium">
+          Paused · {resting.length} <Icon name={showResting ? 'chevronUp' : 'chevronDown'} size={16} />
+        </button>
+        {showResting && <ul className={`mt-3 ${gap}`}>{resting.map(renderRow)}</ul>}
+      </div>}
+    </>}
 
     {archived.length > 0 && !list.editOrder && (!list.selecting || archivedSelecting) && <div className={archivedSelecting ? 'mt-4' : 'mt-5'}>
       {!archivedSelecting && <div className="flex items-center justify-between gap-3">

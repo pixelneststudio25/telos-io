@@ -1,4 +1,5 @@
 import { m, useReducedMotion } from 'motion/react'
+import mountain from '../assets/mountain.webp'
 import { ease } from '../motion/tokens'
 
 /** Line illustration drawn from the goal line and the T. The line draws itself in. */
@@ -19,7 +20,7 @@ export function GoalLineArt() {
 export function EmptyState({ title, body, action, onAction }: { title: string; body: string; action: string; onAction: () => void }) {
   return (
     <section className="mt-6 rounded-[28px] bg-tint px-6 py-9 text-center">
-      <GoalLineArt />
+      <img src={mountain} alt="" className="h-28 w-full rounded-[20px] object-cover" />
       <h2 className="serif mt-4 text-[26px] leading-[30px]">{title}</h2>
       <p className="mx-auto mb-6 mt-1 max-w-[30ch] text-muted">{body}</p>
       <button onClick={onAction} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink active:scale-[0.98]">{action}</button>

@@ -25,7 +25,7 @@ async function mount(habits: Habit[] = four(), extra: Partial<Data> = {}) {
 }
 const row = (name: string) => screen.getByText(name).closest('button')!
 const habitsOf = (s: Store) => s.getSnapshot().data.habits
-const select = () => fireEvent.click(screen.getByRole('button', { name: 'Select' }))
+const select = () => { fireEvent.click(screen.getByRole('button', { name: 'List options' })); fireEvent.click(screen.getByRole('menuitem', { name: 'Select' })) }
 const press = (el: Element, x = 10, y = 10) => fireEvent(el, new MouseEvent('pointerdown', { bubbles: true, button: 0, clientX: x, clientY: y }))
 const move = (el: Element, x: number, y: number) => fireEvent(el, new MouseEvent('pointermove', { bubbles: true, clientX: x, clientY: y }))
 const release = (el: Element) => fireEvent(el, new MouseEvent('pointerup', { bubbles: true }))
@@ -73,7 +73,7 @@ describe('Select mode', () => {
     await wait(LONG_PRESS_MS + 60)
     release(r)
     expect(screen.queryByText(/selected/)).toBeNull()
-    expect(screen.getByRole('button', { name: 'Select' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'List options' })).toBeTruthy()
   })
 
   it('a quick tap still opens the habit', async () => {

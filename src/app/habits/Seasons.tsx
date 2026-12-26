@@ -1,3 +1,4 @@
+import mountain from '../../assets/mountain.webp'
 import { useEffect, useRef, useState } from 'react'
 import { DateField } from '../../components/Wheel'
 import { Sheet } from '../../components/Sheet'
@@ -110,13 +111,13 @@ export function SeasonsView({ data, store, today, onOpenSeason }: { data: Data; 
       ? <div className="mt-4 space-y-3">{active.map((s) => <ActiveSeasonCard key={s.id} season={s} data={data} store={store} today={today} onOpen={() => onOpenSeason(s.id)} />)}</div>
       : <div className="mt-4">
         <div className="text-center">
-          <span className="mx-auto grid size-14 place-items-center rounded-[18px] bg-tint text-accent"><Icon name="calendar" size={26} /></span>
+          <img src={mountain} alt="" className="h-28 w-full rounded-card object-cover" />
           <h2 className="serif mt-4 text-[24px] leading-7">{data.seasons.length ? 'No active season' : 'Start your first season'}</h2>
           <p className="mx-auto mt-2 max-w-[34ch] text-[15px] leading-[22px] text-muted">A season is a focused stretch for a chosen set of habits: a week, a month, any length that suits you.</p>
         </div>
         <h3 className="serif mb-3 mt-6 text-[20px] leading-6">Start from a template</h3>
-        <ul className="space-y-2">{SEASON_TEMPLATES.map((t) => <li key={t.name}><button type="button" onClick={() => open(t)} className="flex w-full items-center justify-between gap-3 rounded-[20px] bg-surface px-4 py-3.5 text-left">
-          <span className="min-w-0"><span className="block text-[16px]">{t.name}</span><span className="block text-[13px] text-muted">{t.blurb}</span></span>
+        <ul className="space-y-2">{SEASON_TEMPLATES.map((t) => <li key={t.name}><button type="button" onClick={() => open(t)} className="card card-tappable flex w-full items-center justify-between gap-3 text-left">
+          <span className="min-w-0"><span className="block text-[16px] font-medium">{t.name}</span><span className="block text-[13px] text-muted">{t.blurb}</span></span>
           <span className="shrink-0 rounded-[10px] bg-tint px-2.5 py-1 text-[12px] font-semibold text-accent-text">{t.days} days</span></button></li>)}</ul>
       </div>}
     <div className="mt-5 flex justify-center"><button type="button" onClick={() => open(null)} className="h-11 rounded-full bg-tint px-5 text-[14px] font-medium">{active.length ? 'Start another season' : 'Custom season'}</button></div>
