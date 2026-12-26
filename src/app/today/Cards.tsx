@@ -3,7 +3,6 @@ import { m, useReducedMotion } from 'motion/react'
 import { CountdownBorder } from '../../components/CountdownBorder'
 import { DigitRoll } from '../../components/DigitRoll'
 import { GoalLine } from '../../components/GoalLine'
-import { ProgressRing } from '../../components/ProgressRing'
 import { fromKey } from '../../domain/dates'
 import { useCarouselAutoplay } from '../../hooks/useCarouselAutoplay'
 import { ease, riseItem, stackParent } from '../../motion/tokens'
@@ -78,29 +77,6 @@ export function Carousel({ children, heroComplete = false, autoplay }: { childre
         </div>
       )}
     </div>
-  )
-}
-
-export function TodayCard({ view, label, streak, isToday, isFuture, hour = 0 }: { view: DayView; label: string; streak: number; isToday: boolean; isFuture: boolean; hour?: number }) {
-  const ratio = isFuture || view.total === 0 ? 0 : view.done / view.total
-  const complete = !isFuture && view.total > 0 && view.done === view.total
-  return (
-    <article className="flex h-full min-h-[132px] gap-4 rounded-card bg-surface p-5">
-      <div className="flex min-w-0 flex-1 flex-col">
-        <p className="text-sm text-muted">{label}</p>
-        <p className="serif mt-1 flex items-baseline gap-2 text-[30px] leading-[34px]">
-          <DigitRoll value={isFuture ? 0 : view.done} />
-          <span className="text-[18px] text-muted">of {view.total}</span>
-        </p>
-        <p className="mt-auto pt-3 text-[15px] leading-[22px]">{sentence(view, isToday, isFuture)}</p>
-        {isToday && streak >= 2 && (
-          <p className="mt-0.5 text-sm text-muted">{streak}-day streak{hour >= 18 && view.total - view.done > 0 && ` · finish ${view.total - view.done} more to keep it`}</p>
-        )}
-      </div>
-      <div className="shrink-0 self-start">
-        <ProgressRing value={ratio} complete={complete} label="Today’s progress" />
-      </div>
-    </article>
   )
 }
 

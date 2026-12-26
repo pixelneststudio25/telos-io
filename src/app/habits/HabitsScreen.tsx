@@ -23,7 +23,8 @@ const Celebration = lazy(() => import('./Celebration'))
 type Segment = 'habits' | 'seasons'
 type Page = { kind: 'list' } | { kind: 'habit'; id: string } | { kind: 'season'; id: string }
 
-export function HabitsScreen({ onSegment, onCreate, onEdit, store, onCreateTemporary, onSubpage, openHabitId, onOpenedHabit, startOnSeasons, onOpenedSeasons, startOnArchived, onOpenedArchived, resetSignal, onCelebrating }: {
+export function HabitsScreen({ onSegment, onCreate, onEdit, store, onCreateTemporary, onSubpage, openHabitId, onOpenedHabit, startOnSeasons, onOpenedSeasons, startOnArchived, onOpenedArchived, resetSignal, onCelebrating, startOnPaused, onOpenedPaused }: {
+  startOnPaused?: boolean; onOpenedPaused?: () => void
   onCreate: () => void; onEdit: (habit: Habit) => void; store: Store; onCreateTemporary: (seasonId: string) => void
   /** Tells the shell which list is showing (Habits or Seasons), for the page background. */
   onSegment?: (s: 'habits' | 'seasons') => void
@@ -48,7 +49,7 @@ export function HabitsScreen({ onSegment, onCreate, onEdit, store, onCreateTempo
   const reduced = useReducedMotion()
   const today = TODAY()
   const [segment, setSegment] = useState<Segment>(startOnSeasons ? 'seasons' : 'habits')
-  const [list, setListState] = useState<ListState>({ ...initialListState, archivedOpen: !!startOnArchived })
+  const [list, setListState] = useState<ListState>({ ...initialListState, archivedOpen: !!startOnArchived, filter: startOnPaused ? 'paused' : initialListState.filter })
   const setList = useCallback((patch: Partial<ListState>) => setListState((v) => ({ ...v, ...patch })), [])
   const [page, setPage] = useState<Page>(() => openHabitId ? { kind: 'habit', id: openHabitId } : { kind: 'list' })
   const [editingSeason, setEditingSeason] = useState<Season | null>(null)
@@ -62,6 +63,7 @@ export function HabitsScreen({ onSegment, onCreate, onEdit, store, onCreateTempo
   const segmentRefs = useRef<Record<Segment, HTMLButtonElement | null>>({ habits: null, seasons: null })
 
   useEffect(() => { if (startOnSeasons) onOpenedSeasons?.() }, [startOnSeasons, onOpenedSeasons])
+  useEffect(() => { if (startOnPaused) onOpenedPaused?.() }, [startOnPaused, onOpenedPaused])
   useEffect(() => { if (startOnArchived) onOpenedArchived?.() }, [startOnArchived, onOpenedArchived])
   useEffect(() => { if (openHabitId) onOpenedHabit?.() }, [openHabitId, onOpenedHabit])
 

@@ -158,6 +158,7 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
   /** Set when You asks for Seasons; Habits opens on its Seasons list once. */
   const [seasonsFirst, setSeasonsFirst] = useState(false)
   const [archivedFirst, setArchivedFirst] = useState(false)
+  const [pausedFirst, setPausedFirst] = useState(false)
   const [replaying, setReplaying] = useState(false)
   /** The app tour runs only when this device has an active one (after first-run setup, or Replay tour). Loaded on demand. */
   const [tourOn, setTourOn] = useState(tourActive)
@@ -329,8 +330,8 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
         <UpdateBanner onRefresh={applyUpdate} />
         <InnerScreens.Provider value={enterInner}>
         <m.div key={tab} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }}>
-        {tab === 'today' && <TodayScreen store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} showTestTools={import.meta.env.DEV} onTestTools={() => setTestToolsOpen(true)} onOpenChallenge={openChallenge} onCompletion={offerPrompt} completionDelayMs={INSTALL_OFFER_DELAY_MS} />}
-        {tab === 'habits' && <HabitsScreen onSegment={setHabitsView} store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} onSubpage={setHabitsSub} resetSignal={habitsReset} openHabitId={habitToOpen} onOpenedHabit={() => setHabitToOpen(null)} startOnArchived={archivedFirst} onOpenedArchived={() => setArchivedFirst(false)} startOnSeasons={seasonsFirst} onOpenedSeasons={() => setSeasonsFirst(false)} onCelebrating={setMilestoneOpen} />}
+        {tab === 'today' && <TodayScreen onOpenPaused={() => { setPausedFirst(true); setTab('habits') }} store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} showTestTools={import.meta.env.DEV} onTestTools={() => setTestToolsOpen(true)} onOpenChallenge={openChallenge} onCompletion={offerPrompt} completionDelayMs={INSTALL_OFFER_DELAY_MS} />}
+        {tab === 'habits' && <HabitsScreen startOnPaused={pausedFirst} onOpenedPaused={() => setPausedFirst(false)} onSegment={setHabitsView} store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} onSubpage={setHabitsSub} resetSignal={habitsReset} openHabitId={habitToOpen} onOpenedHabit={() => setHabitToOpen(null)} startOnArchived={archivedFirst} onOpenedArchived={() => setArchivedFirst(false)} startOnSeasons={seasonsFirst} onOpenedSeasons={() => setSeasonsFirst(false)} onCelebrating={setMilestoneOpen} />}
         {tab === 'progress' && <ProgressScreen goTo={setTab} progress={progress} todayLabel={todayLabel} data={live} today={todayKey} onOpenHabit={(id) => { setHabitToOpen(id); setTab('habits') }} store={store} openChallengeId={challengeToOpen} onOpenedChallenge={() => setChallengeToOpen(null)} />}
         {tab === 'you' && <Suspense fallback={null}><YouScreen store={store} progress={progress} onOpenSeasons={() => { setSeasonsFirst(true); setTab('habits') }} onOpenArchived={() => { setArchivedFirst(true); setTab('habits') }} onReplaySetup={() => setReplaying(true)} onReplayTour={() => { startTour({ replay: true }); setTourRun((n) => n + 1); setTourOn(true); setTab('today') }} /></Suspense>}
         </m.div>

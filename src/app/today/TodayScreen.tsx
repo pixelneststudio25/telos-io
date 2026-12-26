@@ -22,7 +22,7 @@ import type { TabId } from '../../components/Nav'
 import { Screen, Greeting, forceSkeleton } from '../Screens'
 import { isDark } from '../../lib/theme'
 import { TodaySkeleton } from '../../components/Skeleton'
-import { Carousel, SeasonCard, TodayCard, activeSeason } from './Cards'
+import { Carousel, SeasonCard, activeSeason } from './Cards'
 import { InsightCard } from '../progress/InsightCard'
 import { NextBadgeCard, RecapSummaryCard, ReflectCard, SpotlightCard, YesterdayCard } from './HighlightCards'
 import type { HighlightKind } from './HighlightSheet'
@@ -31,6 +31,9 @@ import { dayPromptId, reflectionFor, weekPromptId } from '../../domain/reflectMo
 import { TodayChallengeCard, todayChallenge } from '../challenges/TodayChallengeCard'
 import { useInsight } from '../progress/useInsight'
 import { DayList } from './DayList'
+import { ClimbCard } from './ClimbCard'
+import { displayLevel } from '../../domain/level'
+import { habitPausedOn } from '../../domain/schedule'
 
 const HighlightSheet = lazy(() => import('./HighlightSheet').then((m) => ({ default: m.HighlightSheet })))
 const QuoteSlot = lazy(() => import('./QuoteLine').then((m) => ({ default: m.QuoteSlot })))
@@ -42,15 +45,7 @@ import { hourLabel } from './HabitRow'
 const relative = (key: string, today: string) =>
   key === today ? 'Today' : key === addDays(today, -1) ? 'Yesterday' : key === addDays(today, 1) ? 'Tomorrow' : fromKey(key).toLocaleDateString('en-US', { weekday: 'long' })
 
-/** The relative chip under the date (spec 5.2): Today / Yesterday / Tomorrow, otherwise "Fri · 27 Nov". */
-const chipLabel = (key: string, today: string) => {
-  const r = relative(key, today)
-  if (r === 'Today' || r === 'Yesterday' || r === 'Tomorrow') return r
-  const d = fromKey(key)
-  return `${d.toLocaleDateString('en-US', { weekday: 'short' })} · ${d.getDate()} ${d.toLocaleDateString('en-US', { month: 'short' })}`
-}
-
-export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = false, onTestTools, onOpenChallenge, onCompletion, completionDelayMs = 1500 }: { store: Store; goTo: (t: TabId) => void; onCreate: () => void; onEdit: (id: string) => void; showTestTools?: boolean; onTestTools?: () => void; onOpenChallenge?: (id: string) => void; onCompletion?: () => void; completionDelayMs?: number }) {
+export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = false, onTestTools, onOpenChallenge, onCompletion, completionDelayMs = 1500, onOpenPaused }: { store: Store; goTo: (t: TabId) => void; onCreate: () => void; onEdit: (id: string) => void; showTestTools?: boolean; onTestTools?: () => void; onOpenChallenge?: (id: string) => void; onCompletion?: () => void; completionDelayMs?: number; onOpenPaused?: () => void }) {
   const { data, timer } = useStore(store)
   const settings = data.settings
   const toast = useToast()
@@ -81,6 +76,10 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
   const [autoplayFresh] = useState(() => autoplayedOn() !== today)
   const [sheet, setSheet] = useState<{ kind: HighlightKind; open: boolean } | null>(null)
   const reflect = useReflect(store, data.reflections)
+  const level = useMemo(() => displayLevel(data), [data])
+  // Every habit paused one by one (the global Pause is view.paused).
+  const active = data.habits.filter((h) => !h.archivedAt)
+  const allPaused = !view.paused && active.length > 0 && active.every((h) => habitPausedOn(h, date))
   const season = activeSeason(data.seasons, date)
   const insight = useInsight(data, today)
   const challengeNow = useMemo(() => todayChallenge(data, today), [data, today])
@@ -238,17 +237,11 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
           </div>
         } />
 
-      <div className="mt-2 flex items-center gap-2">
-        <button type="button" onClick={() => setMonthOpen(true)} aria-haspopup="dialog" aria-label="Choose a day"
-          className="flex min-h-8 items-center gap-1 rounded-full bg-tint px-2.5 py-0.5 text-xs font-semibold text-accent-text">
-          {chipLabel(date, today)} <Icon name="chevronDown" size={14} />
+      {!isToday && (
+        <button type="button" onClick={() => go(today)} className="mt-2 flex min-h-12 items-center rounded-full bg-tint px-4 text-[13px] font-semibold">
+          Back to today
         </button>
-        {!isToday && (
-          <button type="button" onClick={() => go(today)} className="flex min-h-8 items-center rounded-full bg-tint px-2.5 py-0.5 text-xs font-medium">
-            Back to today
-          </button>
-        )}
-      </div>
+      )}
 
       {showIntention && <p data-testid="intention" className="serif mt-3 text-[17px] leading-6 text-muted">{intention}</p>}
       {isToday && !showIntention && <Suspense fallback={null}><QuoteSlot dayKey={today} still={settings.reward === 'quiet' || !!reduced} /></Suspense>}
@@ -259,7 +252,7 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
         <>
           <Carousel heroComplete={complete} autoplay={{ max: 3, allowed: isToday && settings.reward !== 'quiet' && autoplayFresh, onStart: () => markAutoplayed(today) }}>
             {[
-              <TodayCard key="t" view={view} label={isToday ? 'Today' : relative(date, today)} streak={bestStreak(view.rows)} isToday={isToday} isFuture={access === 'future'} hour={new Date(minute).getHours()} />,
+              <ClimbCard key="t" level={level} allPaused={allPaused} view={view} label={isToday ? 'Today' : relative(date, today)} streak={bestStreak(view.rows)} isToday={isToday} isFuture={access === 'future'} hour={new Date(minute).getHours()} />,
               ...orderedCards,
             ]}
           </Carousel>
@@ -283,6 +276,8 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
               <m.div key={date} custom={dir} variants={daySlide(reduced)} initial="enter" animate="center" exit="exit">
                 {view.paused ? (
                   <p className="mt-6 rounded-card bg-tint p-5 text-muted">Pause is on. Nothing is due today, and your streaks keep their place.</p>
+                ) : allPaused ? (
+                  <EmptyState title="Welcome back" body="All your habits are paused. Resume the ones you’re ready for." action={onOpenPaused ? 'See paused habits' : 'Add habit'} onAction={onOpenPaused ?? onCreate} />
                 ) : view.rows.length === 0 ? (
                   <EmptyState title="A free day" body="Nothing is scheduled. Enjoy the space, or add a habit." action="Add habit" onAction={onCreate} />
                 ) : (
