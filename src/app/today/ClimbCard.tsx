@@ -1,5 +1,6 @@
 import { DigitRoll } from '../../components/DigitRoll'
 import path from '../../assets/summit-path.webp'
+import sunrise from '../../assets/sunrise.webp'
 import type { DayView } from '../../domain/today'
 import { sentence } from './Cards'
 
@@ -27,15 +28,17 @@ export function ClimbCard({ view, label, streak, isToday, isFuture, hour = 0, le
   const ratio = isFuture || view.total === 0 ? 0 : view.done / view.total
   const summit = !isFuture && view.total > 0 && view.done === view.total
   const [x, y] = trailPoint(ratio)
+  // A morning with nothing ticked yet greets with a sunrise; the trail takes over at the first tick.
+  const morning = isToday && hour < 12 && view.done === 0 && view.total > 0 && !view.paused && !allPaused
   return (
     <article data-state={view.paused ? 'resting' : allPaused ? 'paused' : view.total === 0 ? 'empty' : summit ? 'summit' : 'climbing'}
       className={`relative flex aspect-[736/560] h-full min-h-[220px] w-full flex-col overflow-hidden rounded-card bg-[#1d241c] p-4 text-white ${summit ? 'ring-2 ring-inset ring-[var(--gold)]' : ''}`}>
       <svg aria-hidden="true" viewBox="0 0 736 560" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 size-full">
-        <image href={path} width="736" height="560" />
-        <g className="transition-transform duration-700 ease-out" style={{ transform: `translate(${x}px, ${y}px)` }}>
+        <image href={morning ? sunrise : path} width="736" height="560" />
+        {!morning && <g className="transition-transform duration-700 ease-out" style={{ transform: `translate(${x}px, ${y}px)` }}>
           <circle r="24" fill={summit ? 'var(--gold)' : '#3FC1B4'} opacity="0.35" />
           <circle r="13" fill={summit ? 'var(--gold)' : '#3FC1B4'} stroke="#fff" strokeWidth="5" />
-        </g>
+        </g>}
       </svg>
       <div aria-hidden="true" className="absolute inset-0 bg-[linear-gradient(to_bottom,rgb(5_10_18/0.55),transparent_38%,transparent_55%,rgb(5_10_18/0.82))]" />
       <div role="progressbar" aria-label="Today’s progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(ratio * 100)} className="sr-only" />

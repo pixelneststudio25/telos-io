@@ -36,6 +36,7 @@ import { displayLevel } from '../../domain/level'
 import { habitPausedOn } from '../../domain/schedule'
 
 const HighlightSheet = lazy(() => import('./HighlightSheet').then((m) => ({ default: m.HighlightSheet })))
+const PerfectDay = lazy(() => import('../rewards/PerfectDay'))
 const QuoteSlot = lazy(() => import('./QuoteLine').then((m) => ({ default: m.QuoteSlot })))
 import type { RowApi } from './HabitRow'
 import { TimerBar } from './TimerBar'
@@ -88,10 +89,13 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
   // Day complete: the goal line sweeps gold once (not in Quiet reward style).
   const complete = isToday && view.total > 0 && view.done === view.total
   const prev = useRef({ date, complete })
+  const [perfect, setPerfect] = useState(false)
+  // Undoing, or moving to another day, takes the picture away at once.
+  useEffect(() => { if (!complete) setPerfect(false) }, [complete])
   const [sweep, setSweep] = useState(0)
   useEffect(() => {
     if (prev.current.date === date && !prev.current.complete && complete) {
-      if (settings.reward !== 'quiet') setSweep((n) => n + 1)
+      if (settings.reward !== 'quiet') { setSweep((n) => n + 1); setPerfect(true) }
       haptic(settings.haptics, 'success')
     }
     prev.current = { date, complete }
@@ -244,6 +248,8 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
       )}
 
       {showIntention && <p data-testid="intention" className="serif mt-3 text-[17px] leading-6 text-muted">{intention}</p>}
+      {perfect && <Suspense fallback={null}><PerfectDay onDone={() => setPerfect(false)} /></Suspense>}
+
       {isToday && !showIntention && <Suspense fallback={null}><QuoteSlot dayKey={today} still={settings.reward === 'quiet' || !!reduced} /></Suspense>}
 
       {forceSkeleton() ? <TodaySkeleton /> : !hasHabits ? (

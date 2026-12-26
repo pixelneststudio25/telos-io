@@ -1,3 +1,4 @@
+import stonePath from '../../assets/stone-path.webp'
 import { useMemo } from 'react'
 import { challengeProgress } from '../../domain/challenge'
 import type { Challenge, Data, DateKey } from '../../domain/types'
@@ -13,7 +14,7 @@ export function ChallengeHistory({ data, today, onBack, onOpen }: { data: Data; 
   return (
     <div>
       <SubHeading title={historyLabel} detail={`${rows.length} finished`} onBack={onBack} />
-      {rows.length === 0 ? <p className="rounded-card bg-tint p-5 text-muted">{historyEmpty}</p> : (
+      {rows.length === 0 ? <div className="overflow-hidden rounded-card bg-tint"><img src={stonePath} alt="" className="h-28 w-full object-cover" /><p className="p-5 text-muted">{historyEmpty}</p></div> : (
         <ul className="grid gap-2">
           {rows.map(({ c, count }) => (
             <li key={c.id}>

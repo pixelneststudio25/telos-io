@@ -1,3 +1,4 @@
+import night from '../../assets/night.webp'
 import { useEffect, useId, useState } from 'react'
 import { Sheet } from '../../components/Sheet'
 import { promptById, promptTitle } from '../../domain/reflectPrompts'
@@ -50,6 +51,7 @@ export function ReflectionSheet({ open, promptId, date, existing, store, onClose
         <button type="button" disabled={!text.trim() || busy} onClick={() => void save()} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink disabled:opacity-40">{busy ? reflectCopy.saving : reflectCopy.save}</button>
       </div>}>
       <div className="pb-4">
+        <img src={night} alt="" className="hide-on-kb mb-3 h-28 w-full rounded-card object-cover" />
         {prompt && prompt.chips.length > 0 && (
           <div role="group" aria-label={reflectCopy.chipsLabel} className="mt-2 flex flex-wrap gap-2">
             {prompt.chips.map((c) => {

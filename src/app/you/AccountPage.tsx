@@ -1,4 +1,4 @@
-import mountain from '../../assets/mountain.webp'
+import pines from '../../assets/pines.webp'
 import { Icon } from '../../icons'
 import { useEffect, useRef, useState } from 'react'
 import { signInConfigured, useAccount } from '../../lib/account'
@@ -72,7 +72,7 @@ export function AccountPage({ phoneData }: { phoneData: () => Data }) {
   }
   return (
     <div className="pb-8">
-      <img src={mountain} alt="" className="h-36 w-full rounded-card object-cover" />
+      <img src={pines} alt="" className="h-36 w-full rounded-card object-cover" />
       <h2 className="serif mt-4 px-1 text-[22px] leading-7">Take your climb with you</h2>
       <ul className="mt-3 space-y-2 px-1 text-[15px] leading-6">
         {['Use the same habits on your phone and computer', 'Get them back if you lose or change your phone', 'Keep going offline; it syncs when you’re back'].map((reason) => (

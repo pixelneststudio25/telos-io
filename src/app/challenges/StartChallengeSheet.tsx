@@ -1,3 +1,4 @@
+import stonePath from '../../assets/stone-path.webp'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Sheet } from '../../components/Sheet'
 import { Checkbox } from '../../components/Wheel'
@@ -66,6 +67,7 @@ export function StartChallengeSheet({ open, onClose, store, data, today, prefill
     <Sheet open={open} onClose={onClose} title={startLabel}
       footer={<button type="button" disabled={!ids.length || busy} onClick={submit} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink disabled:opacity-40">Start challenge</button>}>
       <div className="grid gap-6 pb-6 pt-2">
+        <img src={stonePath} alt="" className="h-28 w-full rounded-card object-cover" />
         <div>
           <span id="challenge-length-label" className={label}>Length</span>
           <div role="radiogroup" aria-labelledby="challenge-length-label" className="grid grid-cols-3 gap-2">

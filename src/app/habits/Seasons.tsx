@@ -1,4 +1,4 @@
-import mountain from '../../assets/mountain.webp'
+import stonePath from '../../assets/stone-path.webp'
 import { useEffect, useRef, useState } from 'react'
 import { DateField } from '../../components/Wheel'
 import { Sheet } from '../../components/Sheet'
@@ -111,7 +111,7 @@ export function SeasonsView({ data, store, today, onOpenSeason }: { data: Data; 
       ? <div className="mt-4 space-y-3">{active.map((s) => <ActiveSeasonCard key={s.id} season={s} data={data} store={store} today={today} onOpen={() => onOpenSeason(s.id)} />)}</div>
       : <div className="mt-4">
         <div className="text-center">
-          <img src={mountain} alt="" className="h-28 w-full rounded-card object-cover" />
+          <img src={stonePath} alt="" className="h-28 w-full rounded-card object-cover" />
           <h2 className="serif mt-4 text-[24px] leading-7">{data.seasons.length ? 'No active season' : 'Start your first season'}</h2>
           <p className="mx-auto mt-2 max-w-[34ch] text-[15px] leading-[22px] text-muted">A season is a focused stretch for a chosen set of habits: a week, a month, any length that suits you.</p>
         </div>
