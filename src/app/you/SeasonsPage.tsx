@@ -11,7 +11,7 @@ export function SeasonsPage({ data, today, onOpen }: { data: Data; today: DateKe
       {seasons.length === 0
         ? <p className="rounded-card bg-surface p-5 text-[15px] leading-6 text-muted">No Seasons yet. A Season is a stretch of weeks with a focus and the habits that belong to it.</p>
         : <SettingsGroup title="Your Seasons">{seasons.map((s) => <SettingsRow key={s.id} label={s.name} value={`${state(s)} · ${fmtDate(s.startsAt)} – ${fmtDate(s.endsAt)}`} />)}</SettingsGroup>}
-      <button type="button" onClick={onOpen} className="mt-6 h-14 w-full rounded-control bg-ink font-semibold text-on-ink">{seasons.length ? 'Open Seasons' : 'Create a Season'}</button>
+      <button type="button" onClick={onOpen} className="mt-6 h-14 w-full btn btn-primary">{seasons.length ? 'Open Seasons' : 'Create a Season'}</button>
       <p className="mt-3 px-1 text-xs leading-5 text-muted">Seasons open in Habits, where you can edit them. Season dates never move for Pause.</p>
     </div>
   )

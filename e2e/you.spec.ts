@@ -9,7 +9,7 @@ const overflow = (page: Page) => page.evaluate(() => document.documentElement.sc
 async function openYou(page: Page) {
   await skipSetup(page)
   await page.getByRole('button', { name: 'You' }).first().click()
-  await expect(page.getByRole('heading', { level: 2, name: 'Experience' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: 'Look and feel' })).toBeVisible()
 }
 
 for (const scheme of ['light', 'dark'] as const) {
@@ -54,5 +54,5 @@ test('Reminders: reduced motion still opens and closes pages', async ({ page }) 
   await page.getByRole('button', { name: /^Reminders/ }).first().click()
   await expect(page.getByRole('heading', { name: 'Reminders' })).toBeVisible()
   await page.goBack()
-  await expect(page.getByRole('heading', { level: 2, name: 'Experience' })).toBeVisible()
+  await expect(page.getByRole('heading', { level: 2, name: 'Look and feel' })).toBeVisible()
 })

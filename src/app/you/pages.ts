@@ -1,3 +1,4 @@
+import type { IconName } from '../../icons'
 import type { Data, DateKey } from '../../domain/types'
 import { fmtDate } from '../challenges/shared'
 
@@ -56,4 +57,31 @@ export function rowValue(id: YouPageId, data: Data, today: DateKey): string {
     }
     default: return ''
   }
+}
+
+/** The icon and one plain line shown on each hub row. */
+export const ROW_INFO: Record<YouPageId, { icon: IconName; hint: string }> = {
+  name: { icon: 'pencil', hint: 'What Telos calls you' },
+  account: { icon: 'cloud', hint: 'Keep your devices in step' },
+  reflections: { icon: 'journal', hint: 'Look back on your notes' },
+  reminders: { icon: 'bell', hint: 'When Telos nudges you' },
+  appearance: { icon: 'palette', hint: 'Light, dark or your phone’s choice' },
+  backgrounds: { icon: 'mountain', hint: 'Soft scenery behind your screens' },
+  reward: { icon: 'sparkles', hint: 'How big celebrations feel' },
+  sound: { icon: 'music', hint: 'Play a sound when you finish' },
+  haptics: { icon: 'bolt', hint: 'A small buzz on each tick' },
+  weekstart: { icon: 'calendar', hint: 'The first day of your week' },
+  addside: { icon: 'plus', hint: 'Which side the + button sits' },
+  backup: { icon: 'download', hint: 'Save everything to one file' },
+  restore: { icon: 'upload', hint: 'Bring a backup file back' },
+  csv: { icon: 'list', hint: 'Open your history in a spreadsheet' },
+  archived: { icon: 'archive', hint: 'Habits you’ve put away' },
+  storage: { icon: 'shield', hint: 'How safe this phone keeps your data' },
+  freshstart: { icon: 'sprout', hint: 'Start your progress over' },
+  seasons: { icon: 'sunrise', hint: 'Focused stretches for your habits' },
+  pause: { icon: 'pause', hint: 'Take a break without losing streaks' },
+  install: { icon: 'download', hint: 'Put Telos on your home screen' },
+  how: { icon: 'info', hint: 'The ideas in plain words' },
+  whatsnew: { icon: 'star', hint: 'Recent changes' },
+  erase: { icon: 'close', hint: 'Removes everything on this phone' },
 }

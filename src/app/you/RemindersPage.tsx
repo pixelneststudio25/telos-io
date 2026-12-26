@@ -31,8 +31,8 @@ export function StatusCard({ permission, onAsk }: { permission: Permission; onAs
     <div role="status" data-testid="reminder-status" className="mt-7 rounded-card bg-surface p-4">
       <p className="font-semibold">{copy.title}</p>
       <p className="mt-1 text-sm leading-6 text-muted">{copy.body}</p>
-      {!deliveryLive() && <p className="mt-2 text-sm leading-6 text-muted">Delivery switches on in the next update. Your choices are saved now.</p>}
-      {permission === 'default' && <button type="button" onClick={onAsk} className="mt-3 h-12 w-full rounded-control bg-ink font-semibold text-on-ink">Allow notifications</button>}
+      {!deliveryLive() && <p className="mt-2 text-sm leading-6 text-muted">Reminders aren’t being sent from here yet. Your choices are saved.</p>}
+      {permission === 'default' && <button type="button" onClick={onAsk} className="mt-3 h-12 w-full btn btn-primary">Allow notifications</button>}
     </div>
   )
 }
@@ -63,7 +63,7 @@ export function Troubleshooting({ store, permission }: { store: Store; permissio
       <SettingsRow label="This phone registered" value={status ? yesNo(status.subscribed) : '…'} />
       <SettingsRow label="Last sync" value={last ? `${last.ok ? 'OK' : 'Failed'} · ${ago(last.at)}` : 'Not yet'} />
       <div className="px-4 py-3">
-        <button type="button" onClick={test} disabled={busy} className="h-12 w-full rounded-control bg-ink font-semibold text-on-ink disabled:opacity-60">{busy ? 'Sending…' : 'Send test notification'}</button>
+        <button type="button" onClick={test} disabled={busy} className="h-12 w-full btn btn-primary">{busy ? 'Sending…' : 'Send test notification'}</button>
         <div role="status" aria-live="polite" className="mt-2 text-sm leading-6 text-muted">
           {result?.ok && 'Sent. It should arrive in a few seconds. If it does not, check Android’s notification settings for Telos.'}
           {result && !result.ok && <>{failureCopy[result.reason]}{result.detail ? <span className="block text-xs">{result.detail}</span> : null}</>}

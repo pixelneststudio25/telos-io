@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { YouScreen } from '../src/app/you/YouScreen'
 import { rowValue } from '../src/app/you/pages'
@@ -25,7 +25,7 @@ describe('You hub', () => {
   it('shows the seven groups in order, with Erase last and on its own', async () => {
     await mount()
     const titles = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)
-    expect(titles).toEqual(['Profile', 'Reflect', 'Experience', 'Reminders', 'Data', 'Seasons and Pause', 'About'])
+    expect(titles).toEqual(['Profile', 'Reminders', 'Look and feel', 'Your data', 'Seasons and Pause', 'Help'])
     const all = screen.getAllByRole('button').map((b) => b.textContent ?? '')
     expect(all[all.length - 1]).toContain('Erase all data')
   })
@@ -37,7 +37,7 @@ describe('You hub', () => {
 
   it('shows live values from settings', async () => {
     await mount({ habits: [habit({ id: 'old', archivedAt: '2026-12-01' })], settings: { ...emptyData().settings, theme: 'dark', reward: 'quiet', weekStart: 0, haptics: false, addSide: 'left', remindersOn: true } })
-    const val = (label: string) => within(screen.getByText(label, { selector: 'span' }).closest('button')!).getAllByText(/./).map((e) => e.textContent).filter((t) => t !== label)[0]
+    const val = (label: string) => screen.getByText(label, { selector: 'span' }).closest('button')!.querySelector('[id$="v"]')?.textContent
     expect(val('Appearance')).toBe('Dark')
     expect(val('Reward style')).toBe('Quiet')
     expect(val('Week starts on')).toBe('Sunday')
@@ -53,9 +53,9 @@ describe('You hub', () => {
     fireEvent.click(screen.getByText('Appearance', { selector: 'span' }).closest('button')!)
     const title = screen.getByRole('heading', { level: 1, name: 'Appearance' })
     expect(document.activeElement).toBe(title)
-    expect(screen.queryByText('Experience')).toBeNull()
+    expect(screen.queryByText('Look and feel')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
-    expect(screen.getByText('Experience')).toBeTruthy()
+    expect(screen.getByText('Look and feel')).toBeTruthy()
   })
 })
 

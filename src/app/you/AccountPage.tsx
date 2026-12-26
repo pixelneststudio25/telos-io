@@ -1,3 +1,5 @@
+import mountain from '../../assets/mountain.webp'
+import { Icon } from '../../icons'
 import { useEffect, useRef, useState } from 'react'
 import { signInConfigured, useAccount } from '../../lib/account'
 import { SYNC_TEXT, useConflict, useSyncStatus } from '../../lib/syncStatus'
@@ -64,13 +66,19 @@ export function AccountPage({ phoneData }: { phoneData: () => Data }) {
         <p role="status" className="mt-4 px-1 text-sm leading-5 text-muted">{SYNC_TEXT[sync]}</p>
         {conflict && <MergeChoice conflict={conflict} phoneData={phoneData} />}
         {problem && <p role="alert" className="mt-3 px-1 text-sm text-danger">{problem}</p>}
-        <button type="button" disabled={busy} onClick={() => void leave()} className="mt-4 h-14 w-full rounded-control bg-tint font-semibold disabled:opacity-40">Sign out</button>
+        <button type="button" disabled={busy} onClick={() => void leave()} className="mt-4 h-14 w-full btn btn-secondary">Sign out</button>
       </div>
     )
   }
   return (
     <div className="pb-8">
-      <p className="px-1 text-[15px] leading-6 text-muted">Sign in to keep your habits in step across your devices.</p>
+      <img src={mountain} alt="" className="h-36 w-full rounded-card object-cover" />
+      <h2 className="serif mt-4 px-1 text-[22px] leading-7">Take your climb with you</h2>
+      <ul className="mt-3 space-y-2 px-1 text-[15px] leading-6">
+        {['Use the same habits on your phone and computer', 'Get them back if you lose or change your phone', 'Keep going offline; it syncs when you’re back'].map((reason) => (
+          <li key={reason} className="flex gap-3"><span className="mt-0.5 text-accent-text"><Icon name="check" size={18} /></span>{reason}</li>
+        ))}
+      </ul>
       <div ref={slot} className="mt-6 flex min-h-12 justify-center" />
       {problem && <p role="alert" className="mt-3 px-1 text-sm text-danger">{problem}</p>}
       <p className="mt-4 text-center text-sm text-muted"><a className="underline" href="/privacy.html">Privacy policy</a></p>

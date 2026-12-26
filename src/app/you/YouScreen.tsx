@@ -6,7 +6,11 @@ import { SettingsGroup, SettingsRow } from '../../components/settings'
 import { toKey } from '../../domain/dates'
 import { useStore, type Store } from '../../state/store'
 import { Screen } from '../Screens'
-import { PAGE_TITLES, rowValue, type YouPageId } from './pages'
+import { PAGE_TITLES, ROW_INFO, rowValue, type YouPageId } from './pages'
+import { Icon } from '../../icons'
+import { displayLevel } from '../../domain/level'
+import { currentStreak } from '../../domain/streak'
+import { habitContext } from '../../domain/habitMetrics'
 import { AddSidePage, AppearancePage, BackgroundsPage, HapticsPage, RewardPage, SoundPage, WeekStartPage } from './ExperiencePages'
 import { HowPage, WhatsNewPage } from './AboutPages'
 import { BackupPage, CsvPage, ErasePage, FreshStartPage, RestorePage, StoragePage } from './DataPages'
@@ -85,36 +89,53 @@ export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onRe
   const nudge = backupNudge(data)
   // One tap installs when the browser has offered; otherwise the row opens the how-to. Installed shows a plain state.
   const installRow = installMode === 'installed'
-    ? <SettingsRow label={PAGE_TITLES.install} value="Installed" />
-    : <SettingsRow label={PAGE_TITLES.install} onClick={() => { if (installMode === 'prompt') void promptInstall(); else setPage('install') }} />
-  const row = (id: YouPageId) => <SettingsRow key={id} tourId={id === 'reminders' ? 'reminders' : undefined} label={PAGE_TITLES[id]} value={id === 'backgrounds' ? (backgroundsOn ? 'On' : 'Off') : rowValue(id, data, today)} onClick={() => (id === 'archived' && onOpenArchived ? onOpenArchived() : setPage(id))} />
+    ? <SettingsRow icon="download" label={PAGE_TITLES.install} value="Installed" />
+    : <SettingsRow icon="download" hint="Put Telos on your home screen" label={PAGE_TITLES.install} onClick={() => { if (installMode === 'prompt') void promptInstall(); else setPage('install') }} />
+  const archivedCount = data.habits.filter((h) => !!h.archivedAt).length
+  const row = (id: YouPageId) => <SettingsRow key={id} icon={ROW_INFO[id].icon} hint={ROW_INFO[id].hint} tourId={id === 'reminders' ? 'reminders' : undefined} label={PAGE_TITLES[id]}
+    value={id === 'backgrounds' ? (backgroundsOn ? 'On' : 'Off') : id === 'archived' && !archivedCount ? 'None yet' : rowValue(id, data, today)}
+    onClick={id === 'archived' && !archivedCount ? undefined : () => (id === 'archived' && onOpenArchived ? onOpenArchived() : setPage(id))} />
+  const level = displayLevel(data)
+  const ctx = habitContext(data)
+  // Weekly habits count weeks, so only daily streaks compete for the headline number.
+  const best = Math.max(0, ...data.habits.filter((h) => !h.archivedAt && h.trackStreak && !h.weeklyTarget).map((h) => currentStreak(h, ctx, today, data.settings.weekStart)))
+  const name = data.settings.name.trim()
   return (
     <Screen id="you">
       <div>
-        <ScreenHeader title="You" subline={data.settings.name || 'Your space'} progress={progress} action={account?.photo ? <img src={account.photo} alt="" className="size-12 rounded-full" /> : undefined} />
+        <ScreenHeader title="You" subline={data.settings.name || 'Your space'} progress={progress} />
+        <button type="button" data-testid="profile-card" onClick={() => setPage('name')} className="card card-tappable mt-5 flex w-full items-center gap-4 text-left">
+          {account?.photo
+            ? <img src={account.photo} alt="" className="size-14 shrink-0 rounded-full" />
+            : <span aria-hidden="true" className="grid size-14 shrink-0 place-items-center rounded-full bg-ink text-2xl font-medium text-on-ink">{(name[0] ?? 'T').toUpperCase()}</span>}
+          <span className="min-w-0 flex-1">
+            <span className="serif block truncate text-[22px] leading-7">{name || 'Climber'}</span>
+            <span className="block text-[13px] text-muted">{level > 0 ? `Level ${level}` : 'Just starting out'}{best > 0 && ` · ${best}-day streak`}</span>
+          </span>
+          <Icon name="chevronRight" size={18} />
+        </button>
         {nudge.due && (
-          <section data-testid="backup-nudge" className="mt-6 rounded-card bg-surface p-5">
+          <section data-testid="backup-nudge" className="mt-4 rounded-card bg-surface p-4">
             <p className="font-semibold">{nudge.days === null ? 'You haven’t backed up yet' : `Your last backup was ${nudge.days} days ago`}</p>
-            <p className="mt-1 text-sm leading-5 text-muted">Your habits live only on this phone. One file keeps them safe.</p>
-            <button type="button" onClick={() => setPage('backup')} className="mt-3 h-12 w-full rounded-control bg-ink font-semibold text-on-ink">Back up today</button>
+            <p className="mt-1 text-sm leading-5 text-muted">{account ? 'Your account syncs your habits. A backup file is an extra safety net.' : 'Your habits are saved on this phone. A backup file keeps them safe.'}</p>
+            <button type="button" onClick={() => setPage('backup')} className="mt-2 min-h-12 rounded-full bg-tint px-5 text-sm font-semibold">Back up today</button>
           </section>
         )}
         {askName && !data.settings.name.trim() && (
           <section data-testid="name-prompt" className="mt-6 rounded-card bg-surface p-5">
             <p className="font-semibold">{C.namePrompt.title}</p>
             <p className="mt-1 text-sm leading-5 text-muted">{C.namePrompt.body}</p>
-            <button type="button" onClick={() => setPage('name')} className="mt-3 h-12 w-full rounded-control bg-ink font-semibold text-on-ink">{C.namePrompt.action}</button>
+            <button type="button" onClick={() => setPage('name')} className="mt-3 h-12 w-full btn btn-primary">{C.namePrompt.action}</button>
           </section>
         )}
         <InstallCard />
-        <SettingsGroup title="Profile">{row('name')}{signInConfigured() && <SettingsRow label={PAGE_TITLES.account} value={account ? 'Signed in' : 'Sign in'} onClick={() => setPage('account')} />}</SettingsGroup>
-        <SettingsGroup title="Reflect">{row('reflections')}</SettingsGroup>
-        <SettingsGroup title="Experience">{(['appearance', 'reward', 'weekstart', 'haptics', 'sound', 'backgrounds', 'addside'] as const).map(row)}</SettingsGroup>
+        <SettingsGroup title={signInConfigured() ? 'Account' : 'Profile'}>{row('name')}{signInConfigured() && <SettingsRow icon="cloud" hint="Keep your devices in step" label={PAGE_TITLES.account} value={account ? 'Signed in' : 'Sign in'} onClick={() => setPage('account')} />}{row('reflections')}</SettingsGroup>
         <SettingsGroup title="Reminders">{row('reminders')}</SettingsGroup>
-        <SettingsGroup title="Data">{(['backup', 'restore', 'csv', 'archived', 'storage', 'freshstart'] as const).map(row)}</SettingsGroup>
+        <SettingsGroup title="Look and feel">{(['appearance', 'backgrounds', 'reward', 'sound', 'haptics', 'weekstart', 'addside'] as const).map(row)}</SettingsGroup>
+        <SettingsGroup title="Your data">{(['backup', 'restore', 'csv', 'archived', 'storage', 'freshstart'] as const).map(row)}</SettingsGroup>
         <SettingsGroup title="Seasons and Pause">{(['seasons', 'pause'] as const).map(row)}</SettingsGroup>
-        <SettingsGroup title="About">{installRow}{(['how', 'whatsnew'] as const).map(row)}{onReplaySetup && <SettingsRow label="Replay setup" onClick={onReplaySetup} />}{onReplayTour && <SettingsRow label="Replay tour" onClick={onReplayTour} />}<SettingsRow label="Version" value={APP_VERSION} /></SettingsGroup>
-        <div className="mt-12"><SettingsGroup><SettingsRow label={PAGE_TITLES.erase} danger onClick={() => setPage('erase')} /></SettingsGroup></div>
+        <SettingsGroup title="Help">{row('how')}{row('whatsnew')}{onReplayTour && <SettingsRow icon="compass" hint="A quick walk around the app" label="Replay tour" onClick={onReplayTour} />}{onReplaySetup && <SettingsRow icon="play" hint="Go through the first steps again" label="Replay setup" onClick={onReplaySetup} />}{installRow}<SettingsRow icon="info" label="Version" value={APP_VERSION} /></SettingsGroup>
+        <div className="mt-12"><SettingsGroup><SettingsRow icon="close" hint="Removes everything on this phone" label={PAGE_TITLES.erase} danger onClick={() => setPage('erase')} /></SettingsGroup></div>
       </div>
     </Screen>
   )

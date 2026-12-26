@@ -27,8 +27,8 @@ describe('Troubleshooting', () => {
     vi.mocked(readPushStatus).mockResolvedValue({ permission: 'granted', configured: true, subscribed: false, last: { at: Date.now() - 5 * 60000, ok: false, error: 'db', code: '42501' } })
     await mount()
     await waitFor(() => expect(screen.getByText('Failed · 5 min ago')).toBeTruthy())
-    expect(screen.getByText('Notification service set up').parentElement?.textContent).toContain('Yes')
-    expect(screen.getByText('This phone registered').parentElement?.textContent).toContain('No')
+    expect(screen.getByText('Notification service set up').closest('[class*="min-h-16"]')?.textContent).toContain('Yes')
+    expect(screen.getByText('This phone registered').closest('[class*="min-h-16"]')?.textContent).toContain('No')
   })
 
   it('reports a successful test', async () => {

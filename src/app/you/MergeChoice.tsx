@@ -55,7 +55,7 @@ export function MergeChoice({ conflict, phoneData }: { conflict: Conflict; phone
         <p className="mt-3 px-1 text-sm leading-5">These names are on both sides and will appear twice: {conflict.matches.join(', ')}. You can archive or delete the extra one afterwards.</p>
       )}
       {problem && <p role="alert" className="mt-3 px-1 text-sm text-danger">{problem}</p>}
-      <button type="button" disabled={busy} onClick={go} className="mt-4 min-h-14 w-full rounded-control bg-ink px-4 font-semibold text-on-ink disabled:opacity-40">{OPTIONS.find((o) => o.id === choice)!.action}</button>
+      <button type="button" disabled={busy} onClick={go} className="mt-4 min-h-14 w-full btn btn-primary">{OPTIONS.find((o) => o.id === choice)!.action}</button>
     </section>
   )
 }

@@ -118,12 +118,12 @@ describe('Reminders page', () => {
   it('is honest that delivery is not live in a build without the push settings', async () => {
     vi.stubEnv('VITE_SUPABASE_URL', ''); vi.stubEnv('VITE_SUPABASE_ANON_KEY', ''); vi.stubEnv('VITE_VAPID_PUBLIC_KEY', '')
     await mount()
-    expect(screen.getByText(/Delivery switches on in the next update/)).toBeTruthy()
+    expect(screen.getByText(/Reminders aren’t being sent from here yet/)).toBeTruthy()
   })
 
   it('drops that line when the build has the push settings', async () => {
     vi.stubEnv('VITE_SUPABASE_URL', 'https://example.supabase.co'); vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'anon'); vi.stubEnv('VITE_VAPID_PUBLIC_KEY', 'key')
     await mount()
-    expect(screen.queryByText(/Delivery switches on in the next update/)).toBeNull()
+    expect(screen.queryByText(/Reminders aren’t being sent from here yet/)).toBeNull()
   })
 })

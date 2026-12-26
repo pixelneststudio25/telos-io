@@ -34,7 +34,7 @@ const mem = (s: Store) => s.getSnapshot().data.reflections
 describe('Reflections on the You hub', () => {
   it('has its own group and a row that says None, then the count of live answers', async () => {
     await mount()
-    expect(screen.getByRole('heading', { level: 2, name: 'Reflect' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 2, name: 'Profile' })).toBeTruthy()
     expect(screen.getByRole('button', { name: /^Reflections.*None/ })).toBeTruthy()
     cleanup()
     await mount([r(), r({ id: 'r2' }), r({ id: 'gone', text: '', deletedAt: '2026-12-03T08:00:00.000Z' })])

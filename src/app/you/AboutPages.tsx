@@ -2,7 +2,7 @@ import { SettingsGroup } from '../../components/settings'
 import { WHATS_NEW } from './whatsNew'
 
 const HOW: { title: string; body: string }[] = [
-  { title: 'Your data stays on this phone', body: 'There is no account and no sync. Everything is saved on this device, so back it up from the Data section before you switch phones or clear your browser.' },
+  { title: 'Your data is yours', body: 'Everything is saved on this device. Sign in, where offered, to keep your devices in step. Without an account, back up from Your data before you switch phones or clear your browser.' },
   { title: 'The goal line', body: 'A thin line fills as you finish today’s habits and turns gold when the day is complete.' },
   { title: 'Streaks and rest', body: 'Rest days, Skip and Pause hold your place instead of breaking your streak.' },
   { title: 'Seasons', body: 'A Season is a stretch of weeks with a focus and the habits that belong to it. Its dates stay fixed, even when Pause is on.' },

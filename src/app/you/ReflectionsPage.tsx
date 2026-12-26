@@ -30,7 +30,7 @@ export function ReflectionsPage({ store, data, today }: { store: Store; data: Da
         <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-muted">Today’s reflection</p>
         <p className="serif mt-1 text-[22px] leading-7">{prompt.title}</p>
         {todays && <p data-testid="reflect-today-answer" className="mt-2 whitespace-pre-wrap text-[15px] leading-[22px] text-muted">{todays.text}</p>}
-        <button type="button" onClick={() => setTarget({ promptId: prompt.id, date: today, existing: todays })} className="mt-4 h-12 w-full rounded-control bg-ink font-semibold text-on-ink">{todays ? 'Edit' : 'Write'}</button>
+        <button type="button" onClick={() => setTarget({ promptId: prompt.id, date: today, existing: todays })} className="mt-4 h-12 w-full btn btn-primary">{todays ? 'Edit' : 'Write'}</button>
       </section>
       <div data-testid="reflect-list" className="mt-6 space-y-2">
         {list.length === 0

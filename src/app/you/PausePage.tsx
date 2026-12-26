@@ -69,7 +69,7 @@ export function PausePage({ store, pause, today }: { store: Store; pause: Settin
         <SettingsGroup title="End date">
           <div className="p-4"><EndPicker from={p.from} to={p.to} onChange={(t) => void save({ from: p.from, ...(t ? { to: t } : {}) })} /></div>
         </SettingsGroup>
-        <div className="mt-6"><button type="button" onClick={() => void resume()} className={`${btn} bg-ink text-on-ink`}>{status === 'scheduled' ? 'Cancel scheduled pause' : 'Resume now'}</button></div>
+        <div className="mt-6"><button type="button" onClick={() => void resume()} className={`${btn} btn btn-primary`}>{status === 'scheduled' ? 'Cancel scheduled pause' : 'Resume now'}</button></div>
         <WhatItDoes />
       </div>
     )
@@ -86,7 +86,7 @@ export function PausePage({ store, pause, today }: { store: Store; pause: Settin
         </div>
       </SettingsGroup>
       <div className="mt-6">
-        <button type="button" onClick={() => (hadEarlier ? setConfirmReplace(true) : void start())} className={`${btn} bg-ink text-on-ink`}>{from > today ? 'Schedule pause' : 'Start pause'}</button>
+        <button type="button" onClick={() => (hadEarlier ? setConfirmReplace(true) : void start())} className={`${btn} btn btn-primary`}>{from > today ? 'Schedule pause' : 'Start pause'}</button>
       </div>
       <WhatItDoes />
       <ConfirmSheet open={confirmReplace} onClose={() => setConfirmReplace(false)} title="Replace your last pause?" confirmLabel="Start new pause"

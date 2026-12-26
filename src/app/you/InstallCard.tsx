@@ -13,7 +13,7 @@ export function InstallCard() {
       {mode === 'prompt'
         ? <p className="mt-1 text-sm leading-5 text-muted">Open it from your Home Screen, even with no network.</p>
         : <p className="mt-1 text-sm leading-5 text-muted">{iosKind() === 'safari' ? 'Tap Share, then Add to Home Screen.' : 'Open Telos in Safari, then tap Share and Add to Home Screen.'} Reminders need it, and Safari won’t clear your habits.</p>}
-      {mode === 'prompt' && <button type="button" onClick={() => { void promptInstall().then((r) => { if (r === 'dismissed') later() }) }} className="mt-3 h-12 w-full rounded-control bg-ink font-semibold text-on-ink">Install</button>}
+      {mode === 'prompt' && <button type="button" onClick={() => { void promptInstall().then((r) => { if (r === 'dismissed') later() }) }} className="mt-3 h-12 w-full btn btn-primary">Install</button>}
       <button type="button" onClick={later} className="mt-2 h-12 w-full rounded-control font-semibold text-muted">Not now</button>
     </section>
   )

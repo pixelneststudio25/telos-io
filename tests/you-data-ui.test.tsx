@@ -127,7 +127,7 @@ describe('Erase all data', () => {
     fireEvent.click(go)
     await waitFor(() => expect(store.getSnapshot().data.habits).toEqual([]))
     expect(store.getSnapshot().data.logs).toEqual([])
-    await screen.findByRole('heading', { name: 'Experience' })
+    await screen.findByRole('heading', { name: 'Look and feel' })
   })
   it('offers a backup first, which downloads', async () => {
     await mount(withHistory)
@@ -140,7 +140,7 @@ describe('Erase all data', () => {
 describe('Archived link and back-up nudge', () => {
   it('Archived habits goes straight to the Habits screen', async () => {
     const go = vi.fn()
-    await mount({}, { onOpenArchived: go })
+    await mount({ habits: [habit({ id: 'old', archivedAt: '2026-12-01' })] }, { onOpenArchived: go })
     open(/^Archived habits/)
     expect(go).toHaveBeenCalledOnce()
   })

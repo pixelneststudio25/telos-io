@@ -1,6 +1,6 @@
 import { m } from 'motion/react'
 import { useId, type KeyboardEvent, type ReactNode } from 'react'
-import { Icon } from '../icons'
+import { Icon, type IconName } from '../icons'
 import { Button } from './Button'
 import { Sheet } from './Sheet'
 import { radioKeys } from '../app/challenges/shared'
@@ -18,20 +18,27 @@ export function SettingsGroup({ title, footer, children }: { title?: string; foo
 }
 
 /** A tappable row (label, live value, chevron) or, with no onClick, a plain read-only row. */
-export function SettingsRow({ label, value, onClick, danger = false, trailing, tourId }: { label: string; value?: string; onClick?: () => void; danger?: boolean; trailing?: ReactNode; tourId?: string }) {
+export function SettingsRow({ label, value, onClick, danger = false, trailing, tourId, icon, hint }: { label: string; value?: string; onClick?: () => void; danger?: boolean; trailing?: ReactNode; tourId?: string; icon?: IconName; hint?: string }) {
+  const id = useId()
   const body = (
     <>
-      <span className={`text-[16px] font-medium ${danger ? 'text-danger' : ''}`}>{label}</span>
-      <span className="flex min-w-0 items-center gap-2 text-sm text-muted">
-        {value && <span className="truncate">{value}</span>}
+      <span className="flex min-w-0 flex-1 items-center gap-3">
+        {icon && <span className={`grid size-9 shrink-0 place-items-center rounded-[12px] bg-tint ${danger ? 'text-danger' : 'text-accent-text'}`}><Icon name={icon} size={19} /></span>}
+        <span className="min-w-0">
+          <span id={`${id}l`} className={`block text-[16px] font-medium ${danger ? 'text-danger' : ''}`}>{label}</span>
+          {hint && <span id={`${id}h`} className="block text-[13px] leading-[18px] text-muted">{hint}</span>}
+        </span>
+      </span>
+      <span className="flex max-w-[38%] shrink-0 items-center gap-2 text-sm text-muted">
+        {value && <span id={`${id}v`} className="truncate">{value}</span>}
         {trailing}
         {onClick && <Icon name="chevronRight" size={17} />}
       </span>
     </>
   )
-  const cls = 'flex min-h-14 w-full items-center justify-between gap-4 px-4 text-left'
+  const cls = 'flex min-h-16 w-full items-center justify-between gap-3 px-4 py-2.5 text-left'
   return onClick
-    ? <button type="button" data-tour={tourId} onClick={onClick} className={`${cls} active:bg-tint`}>{body}</button>
+    ? <button type="button" data-tour={tourId} onClick={onClick} aria-labelledby={value ? `${id}l ${id}v` : `${id}l`} aria-describedby={hint ? `${id}h` : undefined} className={`${cls} active:bg-tint`}>{body}</button>
     : <div className={cls}>{body}</div>
 }
 

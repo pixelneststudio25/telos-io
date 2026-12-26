@@ -11,7 +11,7 @@ import { requestPersistence } from '../../state/db'
 import type { Store } from '../../state/store'
 import { backUpNow, backupAgeDays, exportCsv, exportReflectionsCsv, isIosBrowserTab, NUDGE_AFTER_DAYS, readBackupFile } from './dataActions'
 
-const primary = 'h-14 w-full rounded-control bg-ink font-semibold text-on-ink disabled:opacity-40'
+const primary = 'h-14 w-full btn btn-primary'
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
 
 function lastBackupText(at: string | undefined) {
@@ -39,7 +39,7 @@ export function BackupPage({ store, data }: { store: Store; data: Data }) {
         <GoalLine value={days === null ? 0 : 1 - Math.min(days, NUDGE_AFTER_DAYS) / NUDGE_AFTER_DAYS} thick label="Backup freshness" className="mt-4" />
         <p className="mt-2 text-xs text-muted">The line empties over a week. Back up before it runs out.</p>
       </section>
-      <p className="mt-5 px-1 text-[15px] leading-6 text-muted">Your data lives only on this phone. A backup is one file with {plural(s.habits, 'habit')}, {plural(s.days, 'day')} of history, notes, reflections, Seasons, challenges and settings.</p>
+      <p className="mt-5 px-1 text-[15px] leading-6 text-muted">A backup is one file with {plural(s.habits, 'habit')}, {plural(s.days, 'day')} of history, notes, reflections, Seasons, challenges and settings.</p>
       <div className="mt-5"><button type="button" disabled={busy} onClick={() => void run()} className={primary}>{busy ? 'Working…' : 'Download backup'}</button></div>
       <p className="mt-3 px-1 text-xs leading-5 text-muted">Keep the file somewhere other than this phone, such as your cloud drive or email.</p>
       <p className="mt-2 px-1 text-xs leading-5 text-muted">This backup format includes your reflections. An older copy of Telos can’t open it, so update the app before restoring on another phone.</p>
@@ -119,7 +119,7 @@ export function StoragePage() {
       </section>
       <SettingsGroup title="Protection">
         <SettingsRow label="Kept on this phone" value={st.persisted === null ? 'Can’t tell' : st.persisted ? 'Protected' : 'Not protected'} />
-        {st.persisted === false && <div className="p-4"><button type="button" onClick={() => void ask()} className="h-12 w-full rounded-control bg-tint font-semibold">Ask the browser to protect it</button>{asked && <p role="status" className="mt-2 text-sm text-muted">The browser said no. Installing Telos and backing up weekly are your best protection.</p>}</div>}
+        {st.persisted === false && <div className="p-4"><button type="button" onClick={() => void ask()} className="h-12 w-full btn btn-secondary">Ask the browser to protect it</button>{asked && <p role="status" className="mt-2 text-sm text-muted">The browser said no. Installing Telos and backing up weekly are your best protection.</p>}</div>}
       </SettingsGroup>
       {isIosBrowserTab() && <p className="mt-4 rounded-card bg-tint p-4 text-[15px] leading-6" data-testid="ios-note">On iPhone, Safari can clear a website’s data after about 7 days without use. Tap Share, then Add to Home Screen, to install Telos, and back up weekly.</p>}
       {!st.supported && <p className="mt-4 px-1 text-sm text-muted">This browser can’t report storage. Back up regularly.</p>}

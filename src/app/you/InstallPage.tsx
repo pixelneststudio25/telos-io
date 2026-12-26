@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { iosKind, promptInstall, useInstallMode } from '../../lib/install'
 import { IosGuide } from '../IosGuide'
 
-const primary = 'h-14 w-full rounded-control bg-ink font-semibold text-on-ink disabled:opacity-40'
+const primary = 'h-14 w-full btn btn-primary'
 
 /** Opens from the Install app row on You, which stays there whether or not the card was dismissed. */
 export function InstallPage() {

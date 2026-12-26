@@ -157,7 +157,7 @@ describe('Seasons and About', () => {
 
   it('How Telos works and What’s new render, and the hub shows the version', async () => {
     await mount()
-    expect(screen.getByText('Version').parentElement?.textContent).toContain(APP_VERSION)
+    expect(screen.getByText('Version').closest('[class*="min-h-16"]')?.textContent).toContain(APP_VERSION)
     open(/^How Telos works/)
     expect(screen.getByText('The goal line')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
