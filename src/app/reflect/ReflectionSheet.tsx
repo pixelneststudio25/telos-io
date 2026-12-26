@@ -45,14 +45,13 @@ export function ReflectionSheet({ open, promptId, date, existing, store, onClose
   const near = text.length >= WARN_FROM
   return (
     <Sheet open={open} onClose={onClose} title={title}
-      footer={<div className="px-5 pb-2">
+      footer={<div>
         {error && <p role="alert" className="mb-2 text-sm text-danger">{error}</p>}
         <button type="button" disabled={!text.trim() || busy} onClick={() => void save()} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink disabled:opacity-40">{busy ? reflectCopy.saving : reflectCopy.save}</button>
       </div>}>
-      <div className="px-5 pb-4 pt-1">
-        <h2 className="serif text-[24px] leading-8">{title}</h2>
+      <div className="pb-4">
         {prompt && prompt.chips.length > 0 && (
-          <div role="group" aria-label={reflectCopy.chipsLabel} className="mt-4 flex flex-wrap gap-2">
+          <div role="group" aria-label={reflectCopy.chipsLabel} className="mt-2 flex flex-wrap gap-2">
             {prompt.chips.map((c) => {
               const on = picked.includes(c.id)
               return <button key={c.id} type="button" aria-pressed={on} onClick={() => toggle(c.id, c.label)}

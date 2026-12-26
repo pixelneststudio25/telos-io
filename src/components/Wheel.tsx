@@ -68,7 +68,7 @@ export function DateField({ id, label, value, onChange, min }: { id: string; lab
       <span className="truncate">{SHORT(value)}</span><Icon name="chevronDown" size={16} />
     </button>
     <Sheet open={open} onClose={() => setOpen(false)} title={label} size="auto" footer={<button type="button" onClick={done} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink">Done</button>}>
-      <div className="flex gap-2 px-5 pb-3 pt-2">
+      <div className="flex gap-2 pb-3 pt-2">
         <WheelColumn label="Day" values={days} value={day} onChange={setD} />
         <WheelColumn label="Month" values={MONTHS.map((_, i) => i + 1)} value={m} onChange={setM} format={(v) => MONTHS[v - 1]} />
         <WheelColumn label="Year" values={years} value={y} onChange={setY} />
@@ -88,7 +88,7 @@ export function SelectField<T extends string | number>({ id, label, value, optio
       <span className="truncate">{format(value)}</span><Icon name="chevronDown" size={16} />
     </button>
     <Sheet open={open} onClose={() => setOpen(false)} title={label} size="auto" footer={<button type="button" onClick={() => { onChange(draft); setOpen(false) }} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink">Done</button>}>
-      <div className="px-5 pb-3 pt-2"><WheelColumn label={label} values={options} value={draft} onChange={setDraft} format={format} /></div>
+      <div className="pb-3 pt-2"><WheelColumn label={label} values={options} value={draft} onChange={setDraft} format={format} /></div>
     </Sheet>
   </>
 }

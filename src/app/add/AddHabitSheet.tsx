@@ -347,7 +347,7 @@ export function AddHabitSheet({ open, onClose, store, habit, onViewHabits, initi
   }
   const backStep = () => { setError(''); if (habit) setEditOverview(true); else setStep((s) => Math.max(1, s - 1)) }
   const preview = (!keyboardOpen || step !== 1) && (
-    <div className="border-b border-[var(--line)] px-5 pb-3 pt-1">
+    <div className="border-b border-[var(--line)] px-6 pb-3 pt-1">
       <div className="mb-3 h-[3px] overflow-hidden rounded-full bg-tint"><div className="h-full rounded-full bg-accent transition-[width] duration-300" style={{ width: `${(step / 5) * 100}%` }} /></div>
       <div className="flex min-h-[58px] items-center gap-3 rounded-card bg-surface px-3 py-2 shadow-[0_2px_12px_rgb(15_27_51/0.04)]">
         <span className="grid size-10 shrink-0 place-items-center rounded-[14px]" style={{ background: `hsl(${draft.hue} 80% 55% / 0.14)`, color: `hsl(${draft.hue} 60% var(--lightness))` }}><Icon name={draft.icon} size={21} /></span>
@@ -369,7 +369,7 @@ export function AddHabitSheet({ open, onClose, store, habit, onViewHabits, initi
 
   return (
     <Sheet open={open} onClose={onClose} title={habit ? 'Edit habit' : 'New habit'} footer={<div className="space-y-2">{error && <p role="alert" className="px-1 text-sm text-danger">{error}</p>}{footer}</div>} pinned={preview}>
-      <div className="px-5 pb-8 pt-5">
+      <div className="pb-8 pt-5">
         {habit && editOverview ? (
           <div className="space-y-3">
             <p className="mb-5 text-sm leading-6 text-muted">Jump straight to the part you want to change. Your current settings stay in place until you save.</p>

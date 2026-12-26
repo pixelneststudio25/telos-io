@@ -65,7 +65,7 @@ export function StartChallengeSheet({ open, onClose, store, data, today, prefill
   return (
     <Sheet open={open} onClose={onClose} title={startLabel}
       footer={<button type="button" disabled={!ids.length || busy} onClick={submit} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink disabled:opacity-40">Start challenge</button>}>
-      <div className="grid gap-6 px-5 pb-6 pt-2">
+      <div className="grid gap-6 pb-6 pt-2">
         <div>
           <span id="challenge-length-label" className={label}>Length</span>
           <div role="radiogroup" aria-labelledby="challenge-length-label" className="grid grid-cols-3 gap-2">

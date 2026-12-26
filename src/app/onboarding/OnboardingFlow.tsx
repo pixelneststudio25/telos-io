@@ -337,8 +337,8 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
       </div>
       {idx > 0 && <BackLayer key={layerKey} onBack={systemBack} />}
       <Sheet raised size="auto" open={!!editing && step === 'ready'} onClose={() => setTimeFor(null)} title={C.starters.when}>
-        <p className="px-5 text-sm text-muted">{editing?.starter.name}</p>
-        <div role="radiogroup" aria-label={C.starters.when} className="grid grid-cols-2 gap-2 px-5 pb-4 pt-3">
+        <p className="text-sm text-muted">{editing?.starter.name}</p>
+        <div role="radiogroup" aria-label={C.starters.when} className="grid grid-cols-2 gap-2 pb-4 pt-3">
           {TIMES.map((t) => {
             const on = editing?.timeOfDay === t
             return (

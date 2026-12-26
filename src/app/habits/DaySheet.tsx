@@ -39,7 +39,7 @@ export function DaySheet({ habit, dateKey, state, store, run, onClose }: { habit
   }
 
   return <Sheet open={!!dateKey} onClose={onClose} title={dateKey ? fullDate(dateKey) : ''} size="auto" footer={<button type="button" onClick={save} className="h-12 w-full rounded-control bg-ink font-semibold text-on-ink">Save</button>}>
-    <div className="space-y-4 px-5 pb-3 pt-1">
+    <div className="space-y-4 pb-3 pt-1">
       <p className="-mt-1 text-sm text-muted">{habit.name}{off ? ' · Not a scheduled day' : ` · ${DAY_STATE_LABEL[state]}`}</p>
       {!off && <Segmented label="Status for this day" value={choice} options={OPTIONS} onChange={setChoice} />}
       <textarea value={note} onChange={(e) => setNote(e.target.value)} aria-label="Note for this day" placeholder="Add a note for this day…" maxLength={2000} className="min-h-16 w-full resize-none rounded-[16px] bg-surface p-3 text-[15px] leading-[22px] outline-none" />

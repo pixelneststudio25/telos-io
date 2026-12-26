@@ -175,7 +175,7 @@ export function HabitDetail({ habit, data, store, today, onBack, onEdit, celebra
     <DaySheet habit={habit} dateKey={day} state={day ? dayStateFor(day) : 'open'} store={store} run={(change) => { run(change, 250) }} onClose={() => setDay(null)} />
     <ConfirmSheet open={archiveAsk} title={`Archive “${habit.name}”?`} body="It leaves Today and your lists. History and notes are kept, and you can restore it from Archived habits." cancel="Cancel" confirm="Archive" danger onCancel={() => setArchiveAsk(false)} onConfirm={() => void archive()} />
     <Sheet open={unassignAsk} onClose={() => setUnassignAsk(false)} title="Remove from this Season?" size="auto" footer={<div className="flex gap-2"><button type="button" onClick={() => setUnassignAsk(false)} className="h-12 flex-1 rounded-control bg-tint font-semibold">Keep Season</button><button type="button" onClick={() => void unassign()} className="h-12 flex-1 rounded-control bg-ink font-semibold text-on-ink">Remove</button></div>}>
-      <p className="px-5 py-4 text-sm leading-6 text-muted">This disconnects the habit from {season?.name ?? 'the Season'} and clears its temporary end behavior. The habit, completions and journal entries are kept.</p>
+      <p className="py-4 text-sm leading-6 text-muted">This disconnects the habit from {season?.name ?? 'the Season'} and clears its temporary end behavior. The habit, completions and journal entries are kept.</p>
     </Sheet>
     <RestoreChoiceSheet habit={habit} data={data} store={store} open={restoreChoice} onClose={() => setRestoreChoice(false)} onRestored={(message) => { toast({ message }); onBack() }} />
   </div>

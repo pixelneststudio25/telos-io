@@ -24,7 +24,7 @@ export function NotifyAsk({ open, onClose, store }: { open: boolean; onClose: ()
         <button type="button" disabled={busy} onClick={() => { void turnOn() }} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink disabled:opacity-40">Turn on reminders</button>
         <button type="button" onClick={onClose} className="h-12 w-full rounded-control font-semibold text-muted">Not now</button>
       </div>}>
-      <div data-testid="notify-ask" className="px-5 pb-4 pt-1">
+      <div data-testid="notify-ask" className="pb-4 pt-1">
         <p className="serif text-[26px] leading-[30px]">Never lose a day</p>
         <p className="mt-2 text-[15px] leading-6 text-muted">Get a daily summary and a weekly recap, plus a nudge at the time you pick for each habit. You can change this any time in You, then Reminders.</p>
       </div>

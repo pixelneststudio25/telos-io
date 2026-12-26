@@ -23,7 +23,7 @@ export function ConfirmSheet({ open, title, body, cancel, confirm, danger, onCan
     <button type="button" onClick={onCancel} className="h-12 flex-1 rounded-control bg-tint font-semibold">{cancel}</button>
     <button type="button" onClick={onConfirm} className={`h-12 flex-1 rounded-control font-semibold ${danger ? 'bg-danger text-on-ink' : 'bg-ink text-on-ink'}`}>{confirm}</button>
   </div>}>
-    <p className="px-5 py-4 text-sm leading-6 text-muted">{body}</p>
+    <p className="py-4 text-sm leading-6 text-muted">{body}</p>
   </Sheet>
 }
 

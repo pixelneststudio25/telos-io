@@ -42,7 +42,7 @@ function SeasonSheet({ open, onClose, template, data, store, today }: { open: bo
   }
 
   return <Sheet open={open} onClose={onClose} title={template ? 'Start this season' : 'Custom season'} footer={<button type="button" onClick={() => void start()} className="h-12 w-full rounded-control bg-ink font-semibold text-on-ink">Start season</button>}>
-    <div className="space-y-5 px-5 py-4">
+    <div className="space-y-5 py-4">
       <div><label htmlFor="season-name" className="mb-2 block text-sm font-medium text-muted">Name</label>
         <input id="season-name" ref={nameRef} value={name} maxLength={SEASON_NAME_MAX} onChange={(e) => setName(e.target.value)} placeholder="A season for focused work" className="h-12 w-full rounded-control bg-surface px-4 text-base outline-none" /></div>
       <div role="group" aria-label="Length"><p className="mb-2 text-sm font-medium text-muted">Length</p>

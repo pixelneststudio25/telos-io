@@ -46,12 +46,12 @@ export function BadgeCeremony({ open, plan, reward, haptics, sound, onClose, onS
   const button = 'h-14 w-full rounded-control font-semibold'
   return (
     <Sheet open={open} onClose={onClose} title={ceremony.title} size="auto"
-      footer={<div className="grid gap-2 px-5 pb-2">
+      footer={<div className="grid gap-2 pb-2">
         <button type="button" onClick={onClose} className={`${button} bg-ink text-on-ink`}>{ceremony.done}</button>
         <button type="button" onClick={() => void share()} className={`${button} bg-tint`}>{ceremony.share}</button>
         <button type="button" onClick={onSeeAll} className="h-12 w-full font-semibold text-accent">{ceremony.seeAll}</button>
       </div>}>
-      <div data-testid="badge-ceremony" className="px-5 pb-4 pt-2 text-center">
+      <div data-testid="badge-ceremony" className="pb-4 pt-2 text-center">
         <div className="relative mx-auto grid size-36 place-items-center">
           {bits.length > 0 && <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2">{bits.map((b) =>
             <i key={b.i} data-testid="confetti-bit" className="confetti-bit absolute size-2 rounded-[2px]" style={{ background: COLOURS[b.i % 3], '--dx': `${b.dx}px`, '--dy': `${b.dy}px` } as CSSProperties} />)}</div>}

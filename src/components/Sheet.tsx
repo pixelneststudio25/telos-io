@@ -11,7 +11,7 @@ const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:n
  * Bottom sheet. Rises on a soft spring, drag down to dismiss (follows the finger, closes on distance or velocity),
  * traps focus, closes on Escape, locks page scroll, restores focus on close.
  */
-export function Sheet({ open, onClose, title, footer, pinned, children, size = 'full', raised = false }: { open: boolean; onClose: () => void; title: string; footer?: ReactNode; pinned?: ReactNode; children: ReactNode; size?: 'full' | 'auto'; /** Above the full-screen setup (z-60). */ raised?: boolean }) {
+export function Sheet({ open, onClose, title, footer, pinned, children, size = 'full', raised = false, padded = true }: { open: boolean; onClose: () => void; title: string; footer?: ReactNode; pinned?: ReactNode; children: ReactNode; size?: 'full' | 'auto'; /** Above the full-screen setup (z-60). */ raised?: boolean; /** Off for full-width content. */ padded?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   const reduced = useReducedMotion()
   const controls = useDragControls()
@@ -43,6 +43,11 @@ export function Sheet({ open, onClose, title, footer, pinned, children, size = '
     const syncKeyboard = () => {
       const inset = viewport ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0
       document.documentElement.style.setProperty('--keyboard-inset', `${inset}px`)
+      // Keyboard up: shrink the footer and keep the field being typed in on screen.
+      const up = inset > 80
+      document.documentElement.toggleAttribute('data-kb', up)
+      const field = document.activeElement
+      if (up && field instanceof HTMLElement && field.matches('input,textarea') && el?.contains(field)) requestAnimationFrame(() => field.scrollIntoView?.({ block: 'center' }))
     }
     syncKeyboard()
     viewport?.addEventListener('resize', syncKeyboard)
@@ -55,6 +60,7 @@ export function Sheet({ open, onClose, title, footer, pinned, children, size = '
       document.documentElement.style.overflow = ''
       document.documentElement.style.removeProperty('--keyboard-inset')
       delete document.documentElement.dataset.sheetOpen
+      document.documentElement.removeAttribute('data-kb')
       previous?.focus?.()
     }
   }, [open])
@@ -73,14 +79,14 @@ export function Sheet({ open, onClose, title, footer, pinned, children, size = '
             onDragEnd={(_, info) => { if (info.offset.y > 140 || info.velocity.y > 600) onClose() }}>
             <div className="shrink-0 touch-none" onPointerDown={(e) => controls.start(e)} data-testid="sheet-grip">
             <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-[var(--muted)] opacity-40" aria-hidden="true" />
-            <div className="flex h-12 items-center justify-between px-5">
-              <h2 className="serif text-[22px] leading-7">{title}</h2>
-              <button onClick={onClose} aria-label="Close" className="-mr-3 grid size-12 place-items-center text-muted"><Icon name="close" /></button>
+            <div className="flex min-h-12 items-center justify-between gap-3 px-6">
+              <h2 className="serif min-w-0 break-words py-2 text-[22px] leading-7">{title}</h2>
+              <button onClick={onClose} aria-label="Close" className="-mr-3 grid size-12 shrink-0 place-items-center text-muted"><Icon name="close" /></button>
             </div>
             </div>
             {pinned && <div className="shrink-0">{pinned}</div>}
-            <div className="min-h-0 flex-1 overflow-y-auto [mask-image:linear-gradient(to_bottom,transparent,#000_14px)]">{children}</div>
-            {footer && <div className="shrink-0 px-5 pb-2 pt-3">{footer}</div>}
+            <div className={`min-h-0 flex-1 overflow-y-auto ${padded ? 'px-6' : ''}`}>{children}</div>
+            {footer && <div className="sheet-footer shrink-0 px-6 pb-2 pt-3">{footer}</div>}
           </m.div>
         </>
       )}

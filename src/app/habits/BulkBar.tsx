@@ -109,7 +109,7 @@ export function BulkBar({ data, store, today, selected, kind = 'active', onExit 
     </div>
     <ConfirmSheet open={confirmArchive} onClose={() => setConfirmArchive(false)} title={`Archive ${chosen.length} ${chosen.length === 1 ? 'habit' : 'habits'}?`} body={warningBody} confirmLabel="Archive" onConfirm={archive} danger busy={busy} />
     <Sheet open={picking} onClose={() => setPicking(false)} title="Move to Season" size="auto">
-      <div className="px-5 pb-4">
+      <div className="pb-4">
         {seasons.length === 0
           ? <p className="text-[15px] leading-6 text-muted">There are no current or upcoming Seasons. Create one in the Seasons tab, then move habits into it.</p>
           : <ul className="space-y-2">{seasons.map((s) => <li key={s.id}>

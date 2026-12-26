@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Button } from '../../components/Button'
 import { Sheet } from '../../components/Sheet'
 import type { BadgeHighlight, HabitLine, RecapHighlight, SpotlightHighlight, YesterdayHighlight } from '../../domain/highlights'
 import { Icon } from '../../icons'
@@ -11,9 +12,9 @@ export type HighlightKind = 'yesterday' | 'recap' | 'badge' | 'spotlight'
 const Heading = ({ children }: { children: ReactNode }) => <h3 className="mb-2 mt-5 text-[13px] font-semibold uppercase tracking-[0.08em] text-muted first:mt-0">{children}</h3>
 const List = ({ items, testId }: { items: HabitLine[]; testId: string }) => items.length === 0
   ? <p className="text-[15px] text-muted">{nothingLine}</p>
-  : <ul data-testid={testId} className="m-0 list-none p-0">{items.map((h) => <li key={h.id} className="flex min-h-11 items-center border-b border-[var(--hair)] py-2 text-[17px] last:border-b-0">{h.name}</li>)}</ul>
+  : <ul data-testid={testId} className="m-0 list-none p-0">{items.map((h) => <li key={h.id} className="flex min-h-11 items-center border-b border-[var(--line)] py-2 text-[17px] last:border-b-0">{h.name}</li>)}</ul>
 const Footer = ({ label, onClick }: { label: string; onClick: () => void }) =>
-  <button type="button" onClick={onClick} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink active:scale-[0.98]">{label}</button>
+  <Button className="w-full" onClick={onClick}>{label}</Button>
 
 /** The full list behind a carousel card: which habits were done or not, last week's habits, or the badge's progress. */
 export function HighlightSheet({ open, kind, yesterday, recap, badge, spotlight = null, onClose, onOpenDay, onOpenProgress, onOpenHabits, onReflect, reflected }: {
@@ -45,7 +46,7 @@ export function HighlightSheet({ open, kind, yesterday, recap, badge, spotlight 
         <Heading>Habits</Heading>
         <ul data-testid="recap-habits" className="m-0 list-none p-0">
           {recap.habits.map((h) => (
-            <li key={h.id} className="flex min-h-11 items-center justify-between gap-3 border-b border-[var(--hair)] py-2 text-[17px] last:border-b-0"><span className="min-w-0">{h.name}</span><span className="shrink-0 text-[15px] text-muted">{weekHabitLine(h.done, h.eligible)}</span></li>
+            <li key={h.id} className="flex min-h-11 items-center justify-between gap-3 border-b border-[var(--line)] py-2 text-[17px] last:border-b-0"><span className="min-w-0">{h.name}</span><span className="shrink-0 text-[15px] text-muted">{weekHabitLine(h.done, h.eligible)}</span></li>
           ))}
         </ul>
       </Sheet>

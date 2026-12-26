@@ -25,7 +25,7 @@ export function ChallengeCloseout({ data, store, today, onView, onReflect }: { d
         {onReflect && c.completedAt && <button type="button" onClick={() => { seen(c.id); onReflect(c) }} className="h-12 w-full font-semibold text-accent">{reflectionFor(data.reflections, c.completedAt, CHALLENGE_PROMPT_ID) ? closeout.reflectEdit : closeout.reflect}</button>}
         {onView && <button type="button" onClick={() => { seen(c.id); onView(c.id) }} className="h-12 w-full font-semibold text-accent">{closeout.view}</button>}
       </div>}>
-      <div className="px-5 pb-4 pt-1">
+      <div className="pb-4 pt-1">
         <p className="serif text-[28px] leading-[32px]">{c.name}</p>
         {badge.current && <p data-testid="closeout-badge" className="mt-2 w-fit rounded-full bg-tint px-3 py-1 text-xs font-semibold text-gold">{closeout.badge}</p>}
         <p className="mt-2 text-[15px] leading-6 text-muted">{closeout.body(c)}</p>

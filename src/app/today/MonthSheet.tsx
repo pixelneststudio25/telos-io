@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Icon } from '../../icons'
+import { Button } from '../../components/Button'
 import { Sheet } from '../../components/Sheet'
 import { addDays, dow, fromKey, toKey } from '../../domain/dates'
 import { buildDay, completion, makeCtx, MAX_DAYS_BACK } from '../../domain/today'
@@ -38,13 +39,13 @@ export function MonthSheet({ open, onClose, selected, today, data, onPick }: { o
   const title = fromKey(`${month}-01`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
   return (
     <Sheet open={open} onClose={onClose} title="Pick a day" size="auto"
-      footer={<button onClick={() => { onPick(today); onClose() }} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink active:scale-[0.98]">Back to today</button>}>
+      footer={month !== today.slice(0, 7) || selected !== today ? <Button className="w-full" onClick={() => { onPick(today); onClose() }}>Back to today</Button> : undefined}>
       <div className="flex items-center justify-between pb-2">
         <button onClick={() => setMonth((m) => shiftMonth(m, -1))} disabled={prevMonthDisabled} aria-label="Previous month"
-          className="-ml-3 grid size-12 place-items-center text-muted disabled:opacity-35"><Icon name="chevronLeft" /></button>
+          className="grid size-12 place-items-center rounded-full bg-tint text-muted disabled:opacity-35"><Icon name="chevronLeft" /></button>
         <p className="serif text-[22px]" aria-live="polite">{title}</p>
         <button onClick={() => setMonth((m) => shiftMonth(m, 1))} disabled={nextMonthDisabled} aria-label="Next month"
-          className="-mr-3 grid size-12 place-items-center text-muted disabled:opacity-35"><Icon name="chevronRight" /></button>
+          className="grid size-12 place-items-center rounded-full bg-tint text-muted disabled:opacity-35"><Icon name="chevronRight" /></button>
       </div>
       <div className="grid grid-cols-7 gap-1 pb-1 text-center text-xs text-muted" aria-hidden="true">
         {Array.from({ length: 7 }, (_, i) => <span key={i}>{LETTERS[(i + ws) % 7]}</span>)}
@@ -62,6 +63,7 @@ export function MonthSheet({ open, onClose, selected, today, data, onPick }: { o
               outlineOffset: c.key === today ? -1.5 : 1,
             }}>
             {c.n}
+            {!c.disabled && c.ratio !== null && c.ratio > 0 && <span aria-hidden="true" className="absolute bottom-1 size-1.5 rounded-full" style={{ background: c.ratio >= 1 ? 'var(--on-gold)' : 'var(--progress)' }} />}
           </button>
         ))}
       </div>

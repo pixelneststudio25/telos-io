@@ -103,7 +103,7 @@ export function InstallPrompt({ open, onClose, reward = 'balanced', haptics = tr
 
   return (
     <Sheet open={open} onClose={closeSheet} title="Install Telos" size="auto" footer={footer}>
-      <div data-testid="install-prompt" data-stage={stage} className="px-5 pb-4 pt-1">
+      <div data-testid="install-prompt" data-stage={stage} className="pb-4 pt-1">
         {stage === 'ask' && ios && (
           <>
             <p className="serif mb-4 text-[26px] leading-[30px]">Add Telos to your Home Screen</p>

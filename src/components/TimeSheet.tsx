@@ -25,7 +25,7 @@ export function TimeSheet({ open, onClose, title, value, day, withDay = false, o
   return (
     <Sheet open={open} onClose={onClose} title={title} size="auto"
       footer={<button type="button" onClick={() => { onSave(joinClock(hour, minute, meridiem), d); onClose() }} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink">Done</button>}>
-      <div className="flex gap-2 px-5 pb-3 pt-2">
+      <div className="flex gap-2 pb-3 pt-2">
         {withDay && <WheelColumn label="Day" values={DAYS} value={d} onChange={setD} format={(v) => DAY_NAMES[v].slice(0, 3)} />}
         <WheelColumn label="Hour" values={HOURS} value={hour} onChange={setHour} />
         <WheelColumn label="Minute" values={MINUTES} value={minute} onChange={setMinute} format={(v) => String(v).padStart(2, '0')} />

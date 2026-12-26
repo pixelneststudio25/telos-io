@@ -84,7 +84,7 @@ export function ConfirmSheet({ open, onClose, title, body, confirmLabel, onConfi
         <Button variant="quiet" className="w-full" onClick={onClose}>Cancel</Button>
       </div>
     }>
-      <div className="px-5 pb-3">
+      <div className="pb-3">
         <p className="text-[15px] leading-6 text-muted">{body}</p>
         {children}
       </div>

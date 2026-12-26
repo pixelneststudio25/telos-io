@@ -146,3 +146,7 @@ html[data-sheet-open] #page { transform: scale(.96); opacity: .85; }
 }
 
 :root[data-inner] { --nav-h: 0px; }
+
+/* Keyboard open: a compact sheet footer leaves room for the field. */
+:root[data-kb] .sheet-footer { padding-top: var(--s-2); padding-bottom: 0; }
+:root[data-kb] .sheet-footer button { height: 48px; min-height: 48px; }

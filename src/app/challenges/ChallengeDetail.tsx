@@ -113,7 +113,7 @@ export function ChallengeDetail({ challenge, data, store, today, onBack, onStart
 
       <Sheet open={confirmStop} onClose={() => setConfirmStop(false)} title="Stop this challenge?" size="auto"
         footer={<div className="grid gap-2"><button type="button" onClick={stop} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink">Stop challenge</button><button type="button" onClick={() => setConfirmStop(false)} className="h-12 w-full font-semibold text-muted">Keep going</button></div>}>
-        <p className="px-5 pb-4 pt-1 text-[15px] leading-6 text-muted">It stays in your history, and you can start again any time.</p>
+        <p className="pb-4 pt-1 text-[15px] leading-6 text-muted">It stays in your history, and you can start again any time.</p>
       </Sheet>
     </div>
   )
