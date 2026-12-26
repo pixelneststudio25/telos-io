@@ -1,0 +1,12 @@
+F8: onboarding polish. Unzip over the repo root.
+
+e2e/helpers.ts
+e2e/onboarding.spec.ts
+src/app/onboarding/OnboardingFlow.tsx
+src/app/onboarding/copy.ts
+src/app/onboarding/visuals.tsx
+src/components/Sheet.tsx
+src/components/settings.tsx
+src/domain/starters.ts
+tests/onboarding-f8.test.tsx
+tests/onboarding-ui.test.tsx

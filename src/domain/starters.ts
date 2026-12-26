@@ -22,13 +22,13 @@ export interface Starter {
 export interface Area { id: AreaId; title: string; line: string }
 
 export const AREAS: readonly Area[] = [
-  { id: 'body', title: 'Body', line: 'Move, sleep, drink water' },
-  { id: 'mind', title: 'Mind', line: 'Calm, breathe, reflect' },
-  { id: 'work', title: 'Work and focus', line: 'Plan, focus, finish' },
-  { id: 'learning', title: 'Learning', line: 'Read, practise, grow' },
-  { id: 'home', title: 'Home and money', line: 'Tidy up, track spending' },
-  { id: 'people', title: 'People', line: 'Call, message, show up' },
-  { id: 'faith', title: 'Faith and gratitude', line: 'Pray, give thanks, be still' },
+  { id: 'body', title: 'Body', line: 'Move, sleep, water' },
+  { id: 'mind', title: 'Mind', line: 'Calm and reflect' },
+  { id: 'work', title: 'Work and focus', line: 'Plan and finish' },
+  { id: 'learning', title: 'Learning', line: 'Read and practise' },
+  { id: 'home', title: 'Home and money', line: 'Tidy and budget' },
+  { id: 'people', title: 'People', line: 'Call and show up' },
+  { id: 'faith', title: 'Faith and gratitude', line: 'Pray, give thanks' },
 ]
 
 const s = (area: AreaId, id: string, name: string, icon: HabitIconName, p: Partial<Starter> = {}): Starter => ({ id: `${area}-${id}`, area, name, type: 'done', icon, ...p })

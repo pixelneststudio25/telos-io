@@ -107,7 +107,9 @@ describe('Finishing', () => {
     expect(heading('Put it in one line')).toBeTruthy()
     expect(sessionStorage.getItem(DRAFT_KEY)).not.toBeNull()
     type('Your intention', 'Be steady'); click('Continue')
-    fireEvent.change(screen.getByRole('combobox', { name: 'When? Drink a glass of water' }), { target: { value: 'morning' } })
+    click('When? Drink a glass of water: Anytime')
+    fireEvent.click(screen.getByRole('radio', { name: 'Morning' }))
+    expect(btn('When? Drink a glass of water: Morning')).toBeTruthy()
     click('Start Telos')
     await waitFor(() => expect(isOnboarded(store.getSnapshot().data)).toBe(true))
     const d = store.getSnapshot().data
@@ -150,7 +152,7 @@ describe('Resuming', () => {
     await mount()
     expect(heading(/set, Ada/)).toBeTruthy()
     
-    expect(screen.getByRole('combobox', { name: 'When? Drink a glass of water' })).toHaveProperty('value', 'evening')
+    expect(btn('When? Drink a glass of water: Evening')).toBeTruthy()
   })
   it('ignores a damaged draft', async () => {
     sessionStorage.setItem(DRAFT_KEY, '{oops')

@@ -72,12 +72,12 @@ export function ChoiceCard({ selected, onSelect, title, body, children }: { sele
 }
 
 /** In-sheet confirmation. Replaces native confirm(). Extra content (such as a typed word) goes in children. */
-export function ConfirmSheet({ open, onClose, title, body, confirmLabel, onConfirm, danger = false, confirmDisabled = false, busy = false, children }: {
+export function ConfirmSheet({ open, onClose, title, body, confirmLabel, onConfirm, danger = false, confirmDisabled = false, busy = false, raised, children }: {
   open: boolean; onClose: () => void; title: string; body: string; confirmLabel: string; onConfirm: () => void
-  danger?: boolean; confirmDisabled?: boolean; busy?: boolean; children?: ReactNode
+  danger?: boolean; confirmDisabled?: boolean; busy?: boolean; raised?: boolean; children?: ReactNode
 }) {
   return (
-    <Sheet open={open} onClose={onClose} title={title} size="auto" footer={
+    <Sheet open={open} onClose={onClose} title={title} size="auto" raised={raised} footer={
       <div className="grid gap-2">
         <button type="button" disabled={confirmDisabled || busy} onClick={onConfirm}
           className={`h-14 w-full rounded-control font-semibold disabled:opacity-40 ${danger ? 'bg-danger text-on-ink' : 'bg-ink text-on-ink'}`}>{busy ? 'Working…' : confirmLabel}</button>

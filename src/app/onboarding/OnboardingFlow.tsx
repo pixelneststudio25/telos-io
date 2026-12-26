@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'motion/react'
+import { Sheet } from '../../components/Sheet'
 import { ConfirmSheet } from '../../components/settings'
 import { Logo } from '../../components/Logo'
 import { useToast } from '../../components/Toast'
 import { toKey } from '../../domain/dates'
 import { AREAS, MAX_STARTERS, buildHabits, startersFor } from '../../domain/starters'
-import type { Data } from '../../domain/types'
-import { Icon } from '../../icons'
+import type { Data, TimeOfDay } from '../../domain/types'
+import { Icon, type IconName } from '../../icons'
+import { haptic } from '../../lib/haptics'
 import { useBackLayer } from '../../lib/backstack'
 import { clearTour, startTour } from '../../lib/tour'
 import { slideStep, spring } from '../../motion/tokens'
@@ -16,7 +18,7 @@ import { readBackupFile } from '../you/dataActions'
 import { greetingWord } from '../Screens'
 import { firstName } from '../you/NamePage'
 import { ONBOARDING_COPY as C } from './copy'
-import { GoogleButton, Stage, stageHeight, WelcomeSky } from './visuals'
+import { GoogleButton, Stage, WelcomeSky } from './visuals'
 import { useAccount } from '../../lib/account'
 import {
   DRAFT_KEY, INTENTION_MAX, NAME_MAX, TIMES, emptyDraft, parseDraft, serializeDraft, setPickTime, stepNumbers, stepsFor,
@@ -29,6 +31,18 @@ const newId = () => typeof crypto !== 'undefined' && 'randomUUID' in crypto ? cr
 const ORDER: readonly StepId[] = ['welcome', 'areas', 'starters', 'name', 'intention', 'ready']
 /** Starter rows rise one after another after the step has slid in, at most five staggered. */
 const ROW_DELAY = 0.18
+
+const TIME_ICONS: Record<TimeOfDay, IconName> = { morning: 'sunrise', afternoon: 'sun', evening: 'sunset', anytime: 'clock' }
+
+/** The tick draws itself in. */
+function Tick() {
+  const reduced = useReducedMotion()
+  return (
+    <svg aria-hidden="true" data-testid="tick" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round" className="absolute right-2.5 top-2.5 text-accent">
+      <m.path d="M5 12.5l4.5 4.5L19 7" initial={reduced ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.25 }} />
+    </svg>
+  )
+}
 
 const primary = 'h-13 w-full rounded-control bg-ink font-semibold text-on-ink disabled:opacity-40'
 
@@ -61,6 +75,18 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
   const [tab, setTab] = useState('')
   const [error, setError] = useState(false)
   const title = useRef<HTMLHeadingElement>(null)
+  const [timeFor, setTimeFor] = useState<string | null>(null)
+  // The header is whatever height the step leaves free. The step holds an empty slot; the mountain is sized to it.
+  const [header, setHeader] = useState({ width: 360, height: 112 })
+  const observer = useRef<ResizeObserver | null>(null)
+  const slot = useCallback((el: HTMLDivElement | null) => {
+    if (!el) return
+    observer.current?.disconnect()
+    const measure = () => { if (el.offsetHeight) setHeader({ width: el.parentElement!.parentElement!.offsetWidth + 40, height: el.offsetHeight }) }
+    measure()
+    if (typeof ResizeObserver !== 'undefined') { observer.current = new ResizeObserver(measure); observer.current.observe(el) }
+  }, [])
+  useEffect(() => () => observer.current?.disconnect(), [])
   const account = useAccount()
   // A Google user's first name is filled in, without overwriting anything typed.
   useEffect(() => { if (account?.name) setDraft((d) => (d.name ? d : { ...d, name: firstName(account.name).slice(0, NAME_MAX) })) }, [account?.name])
@@ -126,14 +152,16 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
   const setName = (name: string) => setDraft((d) => ({ ...d, name: name.slice(0, NAME_MAX) }))
   const setIntention = (intention: string) => setDraft((d) => ({ ...d, intention: intention.slice(0, INTENTION_MAX) }))
 
-  const shell = (h1: string, body: string, content: ReactNode, footer: ReactNode) => (
-    <div className="flex min-h-[100dvh] flex-col">
-      <main className="flex-1 pb-3" style={{ paddingTop: stageHeight(typing) }}>
+  /** A full-height column: header slot, heading, content, button. `fill` gives the spare height to the content instead of the header. */
+  const shell = (h1: string, body: string, content: ReactNode, footer: ReactNode, fill = false) => (
+    <div className="flex flex-1 flex-col">
+      <main className={`flex flex-col ${fill || !typing ? 'flex-1' : ''}`}>
+        <div ref={slot} data-testid="header-slot" className={typing ? 'h-[calc(var(--safe-t)+60px)] shrink-0' : fill ? 'h-[calc(var(--safe-t)+96px)] shrink-0' : 'min-h-[calc(var(--safe-t)+96px)] flex-1'} />
         <h1 ref={title} tabIndex={-1} className="serif text-[28px] leading-8" style={{ outline: 'none' }}>{h1}</h1>
         <p className="mt-1 text-sm leading-5 text-muted">{body}</p>
-        <div className="mt-4">{content}</div>
+        <div className={`mt-3 ${fill ? 'flex flex-1 flex-col' : ''}`}>{content}</div>
       </main>
-      <footer className="sticky bottom-0 -mx-5 grid bg-[var(--bg)] px-5 pb-[calc(var(--safe-b)+12px)] pt-2">{footer}</footer>
+      <footer className="sticky bottom-0 -mx-5 mt-auto grid bg-[var(--bg)] px-5 pb-[calc(var(--safe-b)+12px)] pt-3">{footer}</footer>
     </div>
   )
   const field = { onFocus: () => setTyping(true), onBlur: () => setTyping(false) }
@@ -143,14 +171,14 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
     name: { text: 'Skip', label: C.name.skip, run: () => { setName(''); next() } },
     intention: { text: 'Skip', label: C.intention.skip, run: () => { setIntention(''); next() } },
   }
-  const tile = (on: boolean) => `relative flex h-full w-full flex-col items-start justify-center rounded-card bg-surface p-3 text-left ring-2 transition active:scale-[.97] ${on ? 'ring-[var(--accent)]' : 'ring-transparent'}`
-  const tick = <span className="absolute right-3 top-3 text-accent"><Icon name="check" size={18} /></span>
+  const tile = (on: boolean) => `relative flex h-full w-full flex-col items-start justify-center rounded-[14px] bg-surface p-2.5 text-left ring-2 ring-inset transition active:scale-[.96] ${on ? 'ring-[var(--accent)]' : 'ring-transparent'}`
+  const buzz = (on: boolean) => { if (!on) haptic(settings.haptics) }
   const chosen = toStarterPicks(draft)
 
   let screen: ReactNode
   if (step === 'welcome') {
     screen = (
-      <div className="relative flex min-h-[100dvh] flex-col pb-[calc(var(--safe-b)+12px)] pt-[calc(var(--safe-t)+24px)]">
+      <div className="relative flex flex-1 flex-col pb-[calc(var(--safe-b)+12px)] pt-[calc(var(--safe-t)+24px)]">
         <WelcomeSky />
         <main className="relative flex flex-1 flex-col items-center text-center text-[#14222b]">
           <m.div layoutId={reduced ? undefined : 'telos-mark'} transition={reduced ? undefined : spring.soft}><Logo key={revealed ? 'drawn' : 'waiting'} height={56} drawLine /></m.div>
@@ -169,19 +197,20 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
     )
   } else if (step === 'areas') {
     screen = shell(C.areas.title, C.areas.body,
-      <div role="group" aria-label="Areas" className="grid grid-cols-2 gap-2">
+      <div role="group" aria-label="Areas" className="grid flex-1 auto-rows-fr grid-cols-2 gap-2">
         {AREAS.map((a) => {
           const on = draft.areas.includes(a.id)
           return (
-            <button key={a.id} type="button" role="checkbox" aria-checked={on} onClick={() => setDraft((d) => toggleArea(d, a.id))} className={`${tile(on)} min-h-[68px] last:col-span-2`}>
-              <span className="flex items-center gap-2 text-[15px] font-semibold leading-5"><span aria-hidden="true" className="text-muted"><Icon name={startersFor(a.id)[0].icon} size={18} /></span>{a.title}</span>
-              <span className="mt-1 block text-xs text-muted">{a.line}</span>
-              {on && tick}
+            <button key={a.id} type="button" role="checkbox" aria-checked={on} onClick={() => { buzz(on); setDraft((d) => toggleArea(d, a.id)) }} className={`${tile(on)} min-h-[68px] last:col-span-2`}>
+              <span aria-hidden="true" className={`transition-colors ${on ? 'text-accent' : 'text-muted'}`}><Icon name={startersFor(a.id)[0].icon} size={20} /></span>
+              <span className="mt-1 text-[15px] font-semibold leading-5">{a.title}</span>
+              <span className="text-xs leading-4 text-muted">{a.line}</span>
+              {on && <Tick />}
             </button>
           )
         })}
       </div>,
-      <button type="button" className={primary} disabled={draft.areas.length === 0} onClick={next}>{C.areas.next}</button>)
+      <button type="button" className={primary} disabled={draft.areas.length === 0} onClick={next}>{C.areas.next}</button>, true)
   } else if (step === 'starters') {
     const full = draft.picks.length >= MAX_STARTERS
     const areas = AREAS.filter((a) => draft.areas.includes(a.id))
@@ -190,7 +219,16 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
       <>
         {areas.length > 1 && (
           <div role="tablist" className="-mx-5 mb-3 flex gap-2 overflow-x-auto px-5">
-            {areas.map((a) => <button key={a.id} type="button" role="tab" aria-selected={a.id === active?.id} onClick={() => setTab(a.id)} className={`min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold ${a.id === active?.id ? 'bg-[var(--accent)] text-white' : 'bg-tint text-muted'}`}>{a.title}</button>)}
+            {areas.map((a) => {
+              const count = startersFor(a.id).filter((x) => draft.picks.some((p) => p.id === x.id)).length
+              const current = a.id === active?.id
+              return (
+                <button key={a.id} type="button" role="tab" aria-selected={current} aria-label={a.title} aria-description={count ? `${count} chosen` : undefined} onClick={() => setTab(a.id)} className={`flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 text-sm font-semibold ${current ? 'bg-[var(--accent)] text-white' : 'bg-tint text-muted'}`}>
+                  {a.title}
+                  {count > 0 && <span aria-hidden="true" data-testid="tab-count" className={`grid size-5 place-items-center rounded-full text-xs ${current ? 'bg-white text-[#1d5570]' : 'bg-[var(--accent)] text-white'}`}>{count}</span>}
+                </button>
+              )
+            })}
           </div>
         )}
         <div className="grid grid-cols-2 gap-2">
@@ -198,10 +236,10 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
             const on = draft.picks.some((p) => p.id === s.id)
             const blocked = full && !on
             return (
-              <button key={s.id} type="button" role="checkbox" aria-checked={on} aria-disabled={blocked || undefined} onClick={() => { if (!blocked) setDraft((d) => togglePick(d, s.id)) }} className={`${tile(on)} min-h-[72px] ${blocked ? 'opacity-45' : ''}`}>
-                <span aria-hidden="true" className="mb-1 text-muted"><Icon name={s.icon} size={20} /></span>
+              <button key={s.id} type="button" role="checkbox" aria-checked={on} aria-disabled={blocked || undefined} onClick={() => { if (!blocked) { buzz(on); setDraft((d) => togglePick(d, s.id)) } }} className={`${tile(on)} min-h-[72px] ${blocked ? 'opacity-45' : ''}`}>
+                <span aria-hidden="true" className={`mb-1 transition-colors ${on ? 'text-accent' : 'text-muted'}`}><Icon name={s.icon} size={20} /></span>
                 <span className="text-sm font-medium leading-[18px]">{s.name}</span>
-                {on && tick}
+                {on && <Tick />}
               </button>
             )
           })}
@@ -218,7 +256,7 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
           className="h-13 w-full rounded-control bg-surface px-4 text-[17px] outline-none ring-1 ring-[var(--line)] focus:ring-2 focus:ring-accent" />
         <div className="mt-3 flex items-center gap-3">
           <span aria-hidden="true" data-testid="avatar-preview" className="grid size-10 shrink-0 place-items-center rounded-full bg-ink font-medium text-on-ink">{(first[0] ?? 'T').toUpperCase()}</span>
-          <p data-testid="greeting-preview" className="min-w-0 font-medium">{first ? `${hello}, ${first}` : hello}</p>
+          <p data-testid="greeting-preview" className="serif min-w-0 break-words text-[24px] leading-7">{first ? `${hello}, ${first}` : hello}</p>
         </div>
       </>,
       <button type="button" className={primary} disabled={!draft.name.trim()} onClick={next}>{C.name.next}</button>)
@@ -229,27 +267,44 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
           onChange={(e) => setIntention(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') next() }}
           className="h-13 w-full rounded-control bg-surface px-4 text-[17px] outline-none ring-1 ring-[var(--line)] focus:ring-2 focus:ring-accent" />
         <div className="mt-3 grid grid-cols-2 gap-2">
-          {C.intention.ideas.map((idea) => <button key={idea} type="button" aria-pressed={draft.intention === idea} onClick={() => setIntention(idea)} className={`min-h-13 rounded-control px-3 text-sm font-medium ${draft.intention === idea ? 'bg-[var(--accent)] text-white' : 'bg-tint text-muted'}`}>{idea}</button>)}
+          {C.intention.ideas.map((idea) => <button key={idea} type="button" aria-pressed={draft.intention === idea}
+            // Keeps focus until the tap lands, so the header cannot grow and move the button from under the finger.
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => { setIntention(idea); (document.activeElement as HTMLElement | null)?.blur() }} className={`min-h-13 rounded-control px-3 text-sm font-medium ${draft.intention === idea ? 'bg-[var(--accent)] text-white' : 'bg-tint text-muted'}`}>{idea}</button>)}
         </div>
+        {draft.intention.trim() && <p data-testid="intention-preview" className="serif mt-3 line-clamp-2 break-words text-center text-[20px] leading-7">{draft.intention}</p>}
       </>,
       <button type="button" className={primary} onClick={next}>{C.intention.next}</button>)
   } else {
     screen = shell(C.ready.title(firstName(draft.name)), chosen.length ? C.ready.body : C.ready.empty,
       <>
-        {draft.intention && <p className="serif mb-2 truncate text-lg">{draft.intention}</p>}
-        <ul className="grid gap-2">
-          {chosen.map(({ starter, timeOfDay }, i) => (
-            <m.li key={starter.id} className="flex min-h-13 items-center gap-3 rounded-card bg-surface py-1 pl-3 pr-2"
-              initial={reduced ? { opacity: 0 } : { opacity: 0, y: -16 }} animate={{ opacity: 1, y: 0 }} transition={{ ...spring.soft, delay: ROW_DELAY + i * 0.08 }}>
-              <span aria-hidden="true" className="text-muted"><Icon name={starter.icon} size={20} /></span>
-              <span className="flex-1 text-sm font-medium leading-[18px]">{starter.name}</span>
-              <select aria-label={`${C.starters.when} ${starter.name}`} value={timeOfDay} onChange={(e) => setDraft((d) => setPickTime(d, starter.id, e.target.value as typeof timeOfDay))}
-                className="h-11 rounded-full bg-tint px-3 text-sm font-semibold text-[var(--accent-text)]">
-                {TIMES.map((t) => <option key={t} value={t}>{C.starters.times[t]}</option>)}
-              </select>
-            </m.li>
-          ))}
-        </ul>
+        {draft.intention && <p className="serif mb-2 truncate text-lg leading-6">{draft.intention}</p>}
+        {chosen.length > 0 && (
+          <ul aria-label="Your day" className="relative grid gap-1 before:absolute before:bottom-2 before:left-[5px] before:top-2 before:w-px before:bg-[var(--muted)] before:opacity-30">
+            {TIMES.flatMap((time) => {
+              const rows = chosen.filter((c) => c.timeOfDay === time)
+              if (!rows.length) return []
+              return [
+                <m.li key={`time-${time}`} layout={reduced ? false : 'position'} transition={spring.soft} className="flex items-center gap-2 text-xs font-semibold leading-4 text-muted">
+                  <span aria-hidden="true" className="relative size-[11px] rounded-full border-2 border-[var(--muted)] bg-[var(--bg)]" />
+                  <span>{C.starters.times[time]}</span>
+                </m.li>,
+                ...rows.map(({ starter }) => (
+                  <m.li key={starter.id} data-time={time} layout={reduced ? false : 'position'} className="ml-5 flex min-h-11 items-center gap-2 rounded-[14px] bg-surface pl-3"
+                    initial={reduced ? { opacity: 0 } : { opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }}
+                    transition={{ ...spring.soft, delay: ROW_DELAY, layout: spring.soft }}>
+                    <span aria-hidden="true" className="text-muted"><Icon name={starter.icon} size={18} /></span>
+                    <span className="min-w-0 flex-1 text-[13px] font-medium leading-4">{starter.name}</span>
+                    <button type="button" aria-haspopup="dialog" aria-label={`${C.starters.when} ${starter.name}: ${C.starters.times[time]}`} onClick={() => setTimeFor(starter.id)}
+                      className="flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-tint px-3 text-[13px] font-semibold text-[var(--accent-text)]">
+                      <Icon name={TIME_ICONS[time]} size={16} />{C.starters.times[time]}
+                    </button>
+                  </m.li>
+                )),
+              ]
+            })}
+          </ul>
+        )}
         {error && (
           <div role="alert" className="mt-3 rounded-card bg-surface p-3">
             <p className="font-semibold">{C.error.title}</p>
@@ -260,26 +315,42 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
       <button type="button" className={primary} disabled={busy} onClick={() => void finish(true)}>{busy ? 'Saving…' : error ? C.error.retry : C.ready.finish}</button>)
   }
 
+  const editing = chosen.find((c) => c.starter.id === timeFor)
+
   return (
     <div className="fixed inset-0 z-[60] overflow-y-auto overflow-x-hidden bg-[var(--bg)]">
-      <div className="relative mx-auto max-w-[480px] px-5">
+      <div className="relative mx-auto flex min-h-full max-w-[480px] flex-col px-5">
         {step !== 'welcome' && (
           <>
-            <Stage step={step} typing={typing} />
+            <Stage step={step} width={header.width} height={header.height} />
             <div className="absolute inset-x-2 top-[calc(var(--safe-t)+4px)] z-10 flex items-center gap-2">
               <button type="button" onClick={back} aria-label={idx > 0 ? 'Back' : 'Close'} className="grid size-12 place-items-center text-ink"><Icon name={idx > 0 ? 'chevronLeft' : 'close'} size={22} /></button>
-              <div aria-hidden="true" className="h-0.5 flex-1 overflow-hidden rounded-full bg-[var(--line)]"><div className="h-full origin-left bg-[var(--gold)] transition-transform duration-500" style={{ transform: `scaleX(${ORDER.indexOf(step) / (ORDER.length - 1)})` }} /></div>
+              <div aria-hidden="true" className="h-0.5 flex-1 overflow-hidden rounded-full bg-[var(--line)]"><m.div data-testid="goal-fill" className="h-full origin-left bg-[var(--gold)]" initial={{ scaleX: (ORDER.indexOf(step) - 1) / (ORDER.length - 1) }} animate={{ scaleX: ORDER.indexOf(step) / (ORDER.length - 1) }} transition={reduced ? { duration: 0 } : spring.soft} /></div>
               {skip[step] ? <button type="button" aria-label={skip[step]!.label} onClick={skip[step]!.run} className="min-h-11 px-2 text-sm font-semibold text-ink">{skip[step]!.text}</button> : <span className="w-2" />}
             </div>
             <p className="sr-only" role="status" aria-live="polite">{numbers ? C.steps(numbers.n, numbers.total) : ''}</p>
           </>
         )}
         <AnimatePresence mode="popLayout" custom={dir} initial={false}>
-          <m.div key={step} custom={dir} variants={slideStep(reduced)} initial="enter" animate="center" exit="exit">{screen}</m.div>
+          <m.div key={step} className="relative flex flex-1 flex-col" custom={dir} variants={slideStep(reduced)} initial="enter" animate="center" exit="exit">{screen}</m.div>
         </AnimatePresence>
       </div>
       {idx > 0 && <BackLayer key={layerKey} onBack={systemBack} />}
-      <ConfirmSheet open={!!pending} onClose={() => setPending(null)} title="Import this backup?" confirmLabel="Import" busy={restoring} onConfirm={() => void confirmRestore()}
+      <Sheet raised size="auto" open={!!editing && step === 'ready'} onClose={() => setTimeFor(null)} title={C.starters.when}>
+        <p className="px-5 text-sm text-muted">{editing?.starter.name}</p>
+        <div role="radiogroup" aria-label={C.starters.when} className="grid grid-cols-2 gap-2 px-5 pb-4 pt-3">
+          {TIMES.map((t) => {
+            const on = editing?.timeOfDay === t
+            return (
+              <button key={t} type="button" role="radio" aria-checked={on} onClick={() => { if (!editing) return; buzz(on); setDraft((d) => setPickTime(d, editing.starter.id, t)); setTimeFor(null) }}
+                className={`flex h-20 flex-col items-center justify-center gap-1 rounded-[14px] bg-surface font-semibold ring-2 ring-inset ${on ? 'text-accent ring-[var(--accent)]' : 'ring-transparent'}`}>
+                <Icon name={TIME_ICONS[t]} size={24} />{C.starters.times[t]}
+              </button>
+            )
+          })}
+        </div>
+      </Sheet>
+      <ConfirmSheet raised open={!!pending} onClose={() => setPending(null)} title="Import this backup?" confirmLabel="Import" busy={restoring} onConfirm={() => void confirmRestore()}
         body={sum ? `It has ${sum.habits} ${sum.habits === 1 ? 'habit' : 'habits'} and ${sum.days} ${sum.days === 1 ? 'day' : 'days'} of history. It replaces whatever is saved on this phone.` : ''} />
     </div>
   )

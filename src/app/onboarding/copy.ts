@@ -12,8 +12,7 @@ export const ONBOARDING_COPY = {
   },
   areas: {
     title: 'What do you want to work on?',
-    body: 'You can change everything later.',
-    hint: (n: number) => (n === 0 ? 'Choose one or more. Two or three is a good start.' : n === 1 ? 'Good start. You can add another, or continue.' : `${n} areas chosen. Add more or continue.`),
+    body: 'Select all that apply. You can change everything later.',
     next: 'Continue',
     blank: 'Start blank',
     blankHint: 'Skip the ideas and add your own.',
