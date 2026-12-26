@@ -38,13 +38,13 @@ const TIME_ICONS: Record<TimeOfDay, IconName> = { morning: 'sunrise', afternoon:
 function Tick() {
   const reduced = useReducedMotion()
   return (
-    <svg aria-hidden="true" data-testid="tick" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.25} strokeLinecap="round" strokeLinejoin="round" className="absolute right-2.5 top-2.5 text-accent">
+    <svg aria-hidden="true" data-testid="tick" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" className="badge-pop absolute right-2 top-2 rounded-full bg-[var(--accent)] p-[3px] text-white">
       <m.path d="M5 12.5l4.5 4.5L19 7" initial={reduced ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 0.25 }} />
     </svg>
   )
 }
 
-const primary = 'h-13 w-full rounded-control bg-ink font-semibold text-on-ink disabled:opacity-40'
+const primary = 'btn btn-primary min-h-13 w-full'
 
 function loadDraft(mode: FlowMode, name: string, intention: string): { draft: Draft; step: StepId } {
   const first: StepId = mode === 'first' ? 'welcome' : 'areas'
@@ -201,8 +201,8 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
         {AREAS.map((a) => {
           const on = draft.areas.includes(a.id)
           return (
-            <button key={a.id} type="button" role="checkbox" aria-checked={on} onClick={() => { buzz(on); setDraft((d) => toggleArea(d, a.id)) }} className={`${tile(on)} min-h-[68px] last:col-span-2`}>
-              <span aria-hidden="true" className={`transition-colors ${on ? 'text-accent' : 'text-muted'}`}><Icon name={startersFor(a.id)[0].icon} size={20} /></span>
+            <button key={a.id} type="button" role="checkbox" aria-checked={on} onClick={() => { buzz(on); setDraft((d) => toggleArea(d, a.id)) }} className={`${tile(on)} min-h-[68px] transition-transform last:col-span-2 active:scale-[0.96]`}>
+              <span aria-hidden="true" className={`transition-colors ${on ? 'text-accent' : 'text-muted'}`}><Icon name={startersFor(a.id)[0].icon} size={26} /></span>
               <span className="mt-1 text-[15px] font-semibold leading-5">{a.title}</span>
               <span className="text-xs leading-4 text-muted">{a.line}</span>
               {on && <Tick />}
@@ -236,8 +236,8 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
             const on = draft.picks.some((p) => p.id === s.id)
             const blocked = full && !on
             return (
-              <button key={s.id} type="button" role="checkbox" aria-checked={on} aria-disabled={blocked || undefined} onClick={() => { if (!blocked) { buzz(on); setDraft((d) => togglePick(d, s.id)) } }} className={`${tile(on)} min-h-[72px] ${blocked ? 'opacity-45' : ''}`}>
-                <span aria-hidden="true" className={`mb-1 transition-colors ${on ? 'text-accent' : 'text-muted'}`}><Icon name={s.icon} size={20} /></span>
+              <button key={s.id} type="button" role="checkbox" aria-checked={on} aria-disabled={blocked || undefined} onClick={() => { if (!blocked) { buzz(on); setDraft((d) => togglePick(d, s.id)) } }} className={`${tile(on)} min-h-[72px] transition-transform active:scale-[0.96] ${blocked ? 'opacity-45' : ''}`}>
+                <span aria-hidden="true" className={`mb-1 transition-colors ${on ? 'text-accent' : 'text-muted'}`}><Icon name={s.icon} size={26} /></span>
                 <span className="text-sm font-medium leading-[18px]">{s.name}</span>
                 {on && <Tick />}
               </button>

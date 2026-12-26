@@ -24,7 +24,9 @@ export function Stage({ step, width, height }: { step: keyof typeof CROPS; width
   const h = w * RATIO
   const x = clamp(width / 2 - c.x * w, width - w)
   const y = clamp(height * c.at - c.y * h, height - h)
-  return <div aria-hidden="true" data-testid="stage" className="pointer-events-none absolute inset-x-0 top-0 bg-no-repeat transition-[background-size,background-position,height] duration-500 ease-out motion-reduce:transition-none dark:opacity-60" style={{ height, backgroundImage: url, backgroundSize: `${w}px ${h}px`, backgroundPosition: `${x}px ${y}px`, maskImage: fade, WebkitMaskImage: fade }} />
+  // A short header would cut the mountain to a strip, so it steps aside.
+  const tooShort = height < 200
+  return <div aria-hidden="true" data-testid="stage" data-hidden={tooShort || undefined} className={`${tooShort ? 'invisible' : ''} pointer-events-none absolute inset-x-0 top-0 bg-no-repeat transition-[background-size,background-position,height] duration-500 ease-out motion-reduce:transition-none dark:opacity-60`} style={{ height, backgroundImage: url, backgroundSize: `${w}px ${h}px`, backgroundPosition: `${x}px ${y}px`, maskImage: fade, WebkitMaskImage: fade }} />
 }
 
 export function WelcomeSky() {

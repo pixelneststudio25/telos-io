@@ -1,3 +1,4 @@
+import { Button } from '../../components/Button'
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { m, useReducedMotion } from 'motion/react'
@@ -206,11 +207,14 @@ export function Tour({ screen, doneToday, adding, reward, blocked = false, onVis
           <section aria-labelledby={titleId} aria-describedby={bodyId} data-testid="tour-card"
             className="pointer-events-auto fixed left-1/2 w-[min(calc(100vw-32px),360px)] -translate-x-1/2 rounded-card bg-surface p-4 shadow-[var(--shadow-float)]" style={cardPos}>
             <p className="text-xs font-semibold uppercase tracking-[0.06em] text-accent-text">{tourPosition(step.id)} of {TOUR_STEPS.length}</p>
+            <div aria-hidden="true" className="mt-2 flex gap-1.5">
+              {TOUR_STEPS.map((s, i) => <span key={s.id} className={`h-1.5 rounded-full transition-all ${i + 1 === tourPosition(step.id) ? 'w-5 bg-[var(--accent)]' : 'w-1.5 bg-[color-mix(in_srgb,var(--muted)_35%,transparent)]'}`} />)}
+            </div>
             <h2 id={titleId} className="serif mt-1 text-[20px] leading-7">{step.title}</h2>
             <p id={bodyId} className="mt-1 text-[15px] leading-6 text-muted">{step.body}</p>
             <div className="mt-3 flex items-center justify-between gap-2">
-              <button type="button" onClick={skipThisStep} className="-ml-3 h-12 rounded-control px-3 font-semibold text-muted">Skip step</button>
-              <button type="button" onClick={endTour} className="-mr-3 h-12 rounded-control px-3 font-semibold text-muted">Skip tour</button>
+              <Button variant="quiet" onClick={skipThisStep} className="-ml-3 min-h-12">Skip step</Button>
+              <Button variant="quiet" onClick={endTour} className="-mr-3 min-h-12">Skip tour</Button>
             </div>
           </section>
         </m.div>
