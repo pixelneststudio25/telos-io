@@ -78,7 +78,7 @@ export function SpotlightCard({ s, habit, onOpen }: { s: SpotlightHighlight; hab
         <div className="flex min-w-0 flex-1 flex-col">
           <p className="text-sm text-muted">{spotlightKicker}</p>
           <p className="serif mt-1 truncate text-[22px] leading-[28px]">{s.name}</p>
-          <p className="mt-1 text-[15px] leading-[22px]">{spotlightLine(s)}. {spotlightSentence(s)}</p>
+          <p className="mb-3 mt-1 text-[15px] leading-[22px]">{spotlightLine(s)}. {spotlightSentence(s)}</p>
           <GoalLine value={s.done / s.eligible} className="mt-auto" label={spotlightLabel} />
         </div>
         <span aria-hidden="true" className="mt-6 shrink-0 self-start" style={{ color: `hsl(${hue} 55% var(--lightness))` }}><AnyIcon name={(habit?.icon ?? 'star') as IconName} size={56} /></span>
