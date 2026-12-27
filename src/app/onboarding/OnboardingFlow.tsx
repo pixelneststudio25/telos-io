@@ -19,7 +19,7 @@ import { greetingWord } from '../Screens'
 import { firstName } from '../you/NamePage'
 import { ONBOARDING_COPY as C } from './copy'
 import { GoogleButton, Stage, WelcomeSky } from './visuals'
-import { useAccount } from '../../lib/account'
+import { signInConfigured, useAccount } from '../../lib/account'
 import {
   DRAFT_KEY, INTENTION_MAX, NAME_MAX, TIMES, emptyDraft, parseDraft, serializeDraft, setPickTime, stepNumbers, stepsFor,
   toStarterPicks, toggleArea, togglePick, type Draft, type FlowMode, type StepId,
@@ -182,12 +182,20 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
         <WelcomeSky />
         <main className="relative flex flex-1 flex-col items-center text-center text-[#14222b]">
           <m.div layoutId={reduced ? undefined : 'telos-mark'} transition={reduced ? undefined : spring.soft}><Logo key={revealed ? 'drawn' : 'waiting'} height={56} drawLine /></m.div>
-          <h1 ref={title} tabIndex={-1} className="serif mt-8 text-[34px] leading-[38px]" style={{ outline: 'none' }}>{C.welcome.title}</h1>
+          <p className="serif mt-2 text-[22px] font-semibold">Telos</p>
+          <h1 ref={title} tabIndex={-1} className="serif mt-6 text-[34px] leading-[38px]" style={{ outline: 'none' }}>{C.welcome.title}</h1>
           <p className="mx-auto mt-3 max-w-[30ch] text-[16px] leading-6">{C.welcome.body}</p>
         </main>
         <div className="relative grid gap-2 text-white">
           <button type="button" className="h-14 w-full rounded-control bg-[#0F1B33] font-semibold text-white" onClick={next}>{C.welcome.start}</button>
           {!account && <GoogleButton onProblem={setRestoreError} />}
+          {!account && signInConfigured() && <p className="text-center text-sm">New or returning, one tap signs you in. No separate sign-up.</p>}
+          {account && (
+            <p role="status" className="rounded-control bg-white px-4 py-3 text-center text-sm text-[#14222b]">
+              <span className="block break-all font-semibold">Signed in as {account.email || account.name}</span>
+              Your account is ready. Saved habits appear by themselves; if you’re new, tap {C.welcome.start}.
+            </p>
+          )}
           <input ref={fileInput} type="file" accept=".json,application/json" aria-label="Backup file" className="sr-only" tabIndex={-1} onChange={(e) => void pickFile(e.target.files?.[0])} />
           <button type="button" className="h-12 w-full font-semibold" onClick={() => fileInput.current?.click()}>{C.welcome.restore}</button>
           <p className="text-center text-sm"><a className="underline" href="/privacy.html">Privacy policy</a> <span aria-hidden="true">|</span> <a className="underline" href="/terms.html">Terms</a></p>
