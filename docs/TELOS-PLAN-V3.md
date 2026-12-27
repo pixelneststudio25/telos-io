@@ -14,7 +14,7 @@ Domain, DNS and app set up and working on the new address (confirmed by owner). 
 
 ---
 
-## Pass 16: Celebrations and share cards
+## Pass 16: Celebrations and share cards (BUILT 27 December, awaiting device check)
 
 **Locked**
 - Card style C: full-bleed image, gold medal, serif headline, Telos logo on every card.

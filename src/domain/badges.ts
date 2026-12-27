@@ -31,6 +31,12 @@ function firstPerfectWeek(data: Data, today: DateKey, ctx: Ctx): DateKey | undef
   return undefined
 }
 
+/** How far along the numbered badges are. Only streaks have a number; the rest are simply done or not. */
+export function badgeProgress(data: Data, today: DateKey, ctx: Ctx = makeCtx(data)): Partial<Record<BadgeId, { have: number; need: number }>> {
+  const best = data.habits.reduce((n, h) => Math.max(n, longestStreak(h, ctx, today)), 0)
+  return Object.fromEntries(STREAKS.map((s) => [s.id, { have: Math.min(best, s.days), need: s.days }]))
+}
+
 export function derivedBadges(data: Data, today: DateKey, ctx: Ctx = makeCtx(data)): Badges {
   const found = new Map<BadgeId, DateKey | null>()
   const perfect = perfectDays(data, rangeBounds('all', data, today), today, ctx)

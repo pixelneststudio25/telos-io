@@ -19,7 +19,7 @@ import { ChallengeSection } from '../challenges/ChallengeSection'
 import { StartChallengeSheet, prefillFrom, type StartPrefill } from '../challenges/StartChallengeSheet'
 import { heroSentence, highlightsRow, honestCopy, liveSummary, rangeLong } from './copy'
 import { HabitBars } from './HabitBars'
-import { derivedBadges } from '../../domain/badges'
+import { badgeProgress, derivedBadges } from '../../domain/badges'
 import { BadgesCard } from './BadgesCard'
 import { LevelCard } from './LevelCard'
 import { Heatmap } from './Heatmap'
@@ -101,6 +101,7 @@ export function ProgressScreen({ goTo, progress, todayLabel, data, today, onOpen
   // A new page starts at the top, like a pushed screen.
   useEffect(() => { (document.getElementById('scroller') as HTMLElement | null)?.scrollTo?.(0, 0) }, [page])
   const badges = useMemo(() => derivedBadges(data, today), [data, today])
+  const badgeDays = useMemo(() => badgeProgress(data, today), [data, today])
   const item = riseItem(reduced)
   const header = <ScreenHeader title="Progress" subline={todayLabel ?? 'Your weeks, at a glance'} progress={progress} />
   const hasHabits = data.habits.length > 0
@@ -159,7 +160,7 @@ export function ProgressScreen({ goTo, progress, todayLabel, data, today, onOpen
               {recap.complete && recap.daysWithScore > 0 && <RecapCard week={recap} reward={data.settings.reward} />}
               {store && <ChallengeSection data={data} today={today} onOpen={(id) => setPage({ kind: 'challenge', id })} onStart={(prefill) => setStarting({ prefill: prefill ?? null })} onHistory={() => setPage({ kind: 'history' })} />}
               <LevelCard data={data} />
-              <BadgesCard badges={badges} />
+              <BadgesCard badges={badges} progress={badgeDays} userName={data.settings.name.trim() || undefined} />
               <YearCard data={data} today={today} />
             </m.div>
           </m.div>
