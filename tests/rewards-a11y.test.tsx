@@ -1,12 +1,11 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../src/lib/sound', async (orig) => ({ ...(await orig<typeof import('../src/lib/sound')>()), playSound: vi.fn(() => true) }))
 
 import { BadgeCeremony } from '../src/app/rewards/BadgeCeremony'
 import { LevelCard } from '../src/app/progress/LevelCard'
-import { LevelUpPill, SAY_AFTER_MS } from '../src/app/rewards/LevelUpPill'
 import type { CeremonyPlan } from '../src/domain/rewards'
 import { dataWith, doneLogs, habit, span } from './helpers'
 
@@ -49,7 +48,8 @@ describe('the badge ceremony, for keyboard and screen reader', () => {
   })
   it('has a polite status region for the share note that is always in the page', () => {
     render(<Host open />)
-    const live = within(screen.getByRole('dialog')).getByRole('status')
+    fireEvent.click(screen.getByRole('button', { name: 'Share this' }))
+    const live = within(screen.getByRole('dialog', { name: 'Share this' })).getByRole('status')
     expect(live.getAttribute('aria-live')).toBe('polite')
   })
   it('hides the confetti from a screen reader', () => {
@@ -59,30 +59,6 @@ describe('the badge ceremony, for keyboard and screen reader', () => {
   })
 })
 
-describe('the level-up pill, for keyboard and screen reader', () => {
-  it('is a status, not a dialog, and never takes focus', () => {
-    vi.useFakeTimers()
-    render(<><button type="button">habit</button></>)
-    const b = screen.getByRole('button', { name: 'habit' }); b.focus()
-    render(<LevelUpPill from={2} to={3} haptics={false} sound={false} onDone={() => {}} />)
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect(document.activeElement).toBe(b)
-  })
-  it('mounts its live region empty and speaks a moment later, so it is read out', () => {
-    vi.useFakeTimers()
-    render(<LevelUpPill from={2} to={3} haptics={false} sound={false} onDone={() => {}} />)
-    const live = screen.getByRole('status')
-    expect(live.getAttribute('aria-live')).toBe('polite')
-    expect(live.textContent).not.toContain('You reached')
-    act(() => { vi.advanceTimersByTime(SAY_AFTER_MS) })
-    expect(live.textContent).toContain('You reached level 3')
-  })
-  it('hides the rolling digits from a screen reader so the level is not read twice', () => {
-    vi.useFakeTimers()
-    render(<LevelUpPill from={2} to={3} haptics={false} sound={false} onDone={() => {}} />)
-    expect(document.querySelector('[data-testid="level-up"] [aria-hidden="true"]')).toBeTruthy()
-  })
-})
 
 describe('the level card, for a screen reader', () => {
   const data = () => {

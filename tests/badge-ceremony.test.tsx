@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { useState } from 'react'
+import { Moment } from '../src/components/Moment'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -59,7 +61,7 @@ describe('the badge ceremony', () => {
     expect(document.querySelectorAll('[data-testid="confetti-bit"]')).toHaveLength(12)
   })
   it('plays the sound and the buzz only when those settings are on', () => {
-    show()
+    show(one, { reward: 'full' })
     expect(playSound).toHaveBeenCalledWith(true, 'milestone')
     expect(navigator.vibrate).toHaveBeenCalled()
     cleanup(); vi.clearAllMocks()
@@ -67,26 +69,60 @@ describe('the badge ceremony', () => {
     expect(playSound).toHaveBeenCalledWith(false, 'milestone')
     expect(navigator.vibrate).not.toHaveBeenCalled()
   })
-  it('shares a card for the headline badge', async () => {
+  // jsdom has no object URLs.
+  beforeEach(() => { URL.createObjectURL = vi.fn(() => 'blob:card'); URL.revokeObjectURL = vi.fn() })
+  const preview = async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Share this' }))
+    return await screen.findByRole('button', { name: 'Share' })
+  }
+  it('previews the headline badge, then shares it', async () => {
     const blob = new Blob(['x'], { type: 'image/png' })
     vi.mocked(renderCardBlob).mockResolvedValue(blob)
     vi.mocked(shareImage).mockResolvedValue('shared')
     show(several)
-    fireEvent.click(screen.getByRole('button', { name: 'Share this' }))
+    const share = await preview()
+    await vi.waitFor(() => expect((share as HTMLButtonElement).disabled).toBe(false))
+    expect(shareImage).not.toHaveBeenCalled()
+    fireEvent.click(share)
     await vi.waitFor(() => expect(shareImage).toHaveBeenCalledWith(blob, 'telos-streak-7.png', '7-day streak on Telos'))
   })
-  it('says so when the card cannot be made, and when it was saved instead', async () => {
-    vi.mocked(renderCardBlob).mockResolvedValueOnce(null)
-    show()
-    fireEvent.click(screen.getByRole('button', { name: 'Share this' }))
-    expect(await screen.findByText('Couldn’t make the card here.')).toBeTruthy()
-    vi.mocked(renderCardBlob).mockResolvedValueOnce(new Blob(['x']))
-    vi.mocked(shareImage).mockResolvedValueOnce('saved')
-    fireEvent.click(screen.getByRole('button', { name: 'Share this' }))
+  it('redraws for the square size and names the file to match', async () => {
+    vi.mocked(renderCardBlob).mockResolvedValue(new Blob(['x']))
+    vi.mocked(shareImage).mockResolvedValue('saved')
+    show(several)
+    const share = await preview()
+    fireEvent.click(screen.getByRole('button', { name: 'Square' }))
+    await vi.waitFor(() => expect(vi.mocked(renderCardBlob).mock.lastCall?.[2]).toBe('square'))
+    await vi.waitFor(() => expect((share as HTMLButtonElement).disabled).toBe(false))
+    fireEvent.click(share)
+    await vi.waitFor(() => expect(vi.mocked(shareImage).mock.lastCall?.[1]).toBe('telos-streak-7-square.png'))
     expect(await screen.findByText('Saved to your downloads.')).toBeTruthy()
+  })
+  it('offers the name only when there is one, switched off', async () => {
+    vi.mocked(renderCardBlob).mockResolvedValue(null)
+    show(one, { userName: 'Sam' })
+    await preview()
+    expect((screen.getByRole('checkbox', { name: 'Show my name' }) as HTMLInputElement).checked).toBe(false)
+    expect(await screen.findByText('Couldn’t make the card here.')).toBeTruthy()
   })
   it('renders nothing when there is no badge to show', () => {
     show({ show: [], silent: [], headline: null, also: [] })
     expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})
+
+describe('one celebration at a time', () => {
+  const moment = (headline: string, onClose: () => void) => <Moment testId="m" kind="level" level="full" particles={0} sound={false} words={{ headline, sub: '' }} onClose={onClose} />
+  function Two() {
+    const [first, setFirst] = useState(true)
+    return <>{first && moment('One', () => setFirst(false))}{moment('Two', () => {})}</>
+  }
+  it('holds the second back until the first is closed, and neither closes by itself', async () => {
+    render(<Two />)
+    expect(screen.getAllByTestId('m')).toHaveLength(1)
+    expect(screen.getByRole('dialog', { name: 'Celebration: One' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(await screen.findByRole('dialog', { name: 'Celebration: Two' })).toBeTruthy()
+    cleanup()
   })
 })

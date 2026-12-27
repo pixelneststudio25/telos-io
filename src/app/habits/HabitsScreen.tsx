@@ -55,7 +55,7 @@ export function HabitsScreen({ onSegment, onCreate, onEdit, store, onCreateTempo
   const [page, setPage] = useState<Page>(() => openHabitId ? { kind: 'habit', id: openHabitId } : { kind: 'list' })
   const [editingSeason, setEditingSeason] = useState<Season | null>(null)
   const [seasonEditorOpen, setSeasonEditorOpen] = useState(false)
-  const [celebration, setCelebration] = useState<{ milestone: number; particles: number; newBest: boolean } | null>(null)
+  const [celebration, setCelebration] = useState<{ milestone: number; particles: number; newBest: boolean; habitName: string } | null>(null)
   const [popBadge, setPopBadge] = useState<number | null>(null)
   const [announce, setAnnounce] = useState('')
   const celebrated = useRef(new Set<string>())
@@ -110,7 +110,7 @@ export function HabitsScreen({ onSegment, onCreate, onEdit, store, onCreateTempo
     if (reward === 'quiet') return false
     haptic(store.getSnapshot().data.settings.haptics, 'success')
     playSound(store.getSnapshot().data.settings.sound, 'milestone')
-    setCelebration({ milestone, particles: reward === 'full' ? 12 : 8, newBest })
+    setCelebration({ milestone, particles: reward === 'full' ? 12 : 8, newBest, habitName: h.name })
     return true
   }, [store])
   useEffect(() => { onCelebrating?.(!!celebration); return () => onCelebrating?.(false) }, [celebration, onCelebrating])
@@ -176,6 +176,6 @@ export function HabitsScreen({ onSegment, onCreate, onEdit, store, onCreateTempo
     </AnimatePresence>
     {list.selecting && segment === 'habits' && page.kind === 'list' && <BulkBar data={data} store={store} today={today} selected={list.selected} kind={list.selectKind} onExit={exitSelect} />}
     <SeasonEditor open={seasonEditorOpen} onClose={() => setSeasonEditorOpen(false)} store={store} existing={editingSeason} data={data} onSaved={(id) => { setSegment('seasons'); setPage({ kind: 'season', id }) }} />
-    {celebration && <Suspense fallback={null}><Celebration milestone={celebration.milestone} particles={celebration.particles} newBest={celebration.newBest} onClose={closeCelebration} /></Suspense>}
+    {celebration && <Suspense fallback={null}><Celebration milestone={celebration.milestone} particles={celebration.particles} newBest={celebration.newBest} habitName={celebration.habitName} sound={data.settings.sound} userName={data.settings.name.trim() || undefined} onClose={closeCelebration} /></Suspense>}
   </Screen>
 }

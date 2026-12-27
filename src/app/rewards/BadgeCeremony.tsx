@@ -1,9 +1,11 @@
 import { useEffect, useState, type CSSProperties } from 'react'
 import { useReducedMotion } from 'motion/react'
+import { CardPreview } from '../../components/CardPreview'
 import { Sheet } from '../../components/Sheet'
 import type { CeremonyPlan } from '../../domain/rewards'
 import { haptic } from '../../lib/haptics'
-import { drawCard, renderCardBlob, shareImage } from '../../lib/shareCard'
+import { drawCard } from '../../lib/shareCard'
+import { useStageTurn } from '../../lib/stage'
 import { playSound } from '../../lib/sound'
 import { Icon } from '../../icons'
 import { badgeArt, badgeIcon, badgeNote, badgeTitle, ceremony } from '../progress/badgeCopy'
@@ -17,17 +19,18 @@ export const MAX_PARTICLES = 12
  * the others underneath. It stays until the person closes it (no timer), and the badge is already marked as seen by the
  * time it appears, so it can never come back. Sound and the buzz follow their settings; reduced motion drops the burst.
  */
-export function BadgeCeremony({ open, plan, reward, haptics, sound, onClose, onSeeAll }: {
-  open: boolean; plan: CeremonyPlan; reward: 'balanced' | 'full'; haptics: boolean; sound: boolean; onClose: () => void; onSeeAll: () => void
+export function BadgeCeremony({ open, plan, reward, haptics, sound, userName, onClose, onSeeAll }: {
+  open: boolean; plan: CeremonyPlan; reward: 'balanced' | 'full'; haptics: boolean; sound: boolean; userName?: string; onClose: () => void; onSeeAll: () => void
 }) {
   const reduced = useReducedMotion()
-  const [note, setNote] = useState('')
+  const [preview, setPreview] = useState(false)
   const id = plan.headline
+  const turn = useStageTurn(open)
   useEffect(() => {
     if (!open) return
-    setNote('')
+    setPreview(false)
     haptic(haptics, 'success')
-    playSound(sound, 'milestone')
+    playSound(sound && reward === 'full', 'milestone')
   }, [open, id]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!id) return null
 
@@ -37,18 +40,15 @@ export function BadgeCeremony({ open, plan, reward, haptics, sound, onClose, onS
     const dist = 110 + (i % 3) * 28
     return { i, dx: Math.cos(angle) * dist, dy: Math.sin(angle) * dist }
   })
-  const share = async () => {
-    const blob = await renderCardBlob(badgeArt[id], (ctx, o) => drawCard(ctx, badgeArt[id], { headline: badgeTitle[id], sub: badgeNote[id], medal: id.startsWith('streak-') ? id.slice(7) : undefined }, o))
-    if (!blob) { setNote(ceremony.cardNote); return }
-    const r = await shareImage(blob, `telos-${id}.png`, `${badgeTitle[id]} on Telos`)
-    setNote(r === 'saved' ? ceremony.saved : r === 'failed' ? ceremony.shareFailed : '')
-  }
   const button = 'h-14 w-full rounded-control font-semibold'
-  return (
-    <Sheet open={open} onClose={onClose} title={ceremony.title} size="auto"
+  return (<>
+    <CardPreview open={open && preview} onClose={() => setPreview(false)} title={ceremony.share} kind={badgeArt[id]}
+      draw={(ctx, o, c) => drawCard(ctx, badgeArt[id], { headline: badgeTitle[id], sub: badgeNote[id], medal: id.startsWith('streak-') ? id.slice(7) : undefined, name: c.showName ? userName : undefined }, o)}
+      hasName={!!userName} filename={`telos-${id}.png`} message={`${badgeTitle[id]} on Telos`} alt={`${badgeTitle[id]} card`} />
+    <Sheet open={open && turn && !preview} onClose={onClose} title={ceremony.title} size="auto"
       footer={<div className="grid gap-2 pb-2">
         <button type="button" onClick={onClose} className={`${button} bg-ink text-on-ink`}>{ceremony.done}</button>
-        <button type="button" onClick={() => void share()} className={`${button} bg-tint`}>{ceremony.share}</button>
+        <button type="button" onClick={() => setPreview(true)} className={`${button} bg-tint`}>{ceremony.share}</button>
         <button type="button" onClick={onSeeAll} className="h-12 w-full font-semibold text-accent">{ceremony.seeAll}</button>
       </div>}>
       <div data-testid="badge-ceremony" className="pb-4 pt-2 text-center">
@@ -68,10 +68,9 @@ export function BadgeCeremony({ open, plan, reward, haptics, sound, onClose, onS
             <ul className="m-0 mt-1 list-none p-0 text-[15px] leading-6">{[...plan.also].reverse().map((b) => <li key={b}>{badgeTitle[b]}</li>)}</ul>
           </div>
         )}
-        <p aria-live="polite" role="status" className="mt-3 min-h-4 text-xs text-muted">{note}</p>
       </div>
     </Sheet>
-  )
+  </>)
 }
 
 export default BadgeCeremony

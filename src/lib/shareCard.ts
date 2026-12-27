@@ -20,7 +20,7 @@ export const CARD_ACCENT: Record<CardKind, string> = {
 export const cardArt = (kind: CardKind): string => `/cards/card-${kind}.webp`
 
 export interface CardOptions { format?: CardFormat; image?: CanvasImageSource | null }
-export interface CardText { headline: string; sub: string; kicker?: string; medal?: string }
+export interface CardText { headline: string; sub: string; kicker?: string; medal?: string; name?: string }
 
 const BG = '#0B1220'
 const CREAM = '#EAEFF7'
@@ -152,6 +152,7 @@ export function drawCard(ctx: CanvasRenderingContext2D, kind: CardKind, words: C
   const dy = format === 'story' ? 0 : -420
   backdrop(ctx, format, CARD_ACCENT[kind], o.image)
   medal(ctx, kind, 850 + dy, words.medal)
+  if (words.name) text(ctx, words.name, 540, 610 + dy, 48, CREAM, { weight: 600 })
   if (words.kicker) text(ctx, words.kicker.toUpperCase(), 540, 1125 + dy, 34, CARD_ACCENT[kind], { weight: 700 })
   text(ctx, words.headline, 540, 1220 + dy, 92, CREAM, { serif: true })
   text(ctx, words.sub, 540, 1295 + dy, 40, MUTED, { weight: 400 })
@@ -160,8 +161,8 @@ export function drawCard(ctx: CanvasRenderingContext2D, kind: CardKind, words: C
 
 export const streakKind = (days: number): CardKind => (days >= 100 ? 'streak-100' : days >= 30 ? 'streak-30' : 'streak-7')
 
-export function drawMilestoneCard(ctx: CanvasRenderingContext2D, milestone: number, message: string, newBest = false, o: CardOptions = {}) {
-  drawCard(ctx, streakKind(milestone), { medal: String(milestone), headline: `${milestone}-day streak`, sub: message, kicker: newBest ? 'A new best streak' : undefined }, o)
+export function drawMilestoneCard(ctx: CanvasRenderingContext2D, milestone: number, message: string, newBest = false, o: CardOptions = {}, who: { name?: string; habit?: string } = {}) {
+  drawCard(ctx, streakKind(milestone), { medal: String(milestone), headline: `${milestone}-day streak`, sub: message, kicker: who.habit ?? (newBest ? 'A new best streak' : undefined), name: who.name }, o)
 }
 
 /** Where a date sits in the year grid: a column (week) and a row (weekday, in the person's week order). */
@@ -171,14 +172,14 @@ export function gridSpot(jan1: DateKey, key: DateKey, weekStart: 0 | 1): { col: 
   return { col: Math.floor((days + offset) / 7), row: (days + offset) % 7 }
 }
 
-export function drawYearCard(ctx: CanvasRenderingContext2D, s: YearStats, opts: { showName: boolean; weekStart: 0 | 1; today: DateKey } & CardOptions) {
+export function drawYearCard(ctx: CanvasRenderingContext2D, s: YearStats, opts: { showName: boolean; weekStart: 0 | 1; today: DateKey; name?: string } & CardOptions) {
   const format = opts.format ?? 'story'
   const story = format === 'story'
   backdrop(ctx, format, CARD_ACCENT.year, opts.image, 0.55)
   const y = story
     ? { title: 230, year: 400, count: 720, label: 800, stat: 1030, statLabel: 1085, top: 1190, grid: 1340 }
     : { title: 80, year: 205, count: 420, label: 480, stat: 630, statLabel: 675, top: 745, grid: 790 }
-  text(ctx, 'TELOS YEAR', 540, y.title, 36, CARD_ACCENT.year, { weight: 700 })
+  text(ctx, opts.name ? `${opts.name} · TELOS YEAR` : 'TELOS YEAR', 540, y.title, 36, CARD_ACCENT.year, { weight: 700 })
   text(ctx, String(s.year), 540, y.year, story ? 170 : 130, GOLD_LIGHT, { serif: true })
   text(ctx, String(s.completed), 540, y.count, story ? 250 : 180, CREAM, { serif: true })
   text(ctx, s.completed === 1 ? 'habit completed' : 'habits completed', 540, y.label, 42, MUTED)

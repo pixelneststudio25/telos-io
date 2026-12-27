@@ -29,12 +29,12 @@ describe('the challenge close-out owns the first-challenge badge', () => {
   it('leaves the line out once the badge has been seen, and for an account with no markers', async () => {
     const seen = await storeFor({ ...done(), settings: marks(['first-challenge']) })
     render(<Harness store={seen} />)
-    await screen.findByText('Seven days')
+    await screen.findAllByText('Seven days')
     expect(screen.queryByTestId('closeout-badge')).toBeNull()
     cleanup()
     const none = await storeFor(done())
     render(<Harness store={none} />)
-    await screen.findByText('Seven days')
+    await screen.findAllByText('Seven days')
     expect(screen.queryByTestId('closeout-badge')).toBeNull()
   })
   it('acknowledging marks it seen even when the sheet was never drawn (store level)', async () => {

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useReducedMotion } from 'motion/react'
+import { useStageBusy } from '../../lib/stage'
 import summit from '../../assets/summit.webp'
 
 /** Lets the tick and the count-up land first. */
@@ -15,10 +16,14 @@ export default function PerfectDay({ onDone }: { onDone: () => void }) {
   const reduced = useReducedMotion()
   const done = useRef(onDone)
   done.current = onDone
+  // A bigger celebration (a badge sheet, a milestone, a level) takes the picture's place rather than sitting on it.
+  const busy = useStageBusy()
+  useEffect(() => { if (busy) done.current() }, [busy])
   useEffect(() => {
     const t = setTimeout(() => done.current(), PERFECT_DELAY_MS + PERFECT_MS)
     return () => clearTimeout(t)
   }, [])
+  if (busy) return null
   return (
     <div data-testid="perfect-day" className="perfect-day pointer-events-none fixed inset-0 z-30 overflow-hidden text-white">
       <img src={summit} alt="" className="absolute inset-0 size-full object-cover" />

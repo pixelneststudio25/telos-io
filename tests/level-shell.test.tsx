@@ -39,7 +39,7 @@ describe('the level-up pill inside the app', () => {
     await seed()
     render(<AppShell />)
     const el = await screen.findByTestId('level-up', {}, { timeout: 6000 })
-    await waitFor(() => expect(el.textContent).toContain('You reached level 1'))
+    await waitFor(() => expect(el.textContent).toContain('Level 1'))
     await waitFor(async () => expect((await stored())?.levelSeen).toBe(1))
     expect(sessionPromptFree()).toBe(true)
   }, 15000)
@@ -56,7 +56,13 @@ describe('the level-up pill inside the app', () => {
     expect(pill()).toBeNull()
   }, 20000)
 
-  it.each(['balanced', 'quiet'] as const)('shows nothing in %s reward style, and still marks the level as seen', async (reward) => {
+  it('shows it in balanced reward style too', async () => {
+    await seed({ reward: 'balanced' })
+    render(<AppShell />)
+    expect(await screen.findByTestId('level-up', {}, { timeout: 6000 })).toBeTruthy()
+  }, 15000)
+
+  it.each(['quiet'] as const)('shows nothing in %s reward style, and still marks the level as seen', async (reward) => {
     await seed({ reward })
     render(<AppShell />)
     await screen.findByText('Water', {}, { timeout: 5000 })

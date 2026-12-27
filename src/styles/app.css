@@ -184,3 +184,15 @@ html[data-sheet-open] #page { transform: scale(.96); opacity: .85; }
 /* Habit detail has small text over a bright canopy. */
 :root[data-theme="dark"] .bg-photo[data-photo="trail"] { --k: 76%; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bg-photo[data-photo="trail"] { --k: 76%; } }
+
+/* Full-screen celebrations (Pass 16.4). */
+@keyframes moment-zoom { from { transform: scale(1.12); } to { transform: scale(1); } }
+@keyframes moment-rise { from { opacity: 0; transform: translateY(16px); } }
+@keyframes moment-turn { to { transform: rotate(360deg); } }
+.moment { animation: scrim-in .3s ease-out both; }
+.moment-words { animation: moment-rise .5s ease-out .35s both; }
+.moment-cinematic .moment-art { animation: moment-zoom 6s cubic-bezier(.2,.7,.2,1) both; }
+.moment-cinematic .ms-badge { animation-delay: .8s; animation-duration: .9s; }
+.moment-cinematic .moment-words { animation-delay: 1.4s; }
+.moment-rays { background: repeating-conic-gradient(rgb(232 194 90 / .22) 0 8deg, transparent 8deg 24deg); -webkit-mask-image: radial-gradient(closest-side, #000 30%, transparent); mask-image: radial-gradient(closest-side, #000 30%, transparent); animation: moment-turn 24s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .moment-words, .moment-art, .moment-rays, .confetti-bit { animation: none !important; } .confetti-bit { display: none; } }

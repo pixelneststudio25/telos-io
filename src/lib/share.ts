@@ -17,5 +17,9 @@ export async function shareImage(blob: Blob, filename: string, message: string):
   } catch (e) {
     if ((e as { name?: string })?.name === 'AbortError') return 'cancelled'
   }
+  return saveImage(blob, filename)
+}
+
+export function saveImage(blob: Blob, filename: string): 'saved' | 'failed' {
   try { downloadBlob(filename, blob); return 'saved' } catch { return 'failed' }
 }

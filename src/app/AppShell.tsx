@@ -1,3 +1,4 @@
+import { useStageBusy } from '../lib/stage'
 import { readPending } from '../lib/googlePending'
 import { SIGN_IN_FAILED } from '../components/GoogleButton'
 import { signInConfigured, useAccount } from '../lib/account'
@@ -49,7 +50,7 @@ import { NotifyAsk } from './NotifyAsk'
 import { runLaunchShortcut } from './shortcuts'
 import { startTour, tourActive } from '../lib/tour'
 const Tour = lazy(() => import('./tour/Tour').then((m) => ({ default: m.Tour })))
-const LevelUpPill = lazy(() => import('./rewards/LevelUpPill').then((m) => ({ default: m.LevelUpPill })))
+const Moment = lazy(() => import('../components/Moment').then((m) => ({ default: m.Moment })))
 const BadgeCeremony = lazy(() => import('./rewards/BadgeCeremony').then((m) => ({ default: m.BadgeCeremony })))
 const AddHabitSheet = lazy(() => import('./add/AddHabitSheet').then((module) => ({ default: module.AddHabitSheet })))
 
@@ -125,9 +126,11 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
     if (!accountId || !signInConfigured()) return
     let stop: (() => void) | undefined
     let alive = true
-    void Promise.all([import('../lib/sync'), import('../lib/authClient')]).then(([s, a]) => { if (alive) stop = s.startSync(store, accountId, a.supabaseRemote()) }).catch(() => {})
+    void Promise.all([import('../lib/sync'), import('../lib/authClient'), import('../lib/endSession')]).then(([s, a, e]) => {
+      if (alive) stop = s.startSync(store, accountId, a.supabaseRemote(), undefined, undefined, (why) => { void e.signedOutByServer(store, why).then(() => toast({ message: why === 'gone' ? 'Signed out: this account was deleted' : 'You were signed out' })) })
+    }).catch(() => {})
     return () => { alive = false; stop?.() }
-  }, [store, accountId])
+  }, [store, accountId, toast])
   // Back from Google: finish signing in wherever the app happens to open, then return to where it started.
   const [returning] = useState(readPending)
   useEffect(() => {
@@ -169,7 +172,6 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
   /** Set when You asks for Seasons; Habits opens on its Seasons list once. */
   const [seasonsFirst, setSeasonsFirst] = useState(false)
   const [archivedFirst, setArchivedFirst] = useState(false)
-  const [pausedFirst, setPausedFirst] = useState(false)
   const [replaying, setReplaying] = useState(false)
   /** The app tour runs only when this device has an active one (after first-run setup, or Replay tour). Loaded on demand. */
   const [tourOn, setTourOn] = useState(tourActive)
@@ -256,7 +258,7 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
   // and while it is open the install and reminders offers wait for it. Nothing is lost by waiting: a badge stays pending until shown.
   const [ceremony, setCeremony] = useState<{ plan: CeremonyPlan; open: boolean } | null>(null)
   const ceremonyOpen = useRef(false)
-  const [levelUp, setLevelUp] = useState<{ from: number; to: number } | null>(null)
+  const [levelUp, setLevelUp] = useState<{ to: number } | null>(null)
   const levelUpOpen = useRef(false)
   const [milestoneOpen, setMilestoneOpen] = useState(false)
   const rewardsRules = useRef<typeof import('../domain/rewards') | null>(null)
@@ -266,9 +268,10 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
     void import('../domain/rewards').then((m) => { if (alive) { rewardsRules.current = m; setRewardsReady(true) } }).catch(() => {})
     return () => { alive = false }
   }, [])
+  const celebrating = useStageBusy()
   const closeoutPending = live.challenges.some((c) => c.completedAt && !c.closeoutSeenAt)
   const reflect = useReflect(store, live.reflections)
-  const rewardBlocked = closeoutPending || reflect.open || adding || replaying || tourShowing || installOpen || notifyOpen || milestoneOpen
+  const rewardBlocked = closeoutPending || reflect.open || adding || replaying || tourShowing || installOpen || notifyOpen || milestoneOpen || celebrating
   const blockedNow = useRef(false)
   blockedNow.current = rewardBlocked
   /** Opens the ceremony when a badge is pending and nothing else is up. Returns true when one is open now (so a prompt can yield). */
@@ -287,13 +290,13 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
       setCeremony({ plan, open: true })
       return true
     }
-    // A new level: Full rolls it in a small pill, after any badge sheet has gone. Balanced and Quiet just record it as seen.
+    // A new level gets a full screen, after any badge sheet has gone. Quiet just records it as seen.
     if (pending.level !== null) {
-      if (d.settings.reward !== 'full') { void store.markRewardsSeen({ level: pending.level }); return false }
+      if (d.settings.reward === 'quiet') { void store.markRewardsSeen({ level: pending.level }); return false }
       if (blockedNow.current) return false
       levelUpOpen.current = true
       void store.markRewardsSeen({ level: pending.level })
-      setLevelUp({ from: d.settings.rewards?.levelSeen ?? 0, to: pending.level })
+      setLevelUp({ to: pending.level })
       return true
     }
     return false
@@ -341,8 +344,8 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
         <UpdateBanner onRefresh={applyUpdate} />
         <InnerScreens.Provider value={enterInner}>
         <m.div key={tab} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }}>
-        {tab === 'today' && <TodayScreen onOpenPaused={() => { setPausedFirst(true); setTab('habits') }} store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} showTestTools={import.meta.env.DEV} onTestTools={() => setTestToolsOpen(true)} onOpenChallenge={openChallenge} onCompletion={offerPrompt} completionDelayMs={INSTALL_OFFER_DELAY_MS} />}
-        {tab === 'habits' && <HabitsScreen startOnPaused={pausedFirst} onOpenedPaused={() => setPausedFirst(false)} onSegment={setHabitsView} store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} onSubpage={setHabitsSub} resetSignal={habitsReset} openHabitId={habitToOpen} onOpenedHabit={() => setHabitToOpen(null)} startOnArchived={archivedFirst} onOpenedArchived={() => setArchivedFirst(false)} startOnSeasons={seasonsFirst} onOpenedSeasons={() => setSeasonsFirst(false)} onCelebrating={setMilestoneOpen} />}
+        {tab === 'today' && <TodayScreen store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} showTestTools={import.meta.env.DEV} onTestTools={() => setTestToolsOpen(true)} onOpenChallenge={openChallenge} onCompletion={offerPrompt} completionDelayMs={INSTALL_OFFER_DELAY_MS} />}
+        {tab === 'habits' && <HabitsScreen onSegment={setHabitsView} store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} onSubpage={setHabitsSub} resetSignal={habitsReset} openHabitId={habitToOpen} onOpenedHabit={() => setHabitToOpen(null)} startOnArchived={archivedFirst} onOpenedArchived={() => setArchivedFirst(false)} startOnSeasons={seasonsFirst} onOpenedSeasons={() => setSeasonsFirst(false)} onCelebrating={setMilestoneOpen} />}
         {tab === 'progress' && <ProgressScreen goTo={setTab} progress={progress} todayLabel={todayLabel} data={live} today={todayKey} onOpenHabit={(id) => { setHabitToOpen(id); setTab('habits') }} store={store} openChallengeId={challengeToOpen} onOpenedChallenge={() => setChallengeToOpen(null)} />}
         {tab === 'you' && <Suspense fallback={null}><YouScreen openAccount={openAccount} onOpenedAccount={() => setOpenAccount(false)} store={store} progress={progress} onOpenSeasons={() => { setSeasonsFirst(true); setTab('habits') }} onOpenArchived={() => { setArchivedFirst(true); setTab('habits') }} onReplaySetup={() => setReplaying(true)} onReplayTour={() => { startTour({ replay: true }); setTourRun((n) => n + 1); setTourOn(true); setTab('today') }} /></Suspense>}
         </m.div>
@@ -354,8 +357,9 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
       {reflect.sheet}
       <InstallPrompt open={installOpen} onClose={() => setInstallOpen(false)} reward={settings.reward} haptics={settings.haptics} store={store} />
       <NotifyAsk open={notifyOpen} onClose={() => setNotifyOpen(false)} store={store} />
-      {levelUp && <Suspense fallback={null}><LevelUpPill from={levelUp.from} to={levelUp.to} haptics={settings.haptics} sound={settings.sound} onDone={closeLevelUp} /></Suspense>}
-      {ceremony && settings.reward !== 'quiet' && <Suspense fallback={null}><BadgeCeremony open={ceremony.open} plan={ceremony.plan} reward={settings.reward} haptics={settings.haptics} sound={settings.sound} onClose={closeCeremony} onSeeAll={() => { closeCeremony(); setTab('progress') }} /></Suspense>}
+      {levelUp && settings.reward !== 'quiet' && <Suspense fallback={null}><Moment testId="level-up" kind="level" level="full" particles={settings.reward === 'full' ? 12 : 8} sound={settings.reward === 'full' && settings.sound}
+        words={{ medal: String(levelUp.to), headline: `Level ${levelUp.to}`, sub: 'Every completed habit counts.' }} userName={settings.name.trim() || undefined} onClose={closeLevelUp} /></Suspense>}
+      {ceremony && settings.reward !== 'quiet' && <Suspense fallback={null}><BadgeCeremony open={ceremony.open} plan={ceremony.plan} reward={settings.reward} haptics={settings.haptics} sound={settings.sound} userName={settings.name.trim() || undefined} onClose={closeCeremony} onSeeAll={() => { closeCeremony(); setTab('progress') }} /></Suspense>}
       {tourOn && <Suspense fallback={null}><Tour key={tourRun} screen={tab} doneToday={todayView.done} adding={adding} reward={settings.reward} blocked={replaying} onVisible={setTourShowing} onEnd={() => { setTourOn(false); setTourShowing(false) }} /></Suspense>}
       <Fab hidden={inner || dir === 'down' || tab === 'progress' || tab === 'you' || (tab === 'habits' && habitsSub)} open={adding} side={settings.addSide} onClick={adding ? closeAdd : openAdd} />
       {import.meta.env.DEV && <Sheet open={testToolsOpen} onClose={() => setTestToolsOpen(false)} title="Test data" footer={<button type="button" onClick={() => setTestToolsOpen(false)} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink">Close</button>}><TestTools store={store} onDone={() => setTestToolsOpen(false)} /></Sheet>}

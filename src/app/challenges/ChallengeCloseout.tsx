@@ -1,5 +1,6 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { GoalLine } from '../../components/GoalLine'
+import { Moment } from '../../components/Moment'
 import { Sheet } from '../../components/Sheet'
 import { CHALLENGE_PROMPT_ID, reflectionFor } from '../../domain/reflectMoments'
 import type { Challenge, Data, DateKey } from '../../domain/types'
@@ -16,9 +17,13 @@ export function ChallengeCloseout({ data, store, today, onView, onReflect }: { d
   const badge = useRef(false)
   if (pending) badge.current = !!data.settings.rewards && !data.settings.rewards.badgesSeen.includes('first-challenge')
   const c = pending ?? last.current
+  const [cheered, setCheered] = useState<string | null>(null)
   const seen = (id: string) => { void store.acknowledgeChallengeCloseout(id, today).catch(() => {}) }
   if (!c) return null
-  return (
+  const reward = data.settings.reward
+  return (<>
+    {pending && reward !== 'quiet' && cheered !== pending.id && <Moment testId="challenge-moment" kind="challenge" level={reward === 'full' ? 'cinematic' : 'full'} particles={reward === 'full' ? 12 : 8}
+      sound={reward === 'full' && data.settings.sound} words={{ headline: 'Challenge complete', sub: pending.name }} userName={data.settings.name.trim() || undefined} onClose={() => setCheered(pending.id)} />}
     <Sheet open={!!pending} onClose={() => seen(c.id)} title={closeout.kicker} size="auto"
       footer={<div className="grid gap-2">
         <button type="button" onClick={() => seen(c.id)} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink">{closeout.done}</button>
@@ -33,5 +38,5 @@ export function ChallengeCloseout({ data, store, today, onView, onReflect }: { d
         <GoalLine value={1} complete sweep={(data.settings.reward) !== 'quiet'} thick className="mt-5" label="Challenge complete" />
       </div>
     </Sheet>
-  )
+  </>)
 }

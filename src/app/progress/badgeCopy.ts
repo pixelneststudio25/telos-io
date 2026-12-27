@@ -38,10 +38,6 @@ export const ceremony = {
   done: 'Nice',
   share: 'Share this',
   seeAll: 'See all badges',
-  cardKicker: 'New badge',
-  cardNote: 'Couldn’t make the card here.',
-  saved: 'Saved to your downloads.',
-  shareFailed: 'Couldn’t share or save.',
 }
 
 /** The level card on Progress and the level-up pill. */
