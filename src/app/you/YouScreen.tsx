@@ -36,9 +36,10 @@ function Placeholder({ onBack }: { onBack: () => void }) {
   return <EmptyState title="Coming in the next batch" body="This page is being built. Nothing is lost in the meantime." action="Back to You" onAction={onBack} />
 }
 
-export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onReplaySetup, onReplayTour }: { store: Store; progress?: HeaderProgress; onOpenSeasons?: () => void; onOpenArchived?: () => void; onReplaySetup?: () => void; onReplayTour?: () => void }) {
+export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onReplaySetup, onReplayTour, openAccount, onOpenedAccount }: { openAccount?: boolean; onOpenedAccount?: () => void; store: Store; progress?: HeaderProgress; onOpenSeasons?: () => void; onOpenArchived?: () => void; onReplaySetup?: () => void; onReplayTour?: () => void }) {
   const { data } = useStore(store)
-  const [page, setPage] = useState<YouPageId | null>(null)
+  const [page, setPage] = useState<YouPageId | null>(openAccount ? 'account' : null)
+  useEffect(() => { if (openAccount) onOpenedAccount?.() }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const installMode = useInstallMode()
   const backgroundsOn = useBackgrounds()
   const account = useAccount()

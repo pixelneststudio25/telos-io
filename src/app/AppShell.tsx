@@ -1,3 +1,5 @@
+import { readPending } from '../lib/googlePending'
+import { SIGN_IN_FAILED } from '../components/GoogleButton'
 import { signInConfigured, useAccount } from '../lib/account'
 import { startTabHistory } from '../lib/backstack'
 import { recolouredDefaults } from '../domain/palette'
@@ -126,7 +128,16 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
     void Promise.all([import('../lib/sync'), import('../lib/authClient')]).then(([s, a]) => { if (alive) stop = s.startSync(store, accountId, a.supabaseRemote()) }).catch(() => {})
     return () => { alive = false; stop?.() }
   }, [store, accountId])
-  const [tab, setTabRaw] = useState<TabId>('today')
+  // Back from Google: finish signing in wherever the app happens to open, then return to where it started.
+  const [returning] = useState(readPending)
+  useEffect(() => {
+    if (!returning) return
+    const failed = () => toast({ message: SIGN_IN_FAILED })
+    void import('../lib/googleRedirect').then((g) => g.finishGoogle()).then((ok) => { if (ok === false) failed() }, failed)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const fromAccount = returning?.from === 'account'
+  const [tab, setTabRaw] = useState<TabId>(fromAccount ? 'you' : 'today')
+  const [openAccount, setOpenAccount] = useState(fromAccount)
   const tabRef = useRef<TabId>('today')
   tabRef.current = tab
   const history_ = useRef<ReturnType<typeof startTabHistory> | null>(null)
@@ -333,7 +344,7 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
         {tab === 'today' && <TodayScreen onOpenPaused={() => { setPausedFirst(true); setTab('habits') }} store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} showTestTools={import.meta.env.DEV} onTestTools={() => setTestToolsOpen(true)} onOpenChallenge={openChallenge} onCompletion={offerPrompt} completionDelayMs={INSTALL_OFFER_DELAY_MS} />}
         {tab === 'habits' && <HabitsScreen startOnPaused={pausedFirst} onOpenedPaused={() => setPausedFirst(false)} onSegment={setHabitsView} store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} onSubpage={setHabitsSub} resetSignal={habitsReset} openHabitId={habitToOpen} onOpenedHabit={() => setHabitToOpen(null)} startOnArchived={archivedFirst} onOpenedArchived={() => setArchivedFirst(false)} startOnSeasons={seasonsFirst} onOpenedSeasons={() => setSeasonsFirst(false)} onCelebrating={setMilestoneOpen} />}
         {tab === 'progress' && <ProgressScreen goTo={setTab} progress={progress} todayLabel={todayLabel} data={live} today={todayKey} onOpenHabit={(id) => { setHabitToOpen(id); setTab('habits') }} store={store} openChallengeId={challengeToOpen} onOpenedChallenge={() => setChallengeToOpen(null)} />}
-        {tab === 'you' && <Suspense fallback={null}><YouScreen store={store} progress={progress} onOpenSeasons={() => { setSeasonsFirst(true); setTab('habits') }} onOpenArchived={() => { setArchivedFirst(true); setTab('habits') }} onReplaySetup={() => setReplaying(true)} onReplayTour={() => { startTour({ replay: true }); setTourRun((n) => n + 1); setTourOn(true); setTab('today') }} /></Suspense>}
+        {tab === 'you' && <Suspense fallback={null}><YouScreen openAccount={openAccount} onOpenedAccount={() => setOpenAccount(false)} store={store} progress={progress} onOpenSeasons={() => { setSeasonsFirst(true); setTab('habits') }} onOpenArchived={() => { setArchivedFirst(true); setTab('habits') }} onReplaySetup={() => setReplaying(true)} onReplayTour={() => { startTour({ replay: true }); setTourRun((n) => n + 1); setTourOn(true); setTab('today') }} /></Suspense>}
         </m.div>
         </InnerScreens.Provider>
       </div>

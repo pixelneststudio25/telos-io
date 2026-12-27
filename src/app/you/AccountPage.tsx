@@ -1,54 +1,18 @@
+import { GoogleButton } from '../../components/GoogleButton'
 import pines from '../../assets/pines.webp'
 import { Icon } from '../../icons'
-import { useEffect, useRef, useState } from 'react'
-import { signInConfigured, useAccount } from '../../lib/account'
+import { useState } from 'react'
+import { useAccount } from '../../lib/account'
 import { SYNC_TEXT, useConflict, useSyncStatus } from '../../lib/syncStatus'
 import type { Data } from '../../domain/types'
 import { MergeChoice } from './MergeChoice'
-
-interface GoogleId {
-  initialize(o: { client_id: string; nonce: string; callback: (r: { credential: string }) => void }): void
-  renderButton(el: HTMLElement, o: Record<string, unknown>): void
-}
-declare global { interface Window { google?: { accounts: { id: GoogleId } } } }
-
-const loadGoogle = () => new Promise<GoogleId>((resolve, reject) => {
-  if (window.google) return resolve(window.google.accounts.id)
-  const script = document.createElement('script')
-  script.src = 'https://accounts.google.com/gsi/client'
-  script.onload = () => (window.google ? resolve(window.google.accounts.id) : reject(new Error('gsi')))
-  script.onerror = () => { script.remove(); reject(new Error('gsi')) }
-  document.head.appendChild(script)
-})
 
 export function AccountPage({ phoneData }: { phoneData: () => Data }) {
   const account = useAccount()
   const sync = useSyncStatus()
   const conflict = useConflict()
-  const slot = useRef<HTMLDivElement>(null)
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
-
-  useEffect(() => {
-    if (account || !signInConfigured()) return
-    let alive = true
-    void (async () => {
-      try {
-        const [auth, google] = await Promise.all([import('../../lib/authClient'), loadGoogle()])
-        const nonce = await auth.makeNonce()
-        if (!alive || !slot.current) return
-        google.initialize({
-          client_id: import.meta.env.VITE_GOOGLE_CLIENT_ID!, nonce: nonce.hashed,
-          callback: ({ credential }) => {
-            setProblem('')
-            void auth.signInWithGoogleToken(credential, nonce.raw).then((ok) => { if (!ok && alive) setProblem('Sign-in didn’t work. Please try again.') }, () => { if (alive) setProblem('Sign-in didn’t work. Check your connection and try again.') })
-          },
-        })
-        google.renderButton(slot.current, { type: 'standard', theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', width: 280 })
-      } catch { if (alive) setProblem('Couldn’t reach Google. Check your connection, then open this page again.') }
-    })()
-    return () => { alive = false }
-  }, [account])
 
   const leave = async () => {
     setBusy(true)
@@ -79,7 +43,7 @@ export function AccountPage({ phoneData }: { phoneData: () => Data }) {
           <li key={reason} className="flex gap-3"><span className="mt-0.5 text-accent-text"><Icon name="check" size={18} /></span>{reason}</li>
         ))}
       </ul>
-      <div ref={slot} className="mt-6 flex min-h-12 justify-center" />
+      <div className="mt-6"><GoogleButton from="account" onProblem={setProblem} /></div>
       {problem && <p role="alert" className="mt-3 px-1 text-sm text-danger">{problem}</p>}
       <p className="mt-4 text-center text-sm text-muted"><a className="underline" href="/privacy.html">Privacy policy</a></p>
     </div>
