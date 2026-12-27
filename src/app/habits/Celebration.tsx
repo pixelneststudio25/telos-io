@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { MILESTONE_MESSAGES } from '../../domain/habitsView'
-import { drawMilestoneCard, MILESTONE_SIZE, renderCardBlob, shareImage } from '../../lib/shareCard'
+import { drawMilestoneCard, renderCardBlob, shareImage, streakKind } from '../../lib/shareCard'
 
 const COLOURS = ['var(--accent)', 'var(--gold)', 'var(--ink)']
 /** Up to 12 bits (spec). Balanced gets a lighter burst; Quiet gets none because it never reaches this screen. */
@@ -18,7 +18,7 @@ export default function Celebration({ milestone, particles, newBest = false, onC
   // Sharing keeps the sheet open until the person taps it away, so the share dialog is never cut off.
   const share = async () => {
     clearTimeout(timer.current)
-    const blob = await renderCardBlob(MILESTONE_SIZE, (ctx) => drawMilestoneCard(ctx, milestone, MILESTONE_MESSAGES[milestone] ?? '', newBest))
+    const blob = await renderCardBlob(streakKind(milestone), (ctx, o) => drawMilestoneCard(ctx, milestone, MILESTONE_MESSAGES[milestone] ?? '', newBest, o))
     if (!blob) { setNote('Couldn’t make the card here.'); return }
     const r = await shareImage(blob, `telos-${milestone}-day-streak.png`, `${milestone} day streak on Telos`)
     setNote(r === 'saved' ? 'Saved to your downloads.' : r === 'failed' ? 'Couldn’t share or save.' : '')

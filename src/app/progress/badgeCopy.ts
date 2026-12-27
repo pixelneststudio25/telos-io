@@ -1,5 +1,6 @@
 import type { BadgeId } from '../../domain/badges'
 import type { IconName } from '../../icons'
+import type { CardKind } from '../../lib/shareCard'
 
 /** Badge wording lives here for tone review. Earned badges say what you did, never what you lack. */
 export const badgeTitle: Record<BadgeId, string> = {
@@ -22,6 +23,9 @@ export const badgeNote: Record<BadgeId, string> = {
 }
 export const badgeIcon: Record<BadgeId, IconName> = {
   'first-perfect-day': 'check', 'first-perfect-week': 'calendar', 'streak-7': 'flame', 'streak-30': 'flame', 'streak-100': 'flame', 'first-season': 'sprout', 'first-challenge': 'target',
+}
+export const badgeArt: Record<BadgeId, CardKind> = {
+  'first-perfect-day': 'first-day', 'first-perfect-week': 'first-week', 'streak-7': 'streak-7', 'streak-30': 'streak-30', 'streak-100': 'streak-100', 'first-season': 'season', 'first-challenge': 'challenge',
 }
 export const badgesTitle = 'Badges'
 export const nextLabel = 'Next'

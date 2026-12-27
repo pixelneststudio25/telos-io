@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { yearStats } from '../src/domain/progress'
 import { makeCtx } from '../src/domain/today'
-import { drawMilestoneCard, drawYearCard, fitText, gridSpot } from '../src/lib/shareCard'
+import { CARD_ACCENT, cardArt, drawCard, drawMilestoneCard, drawYearCard, fitText, gridSpot } from '../src/lib/shareCard'
 import { D, dataWith, doneLogs, habit, span } from './helpers'
 
 const TODAY = D.fri // 2026-12-04
@@ -37,7 +37,7 @@ describe('share card drawing', () => {
   const ctx = new Proxy({} as Record<string, unknown>, {
     get: (_t, p: string) => {
       if (p === 'measureText') return (s: string) => ({ width: s.length * 10 })
-      if (p === 'createRadialGradient') return () => ({ addColorStop: () => {} })
+      if (p === 'createLinearGradient') return () => ({ addColorStop: () => {} })
       return (...a: unknown[]) => { calls.push(`${p}:${a[0] ?? ''}`) }
     },
     set: () => true,
@@ -72,5 +72,35 @@ describe('share card drawing', () => {
     expect(gridSpot('2026-01-01', '2026-01-01', 1)).toEqual({ col: 0, row: 3 })
     expect(gridSpot('2026-01-01', '2026-01-05', 1)).toEqual({ col: 1, row: 0 })
     expect(gridSpot('2026-01-01', '2026-01-01', 0)).toEqual({ col: 0, row: 4 })
+  })
+})
+
+describe('card engine', () => {
+  const seen: { text: string; width: number }[] = []
+  let font = 10
+  const ctx = new Proxy({} as Record<string, unknown>, {
+    get: (_t, p: string) => {
+      if (p === 'measureText') return (s: string) => ({ width: s.length * font * 0.5 })
+      if (p === 'createLinearGradient') return () => ({ addColorStop: () => {} })
+      if (p === 'fillText') return (s: string) => { seen.push({ text: s, width: s.length * font * 0.5 }) }
+      return () => {}
+    },
+    set: (_t, p, v) => { if (p === 'font') font = Number(/(\d+)px/.exec(String(v))![1]); return true },
+  }) as unknown as CanvasRenderingContext2D
+  const kinds = Object.keys(CARD_ACCENT) as (keyof typeof CARD_ACCENT)[]
+
+  it('keeps very long words inside the card in both formats', () => {
+    for (const format of ['story', 'square'] as const) for (const kind of kinds) {
+      seen.length = 0
+      drawCard(ctx, kind, { headline: 'A very long name '.repeat(20), sub: 'and a long line '.repeat(20) }, { format })
+      expect(seen.every((t) => t.width <= 920)).toBe(true)
+      expect(seen.map((t) => t.text)).toContain('telos.pixelnestdev.com')
+    }
+  })
+
+  it('has a picture for every card', () => {
+    expect(kinds).toHaveLength(9)
+    const files = Object.keys(import.meta.glob('../public/cards/*.webp'))
+    for (const kind of kinds) expect(files).toContain(`../public${cardArt(kind)}`)
   })
 })

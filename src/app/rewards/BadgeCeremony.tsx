@@ -3,10 +3,10 @@ import { useReducedMotion } from 'motion/react'
 import { Sheet } from '../../components/Sheet'
 import type { CeremonyPlan } from '../../domain/rewards'
 import { haptic } from '../../lib/haptics'
-import { BADGE_SIZE, drawBadgeCard, renderCardBlob, shareImage } from '../../lib/shareCard'
+import { drawCard, renderCardBlob, shareImage } from '../../lib/shareCard'
 import { playSound } from '../../lib/sound'
 import { Icon } from '../../icons'
-import { badgeIcon, badgeNote, badgeTitle, ceremony } from '../progress/badgeCopy'
+import { badgeArt, badgeIcon, badgeNote, badgeTitle, ceremony } from '../progress/badgeCopy'
 
 const COLOURS = ['var(--accent)', 'var(--gold)', 'var(--ink)']
 /** Up to 12 bits, like the streak milestone. Balanced gets a lighter burst; Quiet never reaches this sheet. */
@@ -38,7 +38,7 @@ export function BadgeCeremony({ open, plan, reward, haptics, sound, onClose, onS
     return { i, dx: Math.cos(angle) * dist, dy: Math.sin(angle) * dist }
   })
   const share = async () => {
-    const blob = await renderCardBlob(BADGE_SIZE, (ctx) => drawBadgeCard(ctx, badgeTitle[id], badgeNote[id]))
+    const blob = await renderCardBlob(badgeArt[id], (ctx, o) => drawCard(ctx, badgeArt[id], { headline: badgeTitle[id], sub: badgeNote[id], medal: id.startsWith('streak-') ? id.slice(7) : undefined }, o))
     if (!blob) { setNote(ceremony.cardNote); return }
     const r = await shareImage(blob, `telos-${id}.png`, `${badgeTitle[id]} on Telos`)
     setNote(r === 'saved' ? ceremony.saved : r === 'failed' ? ceremony.shareFailed : '')

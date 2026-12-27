@@ -1,23 +1,37 @@
 import { addDays, dow, fromKey } from '../domain/dates'
 import type { YearStats } from '../domain/progress'
 import type { DateKey } from '../domain/types'
-import { downloadBlob } from './download'
+
+export { shareImage, type ShareResult } from './share'
 
 /**
- * Share cards, drawn on a canvas. Branded (always dark with gold), so a card looks the same on every phone.
- * Nothing leaves the device unless the person taps Share, and habit names are left off unless they switch them on.
+ * Share cards, drawn on a canvas: picture, shade, gold medal, serif headline, Telos logo and address.
+ * Always dark with gold, so a card looks the same on every phone. Nothing leaves the device unless the person
+ * taps Share, and habit names are left off unless they switch them on.
  */
-export const YEAR_SIZE = { w: 1080, h: 1350 } as const
-export const MILESTONE_SIZE = { w: 1080, h: 1080 } as const
-export const BADGE_SIZE = { w: 1080, h: 1080 } as const
+export type CardFormat = 'story' | 'square'
+export const CARD_SIZES = { story: { w: 1080, h: 1920 }, square: { w: 1080, h: 1080 } } as const
+export type CardKind = 'first-day' | 'first-week' | 'streak-7' | 'streak-30' | 'streak-100' | 'season' | 'challenge' | 'level' | 'year'
+
+export const CARD_ACCENT: Record<CardKind, string> = {
+  'first-day': '#F2B24C', 'first-week': '#6CCB6A', 'streak-7': '#FF8A3D', 'streak-30': '#3EC9B8', 'streak-100': '#A98BFA',
+  season: '#E08A5B', challenge: '#FF6F61', level: '#6BC1F2', year: '#7C8CF8',
+}
+export const cardArt = (kind: CardKind): string => `/cards/card-${kind}.webp`
+
+export interface CardOptions { format?: CardFormat; image?: CanvasImageSource | null }
+export interface CardText { headline: string; sub: string; kicker?: string; medal?: string }
 
 const BG = '#0B1220'
 const CREAM = '#EAEFF7'
-const MUTED = '#93A0B8'
+const MUTED = '#B4C0D6'
 const GOLD = '#D9A92E'
-const ACCENT = '#5BA8CF'
+const GOLD_LIGHT = '#E8C25A'
 const SERIF = '"Newsreader Variable", Georgia, serif'
 const SANS = '"Figtree Variable", system-ui, sans-serif'
+const ADDRESS = 'telos.pixelnestdev.com'
+/** The T from public/logo-mark.svg, in its own units (the glyph is drawn upside down, as in the file). */
+const LOGO_T = 'M603.8 1398H870.2V75.6L1044 30.8V0H430V30.8L603.8 75.6ZM1312.4 1362H161.6L279 1384.8L69.2 972.6L38.6 979.6L102.6 1504.8H121L287.2 1410.8L185.6 1430H1288.4L1186.8 1410.8L1353 1504.8H1371.4L1435.4 979.6L1404.8 972.6L1195 1384.8Z'
 
 /** Shortens text with an ellipsis until it fits the width. */
 export function fitText(ctx: Pick<CanvasRenderingContext2D, 'measureText'>, text: string, maxWidth: number): string {
@@ -27,64 +41,127 @@ export function fitText(ctx: Pick<CanvasRenderingContext2D, 'measureText'>, text
   return `${t.trimEnd()}…`
 }
 
-function backdrop(ctx: CanvasRenderingContext2D, w: number, h: number) {
-  ctx.fillStyle = BG
-  ctx.fillRect(0, 0, w, h)
-  const g = ctx.createRadialGradient(w / 2, 0, 20, w / 2, 0, w)
-  g.addColorStop(0, 'rgba(217,169,46,0.22)')
-  g.addColorStop(1, 'rgba(217,169,46,0)')
+/** Centred text that first shrinks to fit, and only then is shortened, so long names never overflow. */
+function text(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, size: number, color: string, o: { serif?: boolean; weight?: number; max?: number } = {}) {
+  const { serif = false, weight = 500, max = 920 } = o
+  const font = (px: number) => `${weight} ${px}px ${serif ? SERIF : SANS}`
+  let px = size
+  ctx.font = font(px)
+  while (px > size * 0.6 && ctx.measureText(s).width > max) ctx.font = font(--px)
+  ctx.fillStyle = color
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'alphabetic'
+  ctx.fillText(fitText(ctx, s, max), x, y)
+}
+
+function shade(ctx: CanvasRenderingContext2D, w: number, h: number, stops: [number, number][]) {
+  const g = ctx.createLinearGradient(0, 0, 0, h)
+  stops.forEach(([at, alpha]) => g.addColorStop(at, `rgba(6,12,26,${alpha})`))
   ctx.fillStyle = g
   ctx.fillRect(0, 0, w, h)
-  // A faint teal range along the foot of every card: the climb.
-  ctx.fillStyle = 'rgba(69,196,179,0.14)'
-  ctx.beginPath()
-  ctx.moveTo(0, h)
-  ;[[0, 0.86], [0.18, 0.78], [0.3, 0.83], [0.54, 0.68], [0.72, 0.82], [0.84, 0.76], [1, 0.85]].forEach(([x, y]) => ctx.lineTo(w * x, h * y))
-  ctx.lineTo(w, h)
-  ctx.closePath()
+}
+
+/** The picture, or a drawn range of hills when it cannot be loaded (first use while offline). */
+function backdrop(ctx: CanvasRenderingContext2D, format: CardFormat, accent: string, image?: CanvasImageSource | null, strength = 1) {
+  const { w, h } = CARD_SIZES[format]
+  ctx.fillStyle = BG
+  ctx.fillRect(0, 0, w, h)
+  ctx.save()
+  // The square keeps more of the scenery than a plain centre crop would.
+  const top = format === 'square' ? -220 : 0
+  if (image) {
+    ctx.globalAlpha = strength
+    ctx.drawImage(image, 0, top, 1080, 1920)
+  } else {
+    ctx.globalAlpha = 0.16 * strength
+    ctx.fillStyle = accent
+    ctx.beginPath()
+    ctx.moveTo(0, h)
+    ;[[0, 0.5], [0.18, 0.36], [0.3, 0.43], [0.54, 0.22], [0.72, 0.41], [0.84, 0.33], [1, 0.46]].forEach(([x, y]) => ctx.lineTo(w * x, h * y))
+    ctx.lineTo(w, h)
+    ctx.fill()
+  }
+  ctx.restore()
+  shade(ctx, w, h, format === 'square' ? [[0, 0], [0.35, 0.2], [0.65, 0.78], [1, 0.96]] : [[0, 0], [0.35, 0.1], [0.55, 0.7], [1, 0.92]])
+}
+
+function brand(ctx: CanvasRenderingContext2D, format: CardFormat) {
+  const y = format === 'story' ? 1700 : 975
+  if (typeof Path2D !== 'undefined') {
+    const s = 0.036
+    ctx.save()
+    ctx.translate(448, y - 40)
+    ctx.save()
+    ctx.translate(-38.6 * s, 1504.8 * s)
+    ctx.scale(s, -s)
+    ctx.fillStyle = CREAM
+    ctx.fill(new Path2D(LOGO_T))
+    ctx.restore()
+    ctx.fillStyle = GOLD
+    ctx.fillRect(0, 1640 * s, 1396.8 * s, 76 * s)
+    ctx.restore()
+  }
+  text(ctx, 'Telos', 575, y + 18, 52, CREAM, { weight: 600 })
+  text(ctx, ADDRESS, 540, y + (format === 'story' ? 90 : 68), 30, MUTED)
+}
+
+/** A line drawing for the medals that carry no number. Coordinates are around the medal's centre. */
+const EMBLEMS: Partial<Record<CardKind, number[][][]>> = {
+  'first-day': [[[-75, 5], [-22, 58], [80, -52]]],
+  'first-week': [[[-90, 5], [-48, 47], [30, -37]], [[-10, 30], [8, 47], [90, -37]]],
+  season: [[[0, 90], [0, -10]], [[0, 20], [-65, 0], [-80, -55], [-20, -45], [0, 20]], [[0, -10], [20, -75], [80, -80], [65, -20], [0, -10]]],
+  challenge: [[[-50, 90], [-50, -85], [70, -55], [20, -20], [70, 15], [-50, 15]]],
+}
+
+function medal(ctx: CanvasRenderingContext2D, kind: CardKind, cy: number, label?: string) {
+  const cx = 540
+  const r = 190
+  const gold = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r)
+  gold.addColorStop(0, '#F6DC8A')
+  gold.addColorStop(0.5, GOLD)
+  gold.addColorStop(1, '#A87C14')
+  const circle = (radius: number) => { ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2) }
+  circle(r)
+  ctx.fillStyle = 'rgba(8,14,30,0.82)'
   ctx.fill()
-}
-
-function text(ctx: CanvasRenderingContext2D, s: string, x: number, y: number, font: string, color: string, align: CanvasTextAlign = 'center') {
-  ctx.font = font
-  ctx.fillStyle = color
-  ctx.textAlign = align
-  ctx.textBaseline = 'alphabetic'
-  ctx.fillText(s, x, y)
-}
-
-const brand = (ctx: CanvasRenderingContext2D, w: number, y: number) => text(ctx, 'Telos', w / 2, y, `600 40px ${SANS}`, MUTED)
-
-export function drawMilestoneCard(ctx: CanvasRenderingContext2D, milestone: number, message: string, newBest = false) {
-  const { w, h } = MILESTONE_SIZE
-  backdrop(ctx, w, h)
-  ctx.strokeStyle = GOLD
-  ctx.lineWidth = 8
-  ctx.beginPath()
-  ctx.arc(w / 2, 470, 300, 0, Math.PI * 2)
+  ctx.strokeStyle = gold
+  ctx.lineWidth = 18
   ctx.stroke()
-  text(ctx, String(milestone), w / 2, 560, `500 300px ${SERIF}`, GOLD)
-  text(ctx, 'day streak', w / 2, 860, `600 64px ${SANS}`, CREAM)
-  text(ctx, fitText(ctx, newBest ? 'A new best streak' : message, 900), w / 2, 940, `400 40px ${SANS}`, MUTED)
-  brand(ctx, w, 1020)
+  circle(r - 26)
+  ctx.strokeStyle = CARD_ACCENT[kind]
+  ctx.lineWidth = 4
+  ctx.stroke()
+  if (label) {
+    text(ctx, label, cx, cy + 58, 170, GOLD_LIGHT, { serif: true, max: 270 })
+    return
+  }
+  ctx.strokeStyle = gold
+  ctx.lineWidth = 18
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  for (const line of EMBLEMS[kind] ?? []) {
+    ctx.beginPath()
+    line.forEach(([x, y], i) => (i ? ctx.lineTo(cx + x, cy + y) : ctx.moveTo(cx + x, cy + y)))
+    ctx.stroke()
+  }
 }
 
-/** A new-badge card: the badge's name in gold inside a ring, with what it means underneath. */
-export function drawBadgeCard(ctx: CanvasRenderingContext2D, title: string, note: string) {
-  const { w, h } = BADGE_SIZE
-  backdrop(ctx, w, h)
-  ctx.strokeStyle = GOLD
-  ctx.lineWidth = 8
-  ctx.beginPath()
-  ctx.arc(w / 2, 470, 300, 0, Math.PI * 2)
-  ctx.stroke()
-  text(ctx, 'New badge', w / 2, 330, `600 44px ${SANS}`, MUTED)
-  const size = title.length <= 14 ? 110 : 76
-  ctx.font = `500 ${size}px ${SERIF}`
-  text(ctx, fitText(ctx, title, 520), w / 2, 500, `500 ${size}px ${SERIF}`, GOLD)
-  ctx.font = `400 44px ${SANS}`
-  text(ctx, fitText(ctx, note, 900), w / 2, 860, `400 44px ${SANS}`, CREAM)
-  brand(ctx, w, 1020)
+/** The shared layout for every milestone. Medal and words sit where both formats keep them. */
+export function drawCard(ctx: CanvasRenderingContext2D, kind: CardKind, words: CardText, o: CardOptions = {}) {
+  const format = o.format ?? 'story'
+  const dy = format === 'story' ? 0 : -420
+  backdrop(ctx, format, CARD_ACCENT[kind], o.image)
+  medal(ctx, kind, 850 + dy, words.medal)
+  if (words.kicker) text(ctx, words.kicker.toUpperCase(), 540, 1125 + dy, 34, CARD_ACCENT[kind], { weight: 700 })
+  text(ctx, words.headline, 540, 1220 + dy, 92, CREAM, { serif: true })
+  text(ctx, words.sub, 540, 1295 + dy, 40, MUTED, { weight: 400 })
+  brand(ctx, format)
+}
+
+export const streakKind = (days: number): CardKind => (days >= 100 ? 'streak-100' : days >= 30 ? 'streak-30' : 'streak-7')
+
+export function drawMilestoneCard(ctx: CanvasRenderingContext2D, milestone: number, message: string, newBest = false, o: CardOptions = {}) {
+  drawCard(ctx, streakKind(milestone), { medal: String(milestone), headline: `${milestone}-day streak`, sub: message, kicker: newBest ? 'A new best streak' : undefined }, o)
 }
 
 /** Where a date sits in the year grid: a column (week) and a row (weekday, in the person's week order). */
@@ -94,66 +171,65 @@ export function gridSpot(jan1: DateKey, key: DateKey, weekStart: 0 | 1): { col: 
   return { col: Math.floor((days + offset) / 7), row: (days + offset) % 7 }
 }
 
-export function drawYearCard(ctx: CanvasRenderingContext2D, s: YearStats, opts: { showName: boolean; weekStart: 0 | 1; today: DateKey }) {
-  const { w, h } = YEAR_SIZE
-  backdrop(ctx, w, h)
-  text(ctx, 'TELOS YEAR', w / 2, 130, `600 36px ${SANS}`, MUTED)
-  text(ctx, String(s.year), w / 2, 290, `500 160px ${SERIF}`, GOLD)
-  text(ctx, String(s.completed), w / 2, 530, `500 220px ${SERIF}`, CREAM)
-  text(ctx, s.completed === 1 ? 'habit completed' : 'habits completed', w / 2, 595, `500 42px ${SANS}`, MUTED)
+export function drawYearCard(ctx: CanvasRenderingContext2D, s: YearStats, opts: { showName: boolean; weekStart: 0 | 1; today: DateKey } & CardOptions) {
+  const format = opts.format ?? 'story'
+  const story = format === 'story'
+  backdrop(ctx, format, CARD_ACCENT.year, opts.image, 0.55)
+  const y = story
+    ? { title: 230, year: 400, count: 720, label: 800, stat: 1030, statLabel: 1085, top: 1190, grid: 1340 }
+    : { title: 80, year: 205, count: 420, label: 480, stat: 630, statLabel: 675, top: 745, grid: 790 }
+  text(ctx, 'TELOS YEAR', 540, y.title, 36, CARD_ACCENT.year, { weight: 700 })
+  text(ctx, String(s.year), 540, y.year, story ? 170 : 130, GOLD_LIGHT, { serif: true })
+  text(ctx, String(s.completed), 540, y.count, story ? 250 : 180, CREAM, { serif: true })
+  text(ctx, s.completed === 1 ? 'habit completed' : 'habits completed', 540, y.label, 42, MUTED)
 
   const stats: [number, string][] = [[s.bestStreak, 'best streak'], [s.perfectDays, 'perfect days'], [s.activeDays, 'active days']]
   stats.forEach(([n, label], i) => {
-    const x = 180 + i * 360
-    text(ctx, String(n), x, 790, `500 100px ${SERIF}`, CREAM)
-    text(ctx, label, x, 840, `500 30px ${SANS}`, MUTED)
+    const x = 220 + i * 320
+    text(ctx, String(n), x, y.stat, story ? 100 : 76, CREAM, { serif: true, max: 280 })
+    text(ctx, label, x, y.statLabel, 30, MUTED)
   })
 
-  if (opts.showName && s.topHabit) text(ctx, fitText(ctx, `Most done: ${s.topHabit.name}`, 900), w / 2, 940, `500 38px ${SANS}`, CREAM)
+  if (opts.showName && s.topHabit) text(ctx, `Most done: ${s.topHabit.name}`, 540, y.top, 38, CREAM)
 
   // The year as a grid of days, one column per week.
   const jan1 = `${s.year}-01-01`
   const left = 80
-  const pitch = (w - left * 2) / 53
+  const pitch = (1080 - left * 2) / 53
   const size = pitch - 3
-  const top = 1020
   for (let i = 0; i < 366; i++) {
     const key = addDays(jan1, i)
     if (key.slice(0, 4) !== String(s.year) || key > opts.today) continue
     const level = s.levels[key] ?? 0
     const { col, row } = gridSpot(jan1, key, opts.weekStart)
-    ctx.fillStyle = level === 2 ? GOLD : level === 1 ? ACCENT : 'rgba(255,255,255,0.09)'
-    ctx.fillRect(left + col * pitch, top + row * pitch, size, size)
+    ctx.fillStyle = level === 2 ? GOLD : level === 1 ? '#5BA8CF' : 'rgba(255,255,255,0.12)'
+    ctx.fillRect(left + col * pitch, y.grid + row * pitch, size, size)
   }
-  brand(ctx, w, 1270)
+  brand(ctx, format)
+}
+
+/** The card's picture. Null when it cannot be fetched in time; the drawn hills stand in. */
+export function loadArt(kind: CardKind, timeoutMs = 8000): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    if (typeof Image === 'undefined') return resolve(null)
+    const img = new Image()
+    const done = (value: HTMLImageElement | null) => { clearTimeout(timer); resolve(value) }
+    const timer = setTimeout(() => done(null), timeoutMs)
+    img.onload = () => done(img)
+    img.onerror = () => done(null)
+    img.src = cardArt(kind)
+  })
 }
 
 /** Draws a card onto a fresh canvas and returns a PNG. Null when the browser has no canvas. */
-export async function renderCardBlob(size: { w: number; h: number }, draw: (ctx: CanvasRenderingContext2D) => void): Promise<Blob | null> {
+export async function renderCardBlob(kind: CardKind, draw: (ctx: CanvasRenderingContext2D, o: Required<CardOptions>) => void, format: CardFormat = 'story'): Promise<Blob | null> {
   if (typeof document === 'undefined') return null
   const canvas = document.createElement('canvas')
-  canvas.width = size.w
-  canvas.height = size.h
+  canvas.width = CARD_SIZES[format].w
+  canvas.height = CARD_SIZES[format].h
   const ctx = canvas.getContext('2d')
   if (!ctx) return null
-  try { await document.fonts?.load(`500 100px ${SERIF}`) } catch { /* the fallback serif is fine */ }
-  draw(ctx)
+  try { await Promise.all([document.fonts?.load(`500 100px ${SERIF}`), document.fonts?.load(`600 40px ${SANS}`)]) } catch { /* fallback fonts are fine */ }
+  draw(ctx, { format, image: await loadArt(kind) })
   return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/png'))
-}
-
-export type ShareResult = 'shared' | 'saved' | 'cancelled' | 'failed'
-
-/** Opens the phone's share sheet with the image. Where that is unavailable, saves the image instead. */
-export async function shareImage(blob: Blob, filename: string, message: string): Promise<ShareResult> {
-  const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean }
-  try {
-    const file = new File([blob], filename, { type: 'image/png' })
-    if (typeof nav.share === 'function' && nav.canShare?.({ files: [file] })) {
-      await nav.share({ files: [file], text: message })
-      return 'shared'
-    }
-  } catch (e) {
-    if ((e as { name?: string })?.name === 'AbortError') return 'cancelled'
-  }
-  try { downloadBlob(filename, blob); return 'saved' } catch { return 'failed' }
 }

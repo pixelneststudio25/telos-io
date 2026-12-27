@@ -34,6 +34,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin || url.pathname === '/sw.js') return
   if (url.pathname.endsWith('.html') && url.pathname !== '/index.html') return // real pages (privacy, terms), not the app
   if (req.mode === 'navigate') { event.respondWith(shell(req)); return }
+  if (url.pathname.startsWith('/cards/')) { event.respondWith(assetFirst(req, 'telos-cards-v1')); return }
   if (RUNTIME.test(url.pathname) || BUILD.files.includes(url.pathname)) event.respondWith(assetFirst(req))
 })
 
@@ -43,8 +44,9 @@ async function shell(req) {
   return hit || fetch(req)
 }
 
-async function assetFirst(req) {
-  const cache = await caches.open(CACHE)
+// Card pictures are not precached: each is kept after its first use, across app updates.
+async function assetFirst(req, name = CACHE) {
+  const cache = await caches.open(name)
   const hit = await cache.match(req, { ignoreVary: true }) // same file whatever headers the server varies on
   if (hit) return hit
   const res = await fetch(req)

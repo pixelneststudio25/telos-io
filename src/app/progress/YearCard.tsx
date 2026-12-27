@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Sheet } from '../../components/Sheet'
 import { yearStats } from '../../domain/progress'
 import type { Data, DateKey } from '../../domain/types'
-import { drawYearCard, renderCardBlob, shareImage, YEAR_SIZE } from '../../lib/shareCard'
+import { drawYearCard, renderCardBlob, shareImage } from '../../lib/shareCard'
 
 /** A full week of habits first, so the card never shows a thin, flattering-looking year. */
 export const YEAR_MIN_ACTIVE_DAYS = 7
@@ -24,7 +24,7 @@ export function YearCard({ data, today }: { data: Data; today: DateKey }) {
     if (!open) return
     let alive = true
     let made: string | null = null
-    void renderCardBlob(YEAR_SIZE, (ctx) => drawYearCard(ctx, stats, { showName, weekStart, today })).then((b) => {
+    void renderCardBlob('year', (ctx, o) => drawYearCard(ctx, stats, { showName, weekStart, today, ...o })).then((b) => {
       if (!alive) return
       setBlob(b)
       if (b) { made = URL.createObjectURL(b); setUrl(made) } else { setUrl(null) }
