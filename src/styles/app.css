@@ -212,3 +212,10 @@ html[data-sheet-open] #page { transform: scale(.96); opacity: .85; }
 @keyframes quote-in { from { opacity: 0 } }
 .quote-arrow { animation: quote-arrow .5s cubic-bezier(.2,.8,.2,1); }
 @keyframes quote-arrow { from { opacity: 0; transform: translateX(-5px) } }
+
+/* Pass 18.3: bottom sheets float above the page as one rounded panel. */
+.sheet-scrim { background: rgb(6 11 24 / 0.55); backdrop-filter: blur(6px); }
+.sheet-panel { left: 8px; right: 8px; border-radius: 28px; border: 1px solid var(--line);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 7%, var(--bg)) 0, var(--bg) 120px);
+  box-shadow: 0 -8px 40px rgb(3 7 18 / 0.35), inset 0 1px 0 color-mix(in srgb, var(--gold) 35%, transparent); }
+.sheet-close { padding: 5px; background-clip: content-box !important; background: color-mix(in srgb, var(--muted) 14%, transparent); }

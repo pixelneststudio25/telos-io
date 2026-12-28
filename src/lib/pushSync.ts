@@ -1,3 +1,4 @@
+import { isNative } from './native'
 import { permissionState, type Permission } from './reminders'
 import { buildPushSnapshot, ensureSubscription, postToServerDetailed } from './push'
 import { recordSync } from './pushDiagnostics'
@@ -23,6 +24,13 @@ const realDeps: SyncDeps = { permission: permissionState, subscribe: () => ensur
  * Returns a stop function.
  */
 export function startPushSync(store: Store, deps: SyncDeps = realDeps, delayMs = 1500): () => void {
+  // The Android app sets its own alarms instead of asking the server to push.
+  if (isNative()) {
+    let stop: (() => void) | undefined
+    let stopped = false
+    void import('./nativeReminders').then((n) => { if (!stopped) stop = n.startNativeReminders(store) })
+    return () => { stopped = true; stop?.() }
+  }
   let timer: ReturnType<typeof setTimeout> | undefined
   let last = ''
   let running = false

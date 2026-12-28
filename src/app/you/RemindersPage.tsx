@@ -4,6 +4,9 @@ import { TimeSheet } from '../../components/TimeSheet'
 import { Toggle } from '../../components/Toggle'
 import type { Habit } from '../../domain/types'
 import { DAY_NAMES, DEFAULT_QUIET, askPermission, deliveryLive, clock12, defaultReminder, permissionState, type Permission } from '../../lib/reminders'
+import { isNative } from '../../lib/native'
+import { readSound, writeSound, SOUNDS } from '../../lib/nativeSound'
+import { refreshNativePermission } from '../../lib/reminders'
 import { useStore, type Store } from '../../state/store'
 import { isIosBrowserTab } from './dataActions'
 import { failureCopy, readPushStatus, sendTestNotification, type PushStatus, type TestResult } from '../../lib/pushDiagnostics'
@@ -23,9 +26,9 @@ function ToggleRow({ label, hint, checked, onChange }: { label: string; hint?: s
 export function StatusCard({ permission, onAsk }: { permission: Permission; onAsk: () => void }) {
   const copy = {
     unsupported: { title: 'Notifications are not available here', body: isIosBrowserTab() ? 'On iPhone, add Telos to your Home Screen first, then open it from there.' : 'This browser cannot show notifications.' },
-    default: { title: 'Not asked yet', body: 'Telos will ask your browser for permission. You can change your mind at any time.' },
+    default: { title: 'Not asked yet', body: 'Telos will ask for permission. You can change your mind at any time.' },
     granted: { title: 'Notifications are allowed', body: 'Your choices below decide what is sent and when.' },
-    denied: { title: 'Notifications are blocked', body: 'Open your browser’s site settings for Telos, find Notifications and choose Allow. Then come back here.' },
+    denied: { title: 'Notifications are blocked', body: isNative() ? 'Open your phone’s settings, then Apps, Telos, Notifications, and switch them on.' : 'Open your browser’s site settings for Telos, find Notifications and choose Allow. Then come back here.' },
   }[permission]
   return (
     <div role="status" data-testid="reminder-status" className="mt-7 rounded-card bg-surface p-4">
@@ -78,8 +81,13 @@ export function RemindersPage({ store }: { store: Store }) {
   const s = data.settings
   const [permission, setPermission] = useState<Permission>(() => permissionState())
   const [editing, setEditing] = useState<Editing>(null)
-  const refresh = useCallback(() => setPermission(permissionState()), [])
+  const refresh = useCallback(() => {
+    if (isNative()) void refreshNativePermission().then(setPermission)
+    else setPermission(permissionState())
+  }, [])
+  const [sound, setSound] = useState(readSound)
   useEffect(() => {
+    refresh()
     // The person may change the browser setting in another tab or screen and come back.
     window.addEventListener('focus', refresh)
     document.addEventListener('visibilitychange', refresh)
@@ -148,9 +156,14 @@ export function RemindersPage({ store }: { store: Store }) {
         <ToggleRow label="Hide habit names in notifications" checked={s.hideNames} onChange={() => void store.updateSettings({ hideNames: !s.hideNames })} />
       </SettingsGroup>
 
-      <Troubleshooting store={store} permission={permission} />
+      {isNative() ? (
+        <SettingsGroup title="Sound" footer="Tap a sound to use it, then send a test to hear it.">
+          {SOUNDS.map((x) => <SettingsRow key={x.id} label={x.label} value={sound === x.id ? '✓' : ''} onClick={() => { writeSound(x.id); setSound(x.id) }} />)}
+          <div className="px-4 py-3"><button type="button" className="h-12 w-full btn btn-primary" onClick={() => void import('../../lib/nativeReminders').then((n) => n.sendNativeTest()).then((ok) => { if (!ok) void ask() })}>Send test notification</button></div>
+        </SettingsGroup>
+      ) : <Troubleshooting store={store} permission={permission} />}
 
-      <p className="mt-6 px-1 text-xs leading-5 text-muted">Vibration: Telos asks Android to vibrate with each notification, but your phone has the last word. Press and hold a Telos notification, open its settings and make sure Vibration is on. iPhone uses its system sound, because web pages cannot set vibration there.</p>
+      {!isNative() && <p className="mt-6 px-1 text-xs leading-5 text-muted">Vibration: Telos asks Android to vibrate with each notification, but your phone has the last word. Press and hold a Telos notification, open its settings and make sure Vibration is on. iPhone uses its system sound, because web pages cannot set vibration there.</p>}
 
       {sheet && <TimeSheet open title={sheet.title} value={sheet.value} day={sheet.day} withDay={sheet.withDay} onClose={() => setEditing(null)} onSave={sheet.save} />}
     </div>

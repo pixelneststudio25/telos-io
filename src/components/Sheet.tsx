@@ -69,19 +69,19 @@ export function Sheet({ open, onClose, title, footer, pinned, children, size = '
     <AnimatePresence>
       {open && (
         <>
-          <m.div key="scrim" data-testid="scrim" onClick={onClose} className={`fixed inset-0 ${raised ? 'z-[64]' : 'z-40'} bg-[rgb(10_18_34/0.45)]`}
+          <m.div key="scrim" data-testid="scrim" onClick={onClose} className={`fixed inset-0 ${raised ? 'z-[64]' : 'z-40'} sheet-scrim`}
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: duration.move }} />
           <m.div key="sheet" ref={ref} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}
-            className={`fixed inset-x-0 bottom-[var(--keyboard-inset,0px)] ${raised ? 'z-[65]' : 'z-50'} mx-auto flex ${size === 'full' ? 'h-[min(90dvh,calc(100dvh-var(--keyboard-inset,0px)))]' : 'max-h-[min(90dvh,calc(100dvh-var(--keyboard-inset,0px)))]'} max-w-[480px] flex-col rounded-t-sheet bg-bg pb-[var(--safe-b)] outline-none`}
-            initial={reduced ? { opacity: 0 } : { y: '105%' }} animate={reduced ? { opacity: 1 } : { y: 0 }} exit={reduced ? { opacity: 0 } : { y: '105%' }}
+            className={`fixed inset-x-0 sheet-panel bottom-[calc(var(--keyboard-inset,0px)+8px)] ${raised ? 'z-[65]' : 'z-50'} mx-auto flex ${size === 'full' ? 'h-[min(90dvh,calc(100dvh-var(--keyboard-inset,0px)))]' : 'max-h-[min(90dvh,calc(100dvh-var(--keyboard-inset,0px)))]'} max-w-[464px] flex-col overflow-hidden pb-[var(--safe-b)] outline-none`}
+            initial={reduced ? { opacity: 0 } : { y: '112%' }} animate={reduced ? { opacity: 1 } : { y: 0 }} exit={reduced ? { opacity: 0 } : { y: '112%' }}
             transition={reduced ? { duration: duration.feedback } : spring.sheet}
             drag={reduced ? false : 'y'} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.7 }} dragListener={false} dragControls={controls}
             onDragEnd={(_, info) => { if (info.offset.y > 140 || info.velocity.y > 600) onClose() }}>
             <div className="shrink-0 touch-none" onPointerDown={(e) => controls.start(e)} data-testid="sheet-grip">
-            <div className="mx-auto mt-2.5 h-1 w-10 rounded-full bg-[var(--muted)] opacity-40" aria-hidden="true" />
-            <div className="flex min-h-12 items-center justify-between gap-3 px-6">
-              <h2 className="serif min-w-0 break-words py-2 text-[22px] leading-7">{title}</h2>
-              <button onClick={onClose} aria-label="Close" className="-mr-3 grid size-12 shrink-0 place-items-center text-muted"><Icon name="close" /></button>
+            <div className="mx-auto mt-3 h-1 w-9 rounded-full bg-[var(--gold)] opacity-60" aria-hidden="true" />
+            <div className="flex min-h-14 items-center justify-between gap-3 px-6 pt-1">
+              <h2 className="serif min-w-0 break-words py-2 text-[24px] font-medium leading-7">{title}</h2>
+              <button onClick={onClose} aria-label="Close" className="sheet-close -mr-3 grid size-12 shrink-0 place-items-center rounded-full text-muted"><Icon name="close" /></button>
             </div>
             </div>
             {pinned && <div className="shrink-0">{pinned}</div>}

@@ -1,17 +1,34 @@
 import type { Habit } from '../domain/types'
+import { isNative } from './native'
 
 /** True when this build has the Supabase and VAPID settings that push delivery needs. Otherwise the page says so plainly. */
-export const deliveryLive = (): boolean => Boolean(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY && import.meta.env.VITE_VAPID_PUBLIC_KEY)
+export const deliveryLive = (): boolean => isNative() || Boolean(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY && import.meta.env.VITE_VAPID_PUBLIC_KEY)
 
 export type Permission = 'unsupported' | 'default' | 'granted' | 'denied'
 
+let nativePermission: Permission = 'default'
+/** Android is asked through the plugin, so the answer is kept here for screens that need it at once. */
+export async function refreshNativePermission(): Promise<Permission> {
+  try {
+    const { LocalNotifications } = await import('@capacitor/local-notifications')
+    const { display } = await LocalNotifications.checkPermissions()
+    nativePermission = display === 'granted' ? 'granted' : display === 'denied' ? 'denied' : 'default'
+  } catch { nativePermission = 'unsupported' }
+  return nativePermission
+}
+
 export function permissionState(): Permission {
+  if (isNative()) return nativePermission
   if (typeof Notification === 'undefined') return 'unsupported'
   return Notification.permission
 }
 
 /** Ask the browser once. Resolves to the new state; never throws. */
 export async function askPermission(): Promise<Permission> {
+  if (isNative()) {
+    try { await (await import('@capacitor/local-notifications')).LocalNotifications.requestPermissions() } catch { /* refused */ }
+    return refreshNativePermission()
+  }
   if (typeof Notification === 'undefined') return 'unsupported'
   try { await Notification.requestPermission() } catch { /* some browsers only support the callback form */ }
   return permissionState()
