@@ -126,11 +126,9 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
     if (!accountId || !signInConfigured()) return
     let stop: (() => void) | undefined
     let alive = true
-    void Promise.all([import('../lib/sync'), import('../lib/authClient'), import('../lib/endSession')]).then(([s, a, e]) => {
-      if (alive) stop = s.startSync(store, accountId, a.supabaseRemote(), undefined, undefined, (why) => { void e.signedOutByServer(store, why).then(() => toast({ message: why === 'gone' ? 'Signed out: this account was deleted' : 'You were signed out' })) })
-    }).catch(() => {})
+    void Promise.all([import('../lib/sync'), import('../lib/authClient')]).then(([s, a]) => { if (alive) stop = s.startSync(store, accountId, a.supabaseRemote()) }).catch(() => {})
     return () => { alive = false; stop?.() }
-  }, [store, accountId, toast])
+  }, [store, accountId])
   // Back from Google: finish signing in wherever the app happens to open, then return to where it started.
   const [returning] = useState(readPending)
   useEffect(() => {
