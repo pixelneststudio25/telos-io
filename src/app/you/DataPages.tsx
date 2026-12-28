@@ -21,6 +21,7 @@ function lastBackupText(at: string | undefined) {
 }
 
 export function BackupPage({ store, data }: { store: Store; data: Data }) {
+  const signedIn = !!useAccount()
   const toast = useToast()
   const [busy, setBusy] = useState(false)
   const days = backupAgeDays(data.settings.lastBackupAt)
@@ -39,7 +40,7 @@ export function BackupPage({ store, data }: { store: Store; data: Data }) {
         <GoalLine value={days === null ? 0 : 1 - Math.min(days, NUDGE_AFTER_DAYS) / NUDGE_AFTER_DAYS} thick label="Backup freshness" className="mt-4" />
         <p className="mt-2 text-xs text-muted">The line empties over a week. Back up before it runs out.</p>
       </section>
-      <p className="mt-5 px-1 text-[15px] leading-6 text-muted">A backup is one file with {plural(s.habits, 'habit')}, {plural(s.days, 'day')} of history, notes, reflections, Seasons, challenges and settings.</p>
+      <p className="mt-5 px-1 text-[15px] leading-6 text-muted">{signedIn ? 'Your data is on this phone and in your account. ' : ''}A backup is one file with {plural(s.habits, 'habit')}, {plural(s.days, 'day')} of history, notes, reflections, Seasons, challenges and settings.</p>
       <div className="mt-5"><button type="button" disabled={busy} onClick={() => void run()} className={primary}>{busy ? 'Working…' : 'Download backup'}</button></div>
       <p className="mt-3 px-1 text-xs leading-5 text-muted">Keep the file somewhere other than this phone, such as your cloud drive or email.</p>
       <p className="mt-2 px-1 text-xs leading-5 text-muted">This backup format includes your reflections. An older copy of Telos can’t open it, so update the app before restoring on another phone.</p>
@@ -200,7 +201,7 @@ export function ErasePage({ store, data, onDone }: { store: Store; data: Data; o
   return (
     <div className="pb-8">
       <p className="px-1 text-[15px] leading-6">This removes {plural(s.habits, 'habit')}, {plural(s.days, 'day')} of history, notes, Seasons, challenges and settings from this phone. It can’t be undone.</p>
-      {signedIn && <p className="mt-2 px-1 text-sm leading-5">This also signs you out. Your account’s copy stays, and signing in again brings it back.</p>}
+      {signedIn && <p className="mt-2 px-1 text-sm leading-5">This clears this phone only and signs you out. Your account’s copy stays, so signing in again brings it back.</p>}
       <p className="mt-2 px-1 text-sm text-muted">Last backup: {lastBackupText(data.settings.lastBackupAt)}.</p>
       <div className="mt-5"><button type="button" disabled={backing} onClick={() => void backup()} className={primary}>{backing ? 'Working…' : 'Back up first'}</button></div>
       <button type="button" onClick={() => { setWord(''); setOpen(true) }} className="mt-3 h-14 w-full rounded-control font-semibold text-danger">Erase all data…</button>

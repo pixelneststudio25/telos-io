@@ -1,18 +1,23 @@
 import { GoogleButton } from '../../components/GoogleButton'
 import pines from '../../assets/pines.webp'
 import { Icon } from '../../icons'
-import { useState } from 'react'
-import { useAccount } from '../../lib/account'
+import { useEffect, useState } from 'react'
+import { setSignedOutNotice, useAccount, useSignedOutNotice } from '../../lib/account'
 import { SYNC_TEXT, useConflict, useSyncStatus } from '../../lib/syncStatus'
 import type { Data } from '../../domain/types'
 import { MergeChoice } from './MergeChoice'
+import { DeleteAccount } from './DeleteAccount'
+import type { Store } from '../../state/store'
 
-export function AccountPage({ phoneData }: { phoneData: () => Data }) {
+export function AccountPage({ store, phoneData }: { store: Store; phoneData: () => Data }) {
   const account = useAccount()
+  const notice = useSignedOutNotice()
   const sync = useSyncStatus()
   const conflict = useConflict()
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
+
+  useEffect(() => { if (account) setSignedOutNotice('') }, [account])
 
   const leave = async () => {
     setBusy(true)
@@ -31,6 +36,8 @@ export function AccountPage({ phoneData }: { phoneData: () => Data }) {
         {conflict && <MergeChoice conflict={conflict} phoneData={phoneData} />}
         {problem && <p role="alert" className="mt-3 px-1 text-sm text-danger">{problem}</p>}
         <button type="button" disabled={busy} onClick={() => void leave()} className="mt-4 h-14 w-full btn btn-secondary">Sign out</button>
+        <p className="mt-4 px-1 text-sm leading-5 text-muted">To take your data with you, use Backup (everything) or CSV (spreadsheets) under Data on the You tab. Those files are your account export.</p>
+        <DeleteAccount store={store} />
       </div>
     )
   }
@@ -43,6 +50,7 @@ export function AccountPage({ phoneData }: { phoneData: () => Data }) {
           <li key={reason} className="flex gap-3"><span className="mt-0.5 text-accent-text"><Icon name="check" size={18} /></span>{reason}</li>
         ))}
       </ul>
+      {notice && <p role="status" className="mt-4 rounded-card bg-tint p-4 text-[15px] leading-6">{notice}</p>}
       <div className="mt-6"><GoogleButton from="account" onProblem={setProblem} /></div>
       {problem && <p role="alert" className="mt-3 px-1 text-sm text-danger">{problem}</p>}
       <p className="mt-4 text-center text-sm text-muted"><a className="underline" href="/privacy.html">Privacy policy</a></p>

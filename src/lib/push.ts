@@ -2,6 +2,7 @@ import { addDays, dow, toKey } from '../domain/dates'
 import { isScheduled } from '../domain/schedule'
 import { buildDay, makeCtx, timerSeconds } from '../domain/today'
 import type { Data, TimerState } from '../domain/types'
+import { readAccount } from './account'
 import type { PushPrefs } from '../../supabase/functions/_shared/due'
 
 export const pushConfig = () => ({
@@ -14,7 +15,7 @@ export interface PushSnapshot { prefs: PushPrefs; timerEndsAt?: number; timerLab
 
 /**
  * What the sender needs to know, and nothing more. Habit names are left out when "Hide habit names" is on,
- * so the server never holds them. Logs, notes, streaks and backups never leave the phone.
+ * so the server never holds them. Logs, notes, streaks and backups are never part of it.
  */
 export function buildPushSnapshot(data: Data, timer: TimerState | null, nowMs: number): PushSnapshot {
   const s = data.settings
@@ -78,12 +79,21 @@ export async function ensureSubscription(vapid = pushConfig().vapid): Promise<Pu
 
 export interface PostResult { ok: boolean; status: number; error?: string; code?: string | null }
 
+/** The signed-in person's token. Null when signed out, undefined when signed in but no token can be had right now. */
+async function sessionToken(): Promise<string | null | undefined> {
+  if (!readAccount()) return null
+  try { return (await (await import('./authClient')).accessToken()) ?? undefined } catch { return undefined }
+}
+
 /** Like postToServer, but says what went wrong. The server answers with a short error word and, for database trouble, a code. */
-export async function postToServerDetailed(body: Record<string, unknown>, cfg = pushConfig(), fetcher: typeof fetch = fetch): Promise<PostResult> {
+export async function postToServerDetailed(body: Record<string, unknown>, cfg = pushConfig(), fetcher: typeof fetch = fetch, tokenFor: () => Promise<string | null | undefined> = sessionToken): Promise<PostResult> {
   if (!cfg.url || !cfg.anon) return { ok: false, status: 0, error: 'not_configured' }
+  // Only saving a schedule says whose phone this is. Sent without the token it would unlink the phone, so wait instead.
+  const token = body.subscription ? await tokenFor() : null
+  if (token === undefined) return { ok: false, status: 0, error: 'session' }
   try {
     const res = await fetcher(`${cfg.url}/functions/v1/push-sync`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg.anon, Authorization: `Bearer ${cfg.anon}` }, body: JSON.stringify(body),
+      method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg.anon, Authorization: `Bearer ${token ?? cfg.anon}` }, body: JSON.stringify(body),
     })
     if (res.ok) return { ok: true, status: res.status }
     let detail: { error?: string; code?: string | null } = {}

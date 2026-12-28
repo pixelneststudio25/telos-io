@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
 import { AUTH_KEY, writeAccount } from './account'
-import type { Remote, Row } from './sync'
+import type { AccountState, Remote, Row } from './sync'
 
 /** Loaded only when someone opens the Account page or signs out, so it costs nothing at first start. */
 let client: SupabaseClient | undefined
@@ -58,9 +58,33 @@ export async function signOut(): Promise<void> {
   writeAccount(null)
 }
 
+export async function accessToken(): Promise<string | null> {
+  return (await supabase().auth.getSession()).data.session?.access_token ?? null
+}
+
+/**
+ * Asks the server whether this sign-in still stands. `gone`: the account was deleted. `ended`: the session is over,
+ * which is also what a deleted account looks like once the old token expires. Throws when it cannot tell (offline).
+ */
+export async function checkAccount(): Promise<AccountState> {
+  const { data, error } = await supabase().auth.getUser()
+  if (!error && data.user) return 'ok'
+  const code = (error as { code?: string } | null)?.code
+  if (code === 'user_not_found') return 'gone'
+  if (error?.name === 'AuthSessionMissingError' || code === 'session_not_found' || code === 'refresh_token_not_found' || code === 'session_expired') return 'ended'
+  throw error ?? new Error('account check')
+}
+
+/** Asks the server to delete the signed-in account. */
+export async function requestAccountDeletion(): Promise<boolean> {
+  const { error } = await supabase().functions.invoke('delete-account', { body: {} })
+  return !error
+}
+
 /** The `records` table, as the sync engine sees it. Row Level Security limits every call to this person. */
 export function supabaseRemote(): Remote {
   return {
+    check: checkAccount,
     async pull(cursor) {
       const { data, error } = await supabase().from('records').select('kind,id,data,edited_at,deleted_at,server_seq').gt('server_seq', cursor).order('server_seq').limit(500)
       if (error) throw error

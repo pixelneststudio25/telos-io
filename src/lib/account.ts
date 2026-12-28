@@ -29,12 +29,17 @@ export function writeAccount(account: Account | null): void {
   listeners.forEach((l) => l())
 }
 
-const subscribe = (l: () => void) => {
+export const subscribeAccount = (l: () => void) => {
   listeners.add(l)
-  window.addEventListener('storage', l)
-  return () => { listeners.delete(l); window.removeEventListener('storage', l) }
+  if (typeof window !== 'undefined') window.addEventListener('storage', l)
+  return () => { listeners.delete(l); if (typeof window !== 'undefined') window.removeEventListener('storage', l) }
 }
-export const useAccount = (): Account | null => useSyncExternalStore(subscribe, readAccount, () => null)
+export const useAccount = (): Account | null => useSyncExternalStore(subscribeAccount, readAccount, () => null)
 
 export const signInConfigured = (): boolean =>
   Boolean(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY && import.meta.env.VITE_GOOGLE_CLIENT_ID)
+
+/** Why this device was signed out by itself, to show on the Account page. Kept until the app closes. */
+let signedOutNotice = ''
+export const setSignedOutNotice = (text: string) => { signedOutNotice = text; listeners.forEach((l) => l()) }
+export const useSignedOutNotice = (): string => useSyncExternalStore(subscribeAccount, () => signedOutNotice, () => '')

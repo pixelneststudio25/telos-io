@@ -1,8 +1,10 @@
+import { useAccount } from '../../lib/account'
 import { SettingsGroup } from '../../components/settings'
 import { WHATS_NEW } from './whatsNew'
 
+const DATA_LOCAL = { title: 'Your data stays on this phone', body: 'Without signing in, everything is saved on this device only, so back it up from the Data section before you switch phones or clear your browser.' }
+const DATA_SYNCED = { title: 'Your data is synced', body: 'It is saved on this device and in your account, so your other devices can show it. A backup from the Data section is still a copy that’s yours to keep.' }
 const HOW: { title: string; body: string }[] = [
-  { title: 'Your data is yours', body: 'Everything is saved on this device. Sign in, where offered, to keep your devices in step. Without an account, back up from Your data before you switch phones or clear your browser.' },
   { title: 'The goal line', body: 'A thin line fills as you finish today’s habits and turns gold when the day is complete.' },
   { title: 'Streaks and rest', body: 'Rest days, Skip and Pause hold your place instead of breaking your streak.' },
   { title: 'Seasons', body: 'A Season is a stretch of weeks with a focus and the habits that belong to it. Its dates stay fixed, even when Pause is on.' },
@@ -10,9 +12,10 @@ const HOW: { title: string; body: string }[] = [
 ]
 
 export function HowPage() {
+  const signedIn = !!useAccount()
   return (
     <div className="pb-8">
-      {HOW.map((h) => (
+      {[signedIn ? DATA_SYNCED : DATA_LOCAL, ...HOW].map((h) => (
         <section key={h.title} className="mb-3 rounded-card bg-surface p-5">
           <h2 className="serif text-[19px] leading-6">{h.title}</h2>
           <p className="mt-1.5 text-[15px] leading-6 text-muted">{h.body}</p>

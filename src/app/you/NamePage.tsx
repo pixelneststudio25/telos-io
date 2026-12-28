@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useAccount } from '../../lib/account'
 import type { Store } from '../../state/store'
 import { greetingWord } from '../Screens'
 
@@ -11,6 +12,7 @@ export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? ''
 export function NamePage({ store, name }: { store: Store; name: string }) {
   const [value, setValue] = useState(name)
   const first = firstName(value)
+  const signedIn = !!useAccount()
   return (
     <div className="mt-6">
       <div className="flex items-center gap-4 rounded-card bg-surface p-5">
@@ -21,7 +23,7 @@ export function NamePage({ store, name }: { store: Store; name: string }) {
       <input id="you-name" value={value} maxLength={NAME_MAX} autoComplete="given-name" autoCapitalize="words" enterKeyHint="done"
         onChange={(e) => { const v = e.target.value.slice(0, NAME_MAX); setValue(v); void store.updateSettings({ name: v.trim() }) }}
         className="h-14 w-full rounded-control bg-surface px-4 text-[17px] outline-none ring-1 ring-[var(--line)] focus:ring-2 focus:ring-accent" />
-      <p className="mt-2 px-1 text-xs leading-5 text-muted">Shown in your greeting and on your avatar. It stays on this phone.</p>
+      <p className="mt-2 px-1 text-xs leading-5 text-muted">Shown in your greeting and on your avatar. {signedIn ? 'It syncs with your account.' : 'It stays on this phone.'}</p>
     </div>
   )
 }

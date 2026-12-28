@@ -10,7 +10,10 @@ import { setChooser, setConflict, setSyncStatus, type Conflict, type MergeChoice
 import { SYNC_KEY } from './account'
 
 export interface Row { kind: Kind; id: string; data: unknown; edited_at: string; deleted_at: string | null; server_seq?: number }
+export type AccountState = 'ok' | 'gone' | 'ended'
 export interface Remote {
+  /** Whether the account and this sign-in still exist. */
+  check?(): Promise<AccountState>
   /** Rows that arrived after `cursor`, oldest first. */
   pull(cursor: number): Promise<Row[]>
   push(rows: Row[]): Promise<void>
@@ -175,7 +178,7 @@ export async function syncOnce(store: Store, userId: string, remote: Remote, sta
 }
 
 /** Keeps syncing while signed in: after changes, on return to the app and when the network comes back. */
-export function startSync(store: Store, userId: string, remote: Remote, states: StateStore = dexieState(), delayMs = 2000): () => void {
+export function startSync(store: Store, userId: string, remote: Remote, states: StateStore = dexieState(), delayMs = 2000, onSignedOut: (why: 'gone' | 'ended') => void = () => {}): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined
   let running = false
   let again = false
@@ -187,7 +190,14 @@ export function startSync(store: Store, userId: string, remote: Remote, states: 
     running = true
     setSyncStatus('syncing')
     try {
-      const result = await exclusive(() => syncOnce(store, userId, remote, states, undefined, { choice, onConflict: (c) => { if (!stopped) setConflict(c) } }))
+      const result = await exclusive(async () => {
+        if (stopped) return undefined
+        // Asked before anything is read or sent: a deleted account gets nothing from this device.
+        const who = (await remote.check?.()) ?? 'ok'
+        if (who !== 'ok') { stopped = true; onSignedOut(who); return undefined }
+        return syncOnce(store, userId, remote, states, undefined, { choice, onConflict: (c) => { if (!stopped) setConflict(c) } })
+      })
+      if (!result) return
       if (result === 'synced') { choice = undefined; setConflict(null) }
       setSyncStatus(result)
     }

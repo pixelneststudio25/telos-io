@@ -1,11 +1,12 @@
 // Saves (or removes) one phone's push subscription and its reminder schedule, and sends a test notification on request.
-// Called by the app with the public anon key. The table has Row Level Security on and no policies,
+// Called by the app with the public anon key, or with the person's own token when signed in. The table has Row Level Security on and no policies,
 // so the anon key cannot read or write it directly: only this function can, using the service role.
 // Deploy so it accepts the public key: supabase functions deploy push-sync --no-verify-jwt
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import webpush from 'npm:web-push@3.6.7'
 import { testPayload } from '../_shared/due.ts'
 import { endpointHost, isAllowedPushEndpoint } from '../_shared/endpoint.ts'
+import { resolveCaller } from '../_shared/caller.ts'
 
 const MAX_BODY_BYTES = 70_000
 const MAX_SUBSCRIPTIONS = 5000
@@ -57,6 +58,10 @@ Deno.serve(async (req) => {
   if (!body.prefs || typeof body.prefs !== 'object' || JSON.stringify(body.prefs).length > 60000) return json({ error: 'prefs' }, 400)
   const timerAt = typeof body.timerEndsAt === 'number' && Number.isFinite(body.timerEndsAt) ? new Date(body.timerEndsAt).toISOString() : null
 
+  // The account comes from the token alone. Signed out is stored as no account, which also unlinks a phone.
+  const caller = await resolveCaller(req.headers, async (token) => (await db.auth.getUser(token)).data.user)
+  if (caller.kind === 'invalid') return json({ error: 'unauthorized' }, 401)
+
   // New phones only: refuse once the table is implausibly large, so the free database cannot be filled by abuse.
   const { data: existing, error: lookupError } = await db.from('push_subscriptions').select('endpoint').eq('endpoint', endpoint).maybeSingle()
   if (lookupError) { console.error('push-sync: lookup failed', lookupError.code, lookupError.message); return json({ error: 'db', code: lookupError.code ?? null }, 500) }
@@ -66,7 +71,7 @@ Deno.serve(async (req) => {
   }
 
   const { error } = await db.from('push_subscriptions').upsert({
-    endpoint, p256dh: keys.p256dh, auth: keys.auth, tz: body.tz, prefs: body.prefs,
+    endpoint, user_id: caller.kind === 'user' ? caller.id : null, p256dh: keys.p256dh, auth: keys.auth, tz: body.tz, prefs: body.prefs,
     timer_ends_at: timerAt, timer_label: timerAt && typeof body.timerLabel === 'string' ? body.timerLabel.slice(0, 80) : null,
     updated_at: new Date().toISOString(),
   })

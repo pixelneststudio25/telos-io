@@ -1,5 +1,15 @@
 # Telos push: setup and fixes
 
+## Account safety (F9 Part B)
+
+In this order:
+
+1. SQL Editor: run `migrations/20261226000000_account_safety.sql` (needs the sync migration first; safe to run again).
+2. `supabase functions deploy push-sync --no-verify-jwt`
+3. `supabase functions deploy delete-account --no-verify-jwt` (the function verifies the caller's token itself)
+4. Set up the private backup repo (`ops/backup-repo/README.md`) and get both jobs green. Restoring: `docs/RESTORE.md`.
+5. Deploy the app last: its privacy page says the backups exist.
+
 Reminders reach a closed app through three pieces: two Edge Functions (`push-sync`, `push-send`), one table (`push_subscriptions`) and one cron job. Run everything in the Supabase dashboard.
 
 ## 1. Table (run `supabase/push.sql`)

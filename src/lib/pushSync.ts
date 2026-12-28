@@ -6,6 +6,7 @@ import { haptic } from './haptics'
 import { toKey } from '../domain/dates'
 import { makeCtx } from '../domain/today'
 import { isDone } from '../domain/schedule'
+import { readAccount, subscribeAccount } from './account'
 import type { Store } from '../state/store'
 
 export interface SyncDeps {
@@ -43,7 +44,7 @@ export function startPushSync(store: Store, deps: SyncDeps = realDeps, delayMs =
       }
       const snap = buildPushSnapshot(data, t, deps.now())
       const body = { subscription, tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC', prefs: snap.prefs, timerEndsAt: snap.timerEndsAt ?? null, timerLabel: snap.timerLabel ?? null }
-      const sig = JSON.stringify([body.prefs, body.timerEndsAt, body.tz, sub.endpoint])
+      const sig = JSON.stringify([body.prefs, body.timerEndsAt, body.tz, sub.endpoint, readAccount()?.id ?? null])
       if (sig !== last && (await deps.post(body))) last = sig
     } finally {
       running = false
@@ -53,10 +54,12 @@ export function startPushSync(store: Store, deps: SyncDeps = realDeps, delayMs =
   const schedule = () => { if (timer) clearTimeout(timer); timer = setTimeout(() => void run(), delayMs) }
 
   const unsub = store.subscribe(schedule)
+  // Signing in links this phone's reminders to the account, signing out unlinks them.
+  const unsubAccount = subscribeAccount(schedule)
   const onFocus = () => schedule()
-  if (typeof window !== 'undefined') window.addEventListener('focus', onFocus)
+  if (typeof window !== 'undefined') { window.addEventListener('focus', onFocus); window.addEventListener('online', onFocus) }
   schedule()
-  return () => { unsub(); if (timer) clearTimeout(timer); if (typeof window !== 'undefined') window.removeEventListener('focus', onFocus) }
+  return () => { unsub(); unsubAccount(); if (timer) clearTimeout(timer); if (typeof window !== 'undefined') { window.removeEventListener('focus', onFocus); window.removeEventListener('online', onFocus) } }
 }
 
 /**
