@@ -159,6 +159,42 @@ export function drawCard(ctx: CanvasRenderingContext2D, kind: CardKind, words: C
   brand(ctx, format)
 }
 
+/** Splits text into lines that fit the width, using the current font. */
+export function wrapText(ctx: Pick<CanvasRenderingContext2D, 'measureText'>, s: string, maxWidth: number): string[] {
+  const lines: string[] = []
+  for (const word of s.split(/\s+/).filter(Boolean)) {
+    const last = lines[lines.length - 1]
+    if (last !== undefined && ctx.measureText(`${last} ${word}`).width <= maxWidth) lines[lines.length - 1] = `${last} ${word}`
+    else lines.push(word)
+  }
+  return lines
+}
+
+/** A quote over the occasion's picture. The words shrink until they fit between the top and the logo. */
+export function drawQuoteCard(ctx: CanvasRenderingContext2D, kind: CardKind, quote: { text: string; by: string | null; name?: string }, o: CardOptions = {}) {
+  const format = o.format ?? 'story'
+  const story = format === 'story'
+  backdrop(ctx, format, CARD_ACCENT[kind], o.image)
+  ctx.fillStyle = 'rgba(6,12,26,0.45)'
+  ctx.fillRect(0, 0, CARD_SIZES[format].w, CARD_SIZES[format].h)
+  const room = story ? 800 : 560
+  let px = 76
+  let lines: string[] = []
+  for (; px >= 36; px -= 4) {
+    ctx.font = `500 ${px}px ${SERIF}`
+    lines = wrapText(ctx, quote.text, 880)
+    if (lines.length * px * 1.35 <= room) break
+  }
+  const step = px * 1.35
+  const middle = story ? 960 : 470
+  const first = middle - (lines.length * step) / 2 + px
+  lines.forEach((line, i) => text(ctx, line, 540, first + i * step, px, CREAM, { serif: true }))
+  const end = first + (lines.length - 1) * step
+  if (quote.by) text(ctx, quote.by, 540, end + 80, 38, GOLD_LIGHT, { weight: 600 })
+  if (quote.name) text(ctx, quote.name, 540, story ? 300 : 90, 44, CREAM, { weight: 600 })
+  brand(ctx, format)
+}
+
 export const streakKind = (days: number): CardKind => (days >= 100 ? 'streak-100' : days >= 30 ? 'streak-30' : 'streak-7')
 
 export function drawMilestoneCard(ctx: CanvasRenderingContext2D, milestone: number, message: string, newBest = false, o: CardOptions = {}, who: { name?: string; habit?: string } = {}) {

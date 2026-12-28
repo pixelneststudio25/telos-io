@@ -50,6 +50,7 @@ import { NotifyAsk } from './NotifyAsk'
 import { runLaunchShortcut } from './shortcuts'
 import { startTour, tourActive } from '../lib/tour'
 const Tour = lazy(() => import('./tour/Tour').then((m) => ({ default: m.Tour })))
+const QuoteMomentHost = lazy(() => import('./rewards/QuoteMoment'))
 const Moment = lazy(() => import('../components/Moment').then((m) => ({ default: m.Moment })))
 const BadgeCeremony = lazy(() => import('./rewards/BadgeCeremony').then((m) => ({ default: m.BadgeCeremony })))
 const AddHabitSheet = lazy(() => import('./add/AddHabitSheet').then((module) => ({ default: module.AddHabitSheet })))
@@ -358,6 +359,7 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
       <NotifyAsk open={notifyOpen} onClose={() => setNotifyOpen(false)} store={store} />
       {levelUp && settings.reward !== 'quiet' && <Suspense fallback={null}><Moment testId="level-up" kind="level" level="full" particles={settings.reward === 'full' ? 12 : 8} sound={settings.reward === 'full' && settings.sound}
         words={{ medal: String(levelUp.to), headline: `Level ${levelUp.to}`, sub: 'Every completed habit counts.' }} userName={settings.name.trim() || undefined} onClose={closeLevelUp} /></Suspense>}
+      {settings.reward !== 'quiet' && <Suspense fallback={null}><QuoteMomentHost data={live} today={todayKey} perfect={todayView.total > 0 && todayView.done >= todayView.total} blocked={rewardBlocked || !!ceremony?.open || !!levelUp} rewardFirst={maybeCelebrate} ready={rewardsReady} /></Suspense>}
       {ceremony && settings.reward !== 'quiet' && <Suspense fallback={null}><BadgeCeremony open={ceremony.open} plan={ceremony.plan} reward={settings.reward} haptics={settings.haptics} sound={settings.sound} userName={settings.name.trim() || undefined} onClose={closeCeremony} onSeeAll={() => { closeCeremony(); setTab('progress') }} /></Suspense>}
       {tourOn && <Suspense fallback={null}><Tour key={tourRun} screen={tab} doneToday={todayView.done} adding={adding} reward={settings.reward} blocked={replaying} onVisible={setTourShowing} onEnd={() => { setTourOn(false); setTourShowing(false) }} /></Suspense>}
       <Fab hidden={inner || dir === 'down' || tab === 'progress' || tab === 'you' || (tab === 'habits' && habitsSub)} open={adding} side={settings.addSide} onClick={adding ? closeAdd : openAdd} />

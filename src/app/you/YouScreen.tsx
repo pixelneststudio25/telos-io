@@ -59,7 +59,7 @@ export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onRe
     const s = data.settings
     const body = (() => {
       switch (page) {
-        case 'account': return <AccountPage phoneData={() => store.getSnapshot().data} />
+        case 'account': return <AccountPage store={store} phoneData={() => store.getSnapshot().data} />
         case 'name': return <NamePage store={store} name={s.name} />
         case 'reflections': return <ReflectionsPage store={store} data={data} today={today} />
         case 'appearance': return <AppearancePage store={store} theme={s.theme} faithQuotes={!!s.faithQuotes} />
