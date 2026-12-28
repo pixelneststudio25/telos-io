@@ -204,3 +204,11 @@ html[data-sheet-open] #page { transform: scale(.96); opacity: .85; }
 .spinner i:first-child { background: color-mix(in srgb, var(--gold) 20%, transparent); }
 .spinner i:last-child { background: conic-gradient(from 0deg, transparent 15%, var(--gold-to) 60%, var(--gold-from) 100%); animation: spinner-turn .9s cubic-bezier(.5,.15,.5,.85) infinite; }
 @media (prefers-reduced-motion: reduce) { .spinner i:last-child { animation: spinner-breathe 1.8s ease-in-out infinite; } }
+
+/* Pass 17.5: the one-line quote. The ring fills until the next one. */
+.quote-ring { stroke-dasharray: 100; animation-name: quote-ring; animation-timing-function: linear; animation-fill-mode: both; }
+@keyframes quote-ring { from { stroke-dashoffset: 100 } to { stroke-dashoffset: 0 } }
+.quote-in { animation: quote-in .6s ease-in-out; }
+@keyframes quote-in { from { opacity: 0 } }
+.quote-arrow { animation: quote-arrow .5s cubic-bezier(.2,.8,.2,1); }
+@keyframes quote-arrow { from { opacity: 0; transform: translateX(-5px) } }

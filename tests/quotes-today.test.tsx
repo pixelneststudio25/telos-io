@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TodayScreen } from '../src/app/today/TodayScreen'
 import { ToastProvider } from '../src/components/Toast'
 import { addDays } from '../src/domain/dates'
-import { resetQuoteMemoryForTests } from '../src/app/today/QuoteLine'
+import { fitting, resetQuoteMemoryForTests } from '../src/app/today/QuoteLine'
 import { showIntentionOn } from '../src/lib/firstRun'
 import { resetQuoteBankForTests } from '../src/lib/quoteBank'
 import { TelosDB, replaceAll } from '../src/state/db'
@@ -36,6 +36,16 @@ async function mount(opts: { intention?: string; reward?: 'quiet' | 'balanced'; 
 }
 const text = () => screen.getByTestId('quote').querySelector('blockquote')!.textContent
 
+describe('fitting quotes to one line', () => {
+  const q = (id: string, length: number, faith = false) => ({ id, text: 'x'.repeat(length), author: null, source: null, kind: 'original' as const, confidence: 'high' as const, tone: [], moment: 'any' as const, faith })
+  it('keeps everyday quotes to one line and lets verses take more', () => {
+    const bank = [...Array.from({ length: 10 }, (_, i) => q(`s${i}`, 20)), q('long', 60), q('verse', 60, true)]
+    const ids = fitting(bank, 40, (s) => s.length).map((x) => x.id)
+    expect(ids).not.toContain('long')
+    expect(ids).toContain('verse')
+  })
+})
+
 describe('the quote on Today', () => {
   it('shows a quote, and another on the button or a swipe', async () => {
     at(otherDay)
@@ -43,12 +53,21 @@ describe('the quote on Today', () => {
     await screen.findByTestId('quote')
     const first = text()
     fireEvent.click(screen.getByRole('button', { name: 'Another quote' }))
+    await waitFor(() => expect(text()).not.toBe(first))
     const second = text()
-    expect(second).not.toBe(first)
     const row = screen.getByTestId('quote-card')
     fireEvent(row, new MouseEvent('pointerdown', { bubbles: true, clientX: 200, clientY: 10 }))
     fireEvent(row, new MouseEvent('pointerup', { bubbles: true, clientX: 100, clientY: 12 }))
-    expect(text()).not.toBe(second)
+    await waitFor(() => expect(text()).not.toBe(second))
+  })
+  it('moves on when the ring finishes', async () => {
+    at(otherDay)
+    await mount()
+    await screen.findByTestId('quote')
+    const first = text()
+    // jsdom only has the prefixed event, which is the one React listens for there.
+    fireEvent(screen.getByTestId('quote-ring'), new Event('webkitAnimationEnd', { bubbles: true }))
+    await waitFor(() => expect(text()).not.toBe(first))
   })
   it('does not swap while open, keeps it on a quick return, and changes it after hours away', async () => {
     at(otherDay, '07:00:00')

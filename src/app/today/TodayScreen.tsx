@@ -242,6 +242,8 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
           </div>
         } />
 
+      {isToday && !showIntention && <Suspense fallback={<div className="min-h-11" />}><QuoteSlot still={settings.reward === 'quiet' || !!reduced} faith={!!settings.faithQuotes} /></Suspense>}
+
       {!isToday && (
         <button type="button" onClick={() => go(today)} className="mt-2 flex min-h-12 items-center rounded-full bg-tint px-4 text-[13px] font-semibold">
           Back to today
@@ -250,8 +252,6 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
 
       {showIntention && <p data-testid="intention" className="serif mt-3 text-[17px] leading-6 text-muted">{intention}</p>}
       {perfect && <Suspense fallback={null}><PerfectDay onDone={() => setPerfect(false)} /></Suspense>}
-
-      {isToday && !showIntention && <Suspense fallback={null}><QuoteSlot still={settings.reward === 'quiet' || !!reduced} faith={!!settings.faithQuotes} /></Suspense>}
 
       {forceSkeleton() ? <TodaySkeleton /> : !hasHabits ? (
         <EmptyState title="Start with one habit" body="Habits you add appear here, grouped by time of day." action="Create habit" onAction={onCreate} />

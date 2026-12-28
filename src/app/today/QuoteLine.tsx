@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { m } from 'motion/react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { attribution, dayPart, nextQuote, type Quote, type QuoteMemory } from '../../domain/quotes'
 import { loadQuotes, loadedQuotes } from '../../lib/quoteBank'
 
@@ -19,15 +18,16 @@ function write(memory: QuoteMemory) {
 export const resetQuoteMemoryForTests = () => { fallback = null; try { localStorage.removeItem(KEY) } catch { /* none */ } }
 
 /** The quote on show and a way to ask for another. Null while it is not wanted or the bank has not arrived. */
-export function useQuote(faith = false): { quote: Quote | null; another: () => void } {
-  const [bank, setBank] = useState(loadedQuotes)
+export function useQuote(faith: boolean, fit: (bank: readonly Quote[]) => readonly Quote[]): { quote: Quote | null; another: () => void } {
+  const [all, setBank] = useState(loadedQuotes)
+  const bank = useMemo(() => (all ? fit(all) : null), [all, fit])
   const [quote, setQuote] = useState<Quote | null>(null)
   useEffect(() => {
-    if (bank) return
+    if (all) return
     let live = true
     void loadQuotes().then((b) => { if (live && b.length) setBank(b) })
     return () => { live = false }
-  }, [bank])
+  }, [all])
 
   const turn = useCallback((another = false) => {
     if (!bank) return
@@ -49,37 +49,104 @@ export function useQuote(faith = false): { quote: Quote | null; another: () => v
   return { quote, another: () => turn(true) }
 }
 
-/** The quote card under the greeting. Swipe it, or use the button, for another. Sizes are in rem, so large text scales it. */
+export const ROTATE_MS = 10_000
+export const FADE_OUT_MS = 400
+const FADE_IN_MS = 600
+/** The button and the gap beside the words, plus a little spare. */
+const BESIDE_PX = 52
+
+/** The words as shown: a named author or a verse reference follows on the same line. */
+const lineOf = (q: Quote): string => {
+  const who = attribution(q)
+  return who ? `“${q.text}” — ${who}` : q.text
+}
+
+/** Everyday quotes must fit one line; verses may take two. If too few fit (very large text), all are allowed and wrap. */
+export function fitting(bank: readonly Quote[], room: number, measure: (s: string) => number): readonly Quote[] {
+  if (room <= 0) return bank
+  const fits = bank.filter((q) => measure(lineOf(q)) <= (q.faith ? room * 1.85 : room))
+  return fits.filter((q) => !q.faith).length >= 10 ? fits : bank
+}
+
+function measurer(): ((s: string) => number) | null {
+  try {
+    const ctx = document.createElement('canvas').getContext('2d')
+    if (!ctx) return null
+    const px = 0.9375 * (parseFloat(getComputedStyle(document.documentElement).fontSize) || 16)
+    ctx.font = `italic 400 ${px}px "Newsreader Variable", Georgia, serif`
+    return (s) => ctx.measureText(s).width
+  } catch { return null }
+}
+
+/** One quiet line under the date. It changes every ten seconds; the gold ring around the arrow shows when. */
 export function QuoteLine({ quote, still, onAnother }: { quote: Quote; still: boolean; onAnother: () => void }) {
-  const who = attribution(quote)
+  const [leaving, setLeaving] = useState(false)
+  const [held, setHeld] = useState(false)
+  const [asked, setAsked] = useState(false)
   const start = useRef<{ x: number; y: number } | null>(null)
+  const next = useRef(onAnother)
+  next.current = onAnother
+
+  useEffect(() => {
+    if (!leaving) return
+    const t = setTimeout(() => { next.current(); setLeaving(false) }, FADE_OUT_MS)
+    return () => clearTimeout(t)
+  }, [leaving])
+
+  const change = (byHand: boolean) => {
+    setAsked(byHand)
+    if (still) next.current()
+    else setLeaving(true)
+  }
+  const release = () => { start.current = null; setHeld(false) }
+
   return (
-    <div data-testid="quote-card" className="relative mt-3 touch-pan-y overflow-hidden rounded-card border border-[color-mix(in_srgb,var(--gold)_35%,transparent)] bg-[linear-gradient(150deg,color-mix(in_srgb,var(--gold)_12%,var(--surface)),var(--surface)_65%)] px-4 pb-1 pt-4"
-      onPointerDown={(e) => { start.current = { x: e.clientX, y: e.clientY } }}
-      onPointerCancel={() => { start.current = null }}
+    <div data-testid="quote-card" className="flex min-h-11 touch-pan-y select-none items-center gap-2"
+      onPointerDown={(e) => { start.current = { x: e.clientX, y: e.clientY }; setHeld(true) }}
+      onPointerCancel={release}
+      onPointerLeave={release}
       onPointerUp={(e) => {
         const from = start.current
-        start.current = null
-        if (from && Math.abs(e.clientX - from.x) > 48 && Math.abs(e.clientX - from.x) > Math.abs(e.clientY - from.y) * 1.5) onAnother()
+        release()
+        if (from && Math.abs(e.clientX - from.x) > 48 && Math.abs(e.clientX - from.x) > Math.abs(e.clientY - from.y) * 1.5) change(true)
       }}>
-      <span aria-hidden="true" className="serif pointer-events-none absolute -top-2 right-3 text-[5rem] leading-none text-[color-mix(in_srgb,var(--gold)_30%,transparent)]">”</span>
-      <div aria-live="polite">
-        <m.figure key={quote.id} data-testid="quote" className="relative m-0 select-none" initial={still ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: still ? 0 : 0.35 }}>
-          <blockquote className="serif m-0 pr-6 text-[1.25rem] leading-[1.4] text-ink">{who ? `“${quote.text}”` : quote.text}</blockquote>
-          {who && <figcaption className="mt-2 text-[0.8125rem] font-semibold leading-5 text-muted">{who}</figcaption>}
-        </m.figure>
+      {/* Read aloud only when the person asked for the change, not every ten seconds. */}
+      <div aria-live={asked ? 'polite' : 'off'} className="min-w-0 flex-1">
+        <figure key={quote.id} data-testid="quote" className={`m-0 ${still ? '' : 'quote-in'}`}
+          style={still ? undefined : { opacity: leaving ? 0 : 1, transition: `opacity ${leaving ? FADE_OUT_MS : FADE_IN_MS}ms ease-in-out` }}>
+          <blockquote className="serif m-0 text-[0.9375rem] italic leading-[1.3125rem] text-muted">{lineOf(quote)}</blockquote>
+        </figure>
       </div>
-      <div className="flex justify-end">
-        <button type="button" onClick={onAnother} aria-label="Another quote" className="-mr-2 flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[0.8125rem] font-semibold text-muted"><span aria-hidden="true" className="text-[1.125rem]">↻</span>Another</button>
-      </div>
+      <button type="button" onClick={() => change(true)} aria-label="Another quote" className="group -mr-2 grid size-11 shrink-0 place-items-center rounded-full text-ink">
+        <svg width="28" height="28" viewBox="0 0 28 28" fill="none" aria-hidden="true" className="transition-transform duration-150 group-active:scale-90">
+          <circle cx="14" cy="14" r="12" stroke="currentColor" strokeOpacity="0.14" strokeWidth="1.5" />
+          {!still && <circle key={quote.id} data-testid="quote-ring" className="quote-ring" cx="14" cy="14" r="12" pathLength="100" stroke="var(--gold)" strokeWidth="1.5" strokeLinecap="round" transform="rotate(-90 14 14)"
+            style={{ animationDuration: `${ROTATE_MS}ms`, animationPlayState: held ? 'paused' : 'running' }} onAnimationEnd={() => change(false)} />}
+          <path key={`arrow-${quote.id}`} className={still ? undefined : 'quote-arrow'} d="M12 9.5l4.5 4.5-4.5 4.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
     </div>
   )
 }
 
 /** What Today renders. This whole file is its own chunk, so the first load carries none of the quote code. */
 export function QuoteSlot({ still, faith }: { still: boolean; faith: boolean }) {
-  const { quote, another } = useQuote(faith)
-  return quote ? <QuoteLine quote={quote} still={still} onAnother={another} /> : null
+  const box = useRef<HTMLDivElement>(null)
+  const [size, setSize] = useState<{ width: number; fonts: number }>({ width: 0, fonts: 0 })
+  useLayoutEffect(() => {
+    const read = () => setSize((s) => ({ ...s, width: box.current?.clientWidth ?? 0 }))
+    read()
+    window.addEventListener('resize', read)
+    // Measure again once the real font is in, so the fit is judged with the letters that are drawn.
+    void document.fonts?.load('italic 400 15px "Newsreader Variable"').then(() => setSize((s) => ({ ...s, fonts: 1 }))).catch(() => {})
+    return () => window.removeEventListener('resize', read)
+  }, [])
+  const fit = useCallback((bank: readonly Quote[]) => {
+    const measure = measurer()
+    return measure ? fitting(bank, size.width - BESIDE_PX, measure) : bank
+  }, [size])
+  const { quote, another } = useQuote(faith, fit)
+  return <div ref={box} className="min-h-11">{quote && <QuoteLine quote={quote} still={still} onAnother={another} />}</div>
 }
 
 /** Called by the shell during the splash: fetches this chunk and the bank so Today's quote is ready when Today first draws. */
