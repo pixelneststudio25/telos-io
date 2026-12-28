@@ -17,7 +17,7 @@ export function GoogleButton({ onProblem, from = 'welcome' }: { onProblem: (text
   const start = () => {
     if (navigator.onLine === false) return onProblem('You’re offline. Connect to the internet to sign in.')
     setBusy(true); onProblem('')
-    void import('../lib/googleRedirect').then((g) => g.startGoogle(from)).catch(fail)
+    void import('../lib/googleRedirect').then((g) => g.startGoogle(from)).then((r) => { if (r === 'cancelled') setBusy(false) }).catch(fail)
   }
   if (!signInConfigured()) return null
   return (

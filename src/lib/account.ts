@@ -1,4 +1,3 @@
-import { isNative } from './native'
 import { useSyncExternalStore } from 'react'
 
 /** Who is signed in, as this device remembers it. Small and always loaded, so the tab bar can show the photo offline. */
@@ -38,7 +37,7 @@ export const subscribeAccount = (l: () => void) => {
 export const useAccount = (): Account | null => useSyncExternalStore(subscribeAccount, readAccount, () => null)
 
 export const signInConfigured = (): boolean =>
-  Boolean(!isNative() && import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY && import.meta.env.VITE_GOOGLE_CLIENT_ID)
+  Boolean(import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY && import.meta.env.VITE_GOOGLE_CLIENT_ID)
 
 /** Why this device was signed out by itself, to show on the Account page. Kept until the app closes. */
 let signedOutNotice = ''
