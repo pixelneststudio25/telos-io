@@ -196,3 +196,11 @@ html[data-sheet-open] #page { transform: scale(.96); opacity: .85; }
 .moment-cinematic .moment-words { animation-delay: 1.4s; }
 .moment-rays { background: repeating-conic-gradient(rgb(232 194 90 / .22) 0 8deg, transparent 8deg 24deg); -webkit-mask-image: radial-gradient(closest-side, #000 30%, transparent); mask-image: radial-gradient(closest-side, #000 30%, transparent); animation: moment-turn 24s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .moment-words, .moment-art, .moment-rays, .confetti-bit { animation: none !important; } .confetti-bit { display: none; } }
+
+/* Loading spinner (Pass 17.3). */
+@keyframes spinner-turn { to { transform: rotate(360deg); } }
+@keyframes spinner-breathe { 50% { opacity: .45; } }
+.spinner i { position: absolute; inset: 0; border-radius: 9999px; -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--w)), #000 calc(100% - var(--w) + .5px)); mask: radial-gradient(farthest-side, transparent calc(100% - var(--w)), #000 calc(100% - var(--w) + .5px)); }
+.spinner i:first-child { background: color-mix(in srgb, var(--gold) 20%, transparent); }
+.spinner i:last-child { background: conic-gradient(from 0deg, transparent 15%, var(--gold-to) 60%, var(--gold-from) 100%); animation: spinner-turn .9s cubic-bezier(.5,.15,.5,.85) infinite; }
+@media (prefers-reduced-motion: reduce) { .spinner i:last-child { animation: spinner-breathe 1.8s ease-in-out infinite; } }

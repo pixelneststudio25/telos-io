@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { EVENING_STARTS, MORNING_ENDS, attribution, dayPart, epochDay, orderQuotes, pickQuote, showable, type Quote } from '../src/domain/quotes'
+import { EVENING_STARTS, MORNING_ENDS, AWAY_MS, attribution, dayPart, nextQuote, poolFor, showable, type Quote, type QuoteMemory } from '../src/domain/quotes'
 import { loadBank } from '../scripts/validate-quotes.mjs'
 
 const bank = loadBank() as Quote[]
 const q = (id: string, over: Partial<Quote> = {}): Quote => ({ id, text: `Line ${id}.`, author: null, source: null, kind: 'original', confidence: 'high', tone: ['steady'], moment: 'any', faith: false, ...over })
-const key = (day: number) => new Date(day * 86_400_000).toISOString().slice(0, 10)
-const START = epochDay('2026-12-11')!
 
 describe('part of the day', () => {
   it('is morning before 12:00, evening from 17:00, midday between', () => {
@@ -22,52 +20,41 @@ describe('which quotes may be shown', () => {
     expect(showable(q('q003', { faith: true }))).toBe(false)
   })
   it('on the real bank, rotates only the checked quotes', () => {
-    const order = orderQuotes(bank)
-    expect(order.length).toBe(bank.filter((x) => x.confidence === 'high' && !x.faith).length)
+    const order = poolFor(bank, 'midday', true)
+    expect(order.length).toBe(bank.filter((x) => x.confidence === 'high' && x.moment === 'any' && !x.occasion).length)
     expect(order.every((x) => x.confidence === 'high')).toBe(true)
     expect(order.length).toBeGreaterThanOrEqual(90)
   })
 })
 
-describe('the pick for a day', () => {
-  it('is the same every time for the same day and part of the day', () => {
-    for (let d = 0; d < 30; d++) expect(pickQuote(bank, key(START + d), 'midday')?.id).toBe(pickQuote(bank, key(START + d), 'midday')?.id)
+describe('rotation', () => {
+  const items = [q('a'), q('b'), q('c'), q('f', { faith: true }), q('e', { moment: 'evening' })]
+  const at = (now: number, memory: QuoteMemory | null, another = false, faith = false) => nextQuote(items, memory, { now, part: 'midday', faith, another })!
+
+  it('keeps the quote for a short absence and changes it after three hours', () => {
+    const first = at(0, null)
+    const soon = at(AWAY_MS - 1, first.memory)
+    expect(soon.quote.id).toBe(first.quote.id)
+    // Counted from the last look, not from when the quote first appeared.
+    expect(at(AWAY_MS + 5, soon.memory).quote.id).toBe(first.quote.id)
+    expect(at(soon.memory.at + AWAY_MS, soon.memory).quote.id).not.toBe(first.quote.id)
   })
-  it('does not depend on the order the file lists the quotes in', () => {
-    const shuffled = [...bank].reverse()
-    for (let d = 0; d < 40; d++) expect(pickQuote(shuffled, key(START + d), 'morning')?.id).toBe(pickQuote(bank, key(START + d), 'morning')?.id)
+  it('uses the whole pool before repeating, and never repeats the one on screen', () => {
+    let step = at(0, null)
+    const ids = [step.quote.id]
+    for (let i = 0; i < 8; i++) { const next = at(0, step.memory, true); expect(next.quote.id).not.toBe(step.quote.id); step = next; ids.push(step.quote.id) }
+    expect(new Set(ids.slice(0, 3))).toEqual(new Set(['a', 'b', 'c']))
+    expect(new Set(ids.slice(3, 6))).toEqual(new Set(['a', 'b', 'c']))
   })
-  it('gives a different quote each day, and none repeats until the whole bank has been used', () => {
-    const n = orderQuotes(bank).length
-    const seen = new Set<string>()
-    for (let d = 0; d < n; d++) seen.add(pickQuote(bank.filter((x) => x.moment === 'any'), key(START + d), 'midday')!.id)
-    const anyCount = orderQuotes(bank.filter((x) => x.moment === 'any')).length
-    expect(seen.size).toBe(Math.min(n, anyCount))
+  it('includes faith lines only when asked, and drops one that is showing when switched off', () => {
+    expect(poolFor(items, 'midday', false).map((x) => x.id).sort()).toEqual(['a', 'b', 'c'])
+    expect(poolFor(items, 'midday', true)).toHaveLength(4)
+    expect(at(1, { id: 'f', at: 0, seen: ['f'] }).quote.faith).toBe(false)
   })
-  it('never offers a morning line in the evening, an evening line in the morning, or either at midday', () => {
-    const byId = new Map(bank.map((x) => [x.id, x]))
-    for (let d = 0; d < 400; d++) {
-      const k = key(START + d)
-      expect(['any', 'morning']).toContain(byId.get(pickQuote(bank, k, 'morning')!.id)!.moment)
-      expect(['any', 'evening']).toContain(byId.get(pickQuote(bank, k, 'evening')!.id)!.moment)
-      expect(byId.get(pickQuote(bank, k, 'midday')!.id)!.moment).toBe('any')
-    }
-  })
-  it('steps past a line that does not fit the part of the day to the next one in order', () => {
-    const items = [q('q001', { moment: 'evening' }), q('q002'), q('q003', { moment: 'morning' })]
-    const order = orderQuotes(items)
-    for (let d = 0; d < 9; d++) {
-      const got = pickQuote(items, key(START + d), 'midday')!
-      expect(got.moment).toBe('any')
-      expect(got.id).toBe('q002')
-    }
-    expect(order).toHaveLength(3)
-  })
-  it('returns null for an empty or fully held-back bank, and for a bad day key', () => {
-    expect(pickQuote([], '2026-12-11', 'morning')).toBeNull()
-    expect(pickQuote([q('q001', { confidence: 'medium' })], '2026-12-11', 'morning')).toBeNull()
-    expect(pickQuote(bank, 'not-a-day', 'morning')).toBeNull()
-    expect(pickQuote([q('q001', { moment: 'evening' })], '2026-12-11', 'morning')).toBeNull()
+  it('keeps morning and evening lines to their part of the day', () => {
+    expect(poolFor(items, 'evening', false).map((x) => x.id)).toContain('e')
+    expect(poolFor(items, 'morning', false).map((x) => x.id)).not.toContain('e')
+    expect(nextQuote([], null, { now: 0, part: 'midday', faith: false })).toBeNull()
   })
 })
 

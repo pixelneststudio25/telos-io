@@ -4,9 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TodayScreen } from '../src/app/today/TodayScreen'
 import { ToastProvider } from '../src/components/Toast'
 import { addDays } from '../src/domain/dates'
-import { attribution, dayPart, pickQuote, type Quote } from '../src/domain/quotes'
+import { resetQuoteMemoryForTests } from '../src/app/today/QuoteLine'
 import { showIntentionOn } from '../src/lib/firstRun'
-import { loadQuotes, resetQuoteBankForTests } from '../src/lib/quoteBank'
+import { resetQuoteBankForTests } from '../src/lib/quoteBank'
 import { TelosDB, replaceAll } from '../src/state/db'
 import { Store } from '../src/state/store'
 import type { Data } from '../src/domain/types'
@@ -19,7 +19,7 @@ async function store(data: Data) {
   return new Store(db, data)
 }
 const at = (iso: string, time = '09:00:00') => vi.setSystemTime(new Date(`${iso}T${time}`))
-beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); at('2026-12-06'); resetQuoteBankForTests() })
+beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); at('2026-12-06'); resetQuoteBankForTests(); resetQuoteMemoryForTests() })
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks() })
 
 const days = Array.from({ length: 6 }, (_, i) => addDays('2026-12-01', i))
@@ -34,46 +34,44 @@ async function mount(opts: { intention?: string; reward?: 'quiet' | 'balanced'; 
   }))
   return render(<ToastProvider><TodayScreen store={s} goTo={() => {}} onCreate={() => {}} onEdit={() => {}} /></ToastProvider>)
 }
-const expected = async (day: string, hour: string) => {
-  const bank = await loadQuotes()
-  return pickQuote(bank, day, dayPart(Number(hour.slice(0, 2)))) as Quote
-}
+const text = () => screen.getByTestId('quote').querySelector('blockquote')!.textContent
 
 describe('the quote on Today', () => {
-  it('shows today’s quote, the one the date picks', async () => {
+  it('shows a quote, and another on the button or a swipe', async () => {
     at(otherDay)
     await mount()
-    const fig = await screen.findByTestId('quote')
-    const want = await expected(otherDay, '09:00')
-    expect(fig.textContent).toContain(want.text)
+    await screen.findByTestId('quote')
+    const first = text()
+    fireEvent.click(screen.getByRole('button', { name: 'Another quote' }))
+    const second = text()
+    expect(second).not.toBe(first)
+    const row = screen.getByTestId('quote-card')
+    fireEvent(row, new MouseEvent('pointerdown', { bubbles: true, clientX: 200, clientY: 10 }))
+    fireEvent(row, new MouseEvent('pointerup', { bubbles: true, clientX: 100, clientY: 12 }))
+    expect(text()).not.toBe(second)
   })
-  it('credits the author of a classic and sets the words in quotation marks', async () => {
-    // Find a day whose pick is a classic.
-    const bank = await loadQuotes()
-    const day = Array.from({ length: 60 }, (_, i) => addDays('2026-12-01', i)).find((d) => pickQuote(bank, d, 'morning')?.kind === 'classic' && !showIntentionOn(d))!
-    at(day)
-    await mount()
-    const fig = await screen.findByTestId('quote')
-    const q = pickQuote(bank, day, 'morning')!
-    expect(fig.textContent).toContain(`“${q.text}”`)
-    expect(fig.textContent).toContain(attribution(q)!)
-  })
-  it('shows a line written for Telos plainly, with no quotation marks and no credit', async () => {
-    const bank = await loadQuotes()
-    const day = Array.from({ length: 60 }, (_, i) => addDays('2026-12-01', i)).find((d) => pickQuote(bank, d, 'morning')?.kind === 'original' && !showIntentionOn(d))!
-    at(day)
-    await mount()
-    const fig = await screen.findByTestId('quote')
-    expect(fig.textContent).toBe(pickQuote(bank, day, 'morning')!.text)
-    expect(fig.querySelector('figcaption')).toBeNull()
-  })
-  it('is the same at any time of the morning, and never swaps while the screen is open', async () => {
+  it('does not swap while open, keeps it on a quick return, and changes it after hours away', async () => {
     at(otherDay, '07:00:00')
     await mount()
-    const first = (await screen.findByTestId('quote')).textContent
+    await screen.findByTestId('quote')
+    const first = text()
     at(otherDay, '11:30:00')
-    await new Promise((r) => setTimeout(r, 20))
-    expect(screen.getByTestId('quote').textContent).toBe(first)
+    expect(text()).toBe(first)
+    cleanup()
+    at(otherDay, '11:40:00')
+    await mount()
+    await screen.findByTestId('quote')
+    const back = text()
+    cleanup()
+    at(otherDay, '11:50:00')
+    await mount()
+    await screen.findByTestId('quote')
+    expect(text()).toBe(back)
+    cleanup()
+    at(otherDay, '16:00:00')
+    await mount()
+    await screen.findByTestId('quote')
+    expect(text()).not.toBe(back)
   })
   it('shares the slot with the intention: the intention on its day, a quote on the others', async () => {
     at(intentionDay)

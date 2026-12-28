@@ -1,3 +1,4 @@
+import { Spinner } from '../../components/Spinner'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { Sheet } from '../../components/Sheet'
@@ -117,7 +118,11 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
     setBusy(true); setError(false)
     // The app tour starts after a first-run setup only (not Replay setup, not a restore). Marked before saving, so the
     // shell sees it the moment setup is done, and taken back if the save fails.
-    if (mode === 'first') startTour()
+    if (mode === 'first') {
+      startTour()
+      // A short, deliberate beat so the start feels like a moment rather than a flicker.
+      await new Promise((r) => setTimeout(r, 600))
+    }
     const habits = buildHabits(toStarterPicks(draft), toKey(new Date()), newId)
     const ok = await store.completeOnboarding({ name: withName ? draft.name : '', intention: withIntention ? draft.intention : '', habits })
     setBusy(false)
@@ -320,7 +325,7 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
           </div>
         )}
       </>,
-      <button type="button" className={primary} disabled={busy} onClick={() => void finish(true)}>{busy ? 'Saving…' : error ? C.error.retry : C.ready.finish}</button>)
+      <button type="button" className={primary} disabled={busy} onClick={() => void finish(true)}>{busy ? <span role="status" className="inline-flex items-center gap-3"><Spinner size={22} />Starting…</span> : error ? C.error.retry : C.ready.finish}</button>)
   }
 
   const editing = chosen.find((c) => c.starter.id === timeFor)

@@ -61,9 +61,9 @@ Domain, DNS and app set up and working on the new address (confirmed by owner). 
 
 | Batch | Work | Done when |
 |---|---|---|
-| 17.1 | Grow from 97 usable to 300+, tagged by topic and moment; verify every attribution; review the 16 held | Validator passes |
-| 17.2 | Rotation: history, 3-hour rule, swipe and "Another" button | No repeat until pool is used |
-| 17.3 | New Today card | Readable in light, dark, large text |
+| 17.1 | DONE: 327 quotes (317 usable, 46 of them faith, 10 held). Owner to review | Validator passes |
+| 17.2 | DONE: Rotation: history, 3-hour rule, swipe and "Another" button; "Faith quotes" switch in Settings, off by default (World English Bible) | No repeat until pool is used |
+| 17.3 | DONE: new Today card; gold spinner for card drawing and Start Telos | Readable in light, dark, large text |
 | 17.4 | Full-screen moments, quote share card (reuses 16.1) | Daily cap holds |
 
 ## Pass 18: Android app (Capacitor)

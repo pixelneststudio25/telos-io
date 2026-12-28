@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { renderCardBlob, shareImage, type CardFormat, type CardKind, type CardOptions } from '../lib/shareCard'
 import { saveImage } from '../lib/share'
 import { Sheet } from './Sheet'
+import { Spinner } from './Spinner'
 
 export interface CardChoices { showName: boolean; showHabit: boolean }
 
@@ -73,7 +74,7 @@ export function CardPreview({ open, onClose, title, kind, draw, hasName = false,
           ))}
         </div>
         <div className={`mx-auto grid w-full place-items-center ${format === 'story' ? 'aspect-[9/16] max-w-[240px]' : 'aspect-square max-w-[320px]'}`}>
-          {card ? <img src={card.url} alt={alt} className="size-full rounded-card" /> : <p className="text-center text-sm text-muted">{failed ? CARD_FAILED : 'Drawing your card…'}</p>}
+          {card ? <img src={card.url} alt={alt} className="size-full rounded-card" /> : failed ? <p className="text-center text-sm text-muted">{CARD_FAILED}</p> : <Spinner label="Drawing your card…" />}
         </div>
         {(hasName || habitLabel) && <div className="mt-3">
           {hasName && toggle('Show my name', showName, setShowName)}

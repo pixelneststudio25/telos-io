@@ -57,17 +57,21 @@ const THEME_COPY: Record<Theme, { title: string; body: string }> = {
   dark: { title: 'Dark', body: 'Always dark. Easier on the eyes at night.' },
 }
 
-export function AppearancePage({ store, theme }: { store: Store; theme: Theme }) {
+export function AppearancePage({ store, theme, faithQuotes = false }: { store: Store; theme: Theme; faithQuotes?: boolean }) {
   const set = (t: Theme) => void store.updateSettings({ theme: t })
-  return (
-    <div role="radiogroup" aria-label="Appearance" className="grid gap-3 pb-8">
+  return (<>
+    <div role="radiogroup" aria-label="Appearance" className="grid gap-3 pb-6">
       {THEMES.map((t) => (
         <div key={t} onKeyDown={radioKeys(THEMES, theme, set) as never}>
           <ChoiceCard selected={t === theme} onSelect={() => set(t)} title={THEME_COPY[t].title} body={THEME_COPY[t].body}><ThemePreview theme={t} /></ChoiceCard>
         </div>
       ))}
     </div>
-  )
+    <label className="flex min-h-14 items-center justify-between gap-4 pb-8">
+      <span><span className="block text-[16px] font-semibold">Faith quotes</span><span className="block text-[13px] leading-5 text-muted">Include Bible verses among the quotes on Today.</span></span>
+      <input type="checkbox" role="switch" checked={faithQuotes} onChange={(e) => void store.updateSettings({ faithQuotes: e.target.checked })} className="size-6 shrink-0" />
+    </label>
+  </>)
 }
 
 const REWARD_COPY: Record<Reward, { title: string; body: string }> = {

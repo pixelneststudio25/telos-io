@@ -9,6 +9,7 @@ export const MAX_LENGTH = 160
 export const KINDS = ['classic', 'proverb', 'original']
 export const MOMENTS = ['any', 'morning', 'evening']
 export const TONES = ['steady', 'focus', 'start', 'gentle', 'resilience', 'celebrate', 'rest']
+export const OCCASIONS = ['perfect', 'return', 'week', 'season']
 const CONFIDENCE = ['high', 'medium']
 const BANK_PATH = new URL('../content/quotes/telos-quotes-final.json', import.meta.url)
 
@@ -48,6 +49,7 @@ export function validateQuotes(bank) {
 
     if (!Array.isArray(q.tone) || q.tone.length === 0 || !q.tone.every((t) => TONES.includes(t))) err(`tone must be a non-empty list of: ${TONES.join(', ')}`)
     if (!MOMENTS.includes(q.moment)) err(`moment must be one of: ${MOMENTS.join(', ')}`)
+    if (q.occasion !== undefined && !OCCASIONS.includes(q.occasion)) err(`occasion must be one of: ${OCCASIONS.join(', ')}`)
     if (!KINDS.includes(q.kind)) err(`kind must be one of: ${KINDS.join(', ')}`)
     if (typeof q.faith !== 'boolean') err('faith must be true or false')
     if (!CONFIDENCE.includes(q.confidence)) err('confidence must be high or medium')

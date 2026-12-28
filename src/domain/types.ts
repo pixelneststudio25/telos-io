@@ -138,6 +138,8 @@ export interface Settings {
   rewards?: RewardMarks
   /** The day of the last Fresh start. Seasons that ended before it no longer count towards badges. */
   historyFrom?: DateKey
+  /** Pass 17. Include Bible verses among the quotes. Off unless switched on. */
+  faithQuotes?: boolean
 }
 
 /** The badges and level the person has already seen celebrated. Ids are plain strings so a newer app's badge never breaks an older one. */
