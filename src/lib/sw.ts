@@ -1,3 +1,5 @@
+import { isNative } from './native'
+
 /** Minimal view of navigator.serviceWorker, so the logic can be tested without a browser. */
 export interface SWContainer {
   controller: unknown
@@ -26,7 +28,8 @@ export interface SWOptions {
  */
 export function registerServiceWorker(o: SWOptions): () => void {
   const container = o.container ?? (typeof navigator !== 'undefined' && 'serviceWorker' in navigator ? (navigator.serviceWorker as unknown as SWContainer) : undefined)
-  const enabled = o.enabled ?? import.meta.env.PROD
+  // The Android app carries its own files, so it needs no offline worker.
+  const enabled = o.enabled ?? (import.meta.env.PROD && !isNative())
   if (!enabled || !container) return () => {}
   const reload = o.reload ?? (() => location.reload())
   let stopped = false

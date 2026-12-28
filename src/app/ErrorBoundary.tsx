@@ -8,7 +8,7 @@ export async function exportFromDb(db?: TelosDB, now = new Date()): Promise<bool
     const [{ TelosDB: DB, loadAll }, { serializeBackup }, { downloadText }] = await Promise.all([import('../state/db'), import('../state/backup'), import('../lib/download')])
     db = db ?? new DB()
     const data = await loadAll(db)
-    downloadText(`telos-backup-${now.toISOString().slice(0, 10)}.json`, serializeBackup(data, now), 'application/json')
+    await downloadText(`telos-backup-${now.toISOString().slice(0, 10)}.json`, serializeBackup(data, now), 'application/json')
     return true
   } catch { return false }
 }

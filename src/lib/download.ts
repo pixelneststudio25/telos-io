@@ -1,5 +1,9 @@
+import { isNative } from './native'
+import { shareNativeFile } from './nativeFile'
+
 /** Hand a text file to the browser as a download. Throws if the browser refuses, so callers can say so. */
-export function downloadText(filename: string, text: string, mime: string) {
+export function downloadText(filename: string, text: string, mime: string): void | Promise<void> {
+  if (isNative()) return shareNativeFile(filename, new Blob([text], { type: mime }))
   const url = URL.createObjectURL(new Blob([text], { type: `${mime};charset=utf-8` }))
   try {
     const a = document.createElement('a')

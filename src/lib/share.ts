@@ -1,4 +1,6 @@
 import { downloadBlob } from './download'
+import { isNative } from './native'
+import { shareNativeFile } from './nativeFile'
 
 export type ShareResult = 'shared' | 'saved' | 'cancelled' | 'failed'
 
@@ -8,6 +10,11 @@ export type ShareResult = 'shared' | 'saved' | 'cancelled' | 'failed'
  */
 export async function shareImage(blob: Blob, filename: string, message: string): Promise<ShareResult> {
   const nav = navigator as Navigator & { canShare?: (d: ShareData) => boolean }
+  if (isNative()) {
+    try { await shareNativeFile(filename, blob, message); return 'shared' } catch (e) {
+      return /cancel/i.test(String((e as Error)?.message)) ? 'cancelled' : 'failed'
+    }
+  }
   try {
     const file = new File([blob], filename, { type: 'image/png' })
     if (typeof nav.share === 'function' && nav.canShare?.({ files: [file] })) {

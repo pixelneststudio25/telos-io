@@ -18,12 +18,12 @@ export function MergeChoice({ conflict, phoneData }: { conflict: Conflict; phone
   const [problem, setProblem] = useState('')
   const busy = useSyncStatus() === 'syncing'
 
-  const go = () => {
+  const go = async () => {
     setProblem('')
     try {
       const atRisk = choice === 'phone' ? conflict.accountData : phoneData()
       const name = backupFileName().replace('telos-backup', choice === 'phone' ? 'telos-account-backup' : 'telos-phone-backup')
-      downloadText(name, serializeBackup(atRisk), 'application/json')
+      await downloadText(name, serializeBackup(atRisk), 'application/json')
     } catch {
       setProblem('Couldn’t save the backup file, so nothing was changed.')
       return

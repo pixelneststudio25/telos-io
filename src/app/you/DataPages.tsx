@@ -89,8 +89,8 @@ export function CsvPage({ data }: { data: Data }) {
   const toast = useToast()
   const rows = data.logs.length
   const reflections = data.reflections.filter((r) => !r.deletedAt).length
-  const goReflections = () => { try { exportReflectionsCsv(data); toast({ message: 'Reflections saved to your downloads' }) } catch { toast({ message: 'Couldn’t create the file. Try again.' }) } }
-  const go = () => { try { exportCsv(data); toast({ message: 'CSV saved to your downloads' }) } catch { toast({ message: 'Couldn’t create the CSV. Try again.' }) } }
+  const goReflections = async () => { try { await exportReflectionsCsv(data); toast({ message: 'Reflections saved to your downloads' }) } catch { toast({ message: 'Couldn’t create the file. Try again.' }) } }
+  const go = async () => { try { await exportCsv(data); toast({ message: 'CSV saved to your downloads' }) } catch { toast({ message: 'Couldn’t create the CSV. Try again.' }) } }
   return (
     <div className="pb-8">
       <p className="px-1 text-[15px] leading-6 text-muted">One row for each habit on each day you logged it, for spreadsheets. It does not include notes. Use a backup if you want to restore.</p>

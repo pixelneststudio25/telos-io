@@ -1,0 +1,7 @@
+{
+  "appId": "com.pixelnestdev.telos",
+  "appName": "Telos",
+  "webDir": "dist",
+  "backgroundColor": "#0B1220",
+  "plugins": { "SplashScreen": { "launchShowDuration": 600, "backgroundColor": "#0B1220", "showSpinner": false } }
+}

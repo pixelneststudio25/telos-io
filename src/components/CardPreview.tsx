@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { renderCardBlob, shareImage, type CardFormat, type CardKind, type CardOptions } from '../lib/shareCard'
+import { isNative } from '../lib/native'
 import { saveImage } from '../lib/share'
 import { Sheet } from './Sheet'
 import { Spinner } from './Spinner'
@@ -49,7 +50,12 @@ export function CardPreview({ open, onClose, title, kind, draw, hasName = false,
 
   const file = format === 'square' ? filename.replace(/\.png$/, '-square.png') : filename
   const share = async () => { if (card) setNote(NOTE[await shareImage(card.blob, file, message)]) }
-  const save = () => { if (card) setNote(NOTE[saveImage(card.blob, file)]) }
+  const save = () => {
+    if (!card) return
+    // In the Android app, saving goes through the share sheet.
+    if (isNative()) void shareImage(card.blob, file, '').then((r) => setNote(NOTE[r]))
+    else setNote(NOTE[saveImage(card.blob, file)])
+  }
   const toggle = (label: string, on: boolean, set: (v: boolean) => void) => (
     <label className="flex min-h-12 items-center justify-between gap-4 text-[16px] font-medium">
       <span>{label}</span>

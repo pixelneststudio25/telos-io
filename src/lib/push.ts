@@ -1,3 +1,4 @@
+import { isNative } from './native'
 import { addDays, dow, toKey } from '../domain/dates'
 import { isScheduled } from '../domain/schedule'
 import { buildDay, makeCtx, timerSeconds } from '../domain/today'
@@ -8,7 +9,7 @@ import type { PushPrefs } from '../../supabase/functions/_shared/due'
 export const pushConfig = () => ({
   url: (import.meta.env.VITE_SUPABASE_URL ?? '').replace(/\/$/, ''),
   anon: import.meta.env.VITE_SUPABASE_ANON_KEY ?? '',
-  vapid: import.meta.env.VITE_VAPID_PUBLIC_KEY ?? '',
+  vapid: isNative() ? '' : import.meta.env.VITE_VAPID_PUBLIC_KEY ?? '',
 })
 
 export interface PushSnapshot { prefs: PushPrefs; timerEndsAt?: number; timerLabel?: string }

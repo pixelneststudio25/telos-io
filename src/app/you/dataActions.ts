@@ -31,18 +31,18 @@ export function backupNudge(data: Data, now = new Date()): { due: boolean; days:
 export async function backUpNow(store: Store, now = new Date()): Promise<void> {
   const data = store.getSnapshot().data
   const stamp = now.toISOString()
-  downloadText(backupFileName(now), serializeBackup({ ...data, settings: { ...data.settings, lastBackupAt: stamp } }, now), 'application/json')
+  await downloadText(backupFileName(now), serializeBackup({ ...data, settings: { ...data.settings, lastBackupAt: stamp } }, now), 'application/json')
   await store.updateSettings({ lastBackupAt: stamp })
 }
 
 /** Download the CSV. A byte-order mark leads the file so Excel reads accents and non-Latin names correctly. */
-export function exportCsv(data: Data, now = new Date()): void {
-  downloadText(csvFileName(now), '﻿' + buildCsv(data), 'text/csv')
+export function exportCsv(data: Data, now = new Date()): void | Promise<void> {
+  return downloadText(csvFileName(now), '﻿' + buildCsv(data), 'text/csv')
 }
 
 /** Download the reflections CSV, with the same byte-order mark. */
-export function exportReflectionsCsv(data: Data, now = new Date()): void {
-  downloadText(reflectionsCsvFileName(now), '﻿' + buildReflectionsCsv(data), 'text/csv')
+export function exportReflectionsCsv(data: Data, now = new Date()): void | Promise<void> {
+  return downloadText(reflectionsCsvFileName(now), '﻿' + buildReflectionsCsv(data), 'text/csv')
 }
 
 /** Read and validate a picked file. Throws BackupError with a plain message; nothing is changed. */
