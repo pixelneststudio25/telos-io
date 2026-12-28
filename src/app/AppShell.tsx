@@ -126,11 +126,9 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
     if (!accountId || !signInConfigured()) return
     let stop: (() => void) | undefined
     let alive = true
-    void Promise.all([import('../lib/sync'), import('../lib/authClient'), import('../lib/endSession')]).then(([s, a, e]) => {
-      if (alive) stop = s.startSync(store, accountId, a.supabaseRemote(), undefined, undefined, (why) => { void e.signedOutByServer(store, why).then(() => toast({ message: why === 'gone' ? 'Signed out: this account was deleted' : 'You were signed out' })) })
-    }).catch(() => {})
+    void Promise.all([import('../lib/sync'), import('../lib/authClient')]).then(([s, a]) => { if (alive) stop = s.startSync(store, accountId, a.supabaseRemote()) }).catch(() => {})
     return () => { alive = false; stop?.() }
-  }, [store, accountId, toast])
+  }, [store, accountId])
   // Back from Google: finish signing in wherever the app happens to open, then return to where it started.
   const [returning] = useState(readPending)
   useEffect(() => {
@@ -172,6 +170,7 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
   /** Set when You asks for Seasons; Habits opens on its Seasons list once. */
   const [seasonsFirst, setSeasonsFirst] = useState(false)
   const [archivedFirst, setArchivedFirst] = useState(false)
+  const [pausedFirst, setPausedFirst] = useState(false)
   const [replaying, setReplaying] = useState(false)
   /** The app tour runs only when this device has an active one (after first-run setup, or Replay tour). Loaded on demand. */
   const [tourOn, setTourOn] = useState(tourActive)
@@ -344,8 +343,8 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
         <UpdateBanner onRefresh={applyUpdate} />
         <InnerScreens.Provider value={enterInner}>
         <m.div key={tab} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }}>
-        {tab === 'today' && <TodayScreen store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} showTestTools={import.meta.env.DEV} onTestTools={() => setTestToolsOpen(true)} onOpenChallenge={openChallenge} onCompletion={offerPrompt} completionDelayMs={INSTALL_OFFER_DELAY_MS} />}
-        {tab === 'habits' && <HabitsScreen onSegment={setHabitsView} store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} onSubpage={setHabitsSub} resetSignal={habitsReset} openHabitId={habitToOpen} onOpenedHabit={() => setHabitToOpen(null)} startOnArchived={archivedFirst} onOpenedArchived={() => setArchivedFirst(false)} startOnSeasons={seasonsFirst} onOpenedSeasons={() => setSeasonsFirst(false)} onCelebrating={setMilestoneOpen} />}
+        {tab === 'today' && <TodayScreen onOpenPaused={() => { setPausedFirst(true); setTab('habits') }} store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} showTestTools={import.meta.env.DEV} onTestTools={() => setTestToolsOpen(true)} onOpenChallenge={openChallenge} onCompletion={offerPrompt} completionDelayMs={INSTALL_OFFER_DELAY_MS} />}
+        {tab === 'habits' && <HabitsScreen startOnPaused={pausedFirst} onOpenedPaused={() => setPausedFirst(false)} onSegment={setHabitsView} store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} onSubpage={setHabitsSub} resetSignal={habitsReset} openHabitId={habitToOpen} onOpenedHabit={() => setHabitToOpen(null)} startOnArchived={archivedFirst} onOpenedArchived={() => setArchivedFirst(false)} startOnSeasons={seasonsFirst} onOpenedSeasons={() => setSeasonsFirst(false)} onCelebrating={setMilestoneOpen} />}
         {tab === 'progress' && <ProgressScreen goTo={setTab} progress={progress} todayLabel={todayLabel} data={live} today={todayKey} onOpenHabit={(id) => { setHabitToOpen(id); setTab('habits') }} store={store} openChallengeId={challengeToOpen} onOpenedChallenge={() => setChallengeToOpen(null)} />}
         {tab === 'you' && <Suspense fallback={null}><YouScreen openAccount={openAccount} onOpenedAccount={() => setOpenAccount(false)} store={store} progress={progress} onOpenSeasons={() => { setSeasonsFirst(true); setTab('habits') }} onOpenArchived={() => { setArchivedFirst(true); setTab('habits') }} onReplaySetup={() => setReplaying(true)} onReplayTour={() => { startTour({ replay: true }); setTourRun((n) => n + 1); setTourOn(true); setTab('today') }} /></Suspense>}
         </m.div>
