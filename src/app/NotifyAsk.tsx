@@ -26,7 +26,12 @@ export function NotifyAsk({ open, onClose, store }: { open: boolean; onClose: ()
       </div>}>
       <div data-testid="notify-ask" className="pb-4 pt-1">
         <p className="serif text-[26px] leading-[30px]">Never lose a day</p>
-        <p className="mt-2 text-[15px] leading-6 text-muted">Get a daily summary and a weekly recap, plus a nudge at the time you pick for each habit. You can change this any time in You, then Reminders.</p>
+        <p className="mt-2 text-[15px] leading-6 text-muted">You can change any of this later in You, then Reminders.</p>
+        <ul className="mt-4 grid gap-3">
+          {[['At your time', 'A nudge for each habit you choose.'], ['Once a day', 'What is still open.'], ['Once a week', 'A short recap.']].map(([when, what]) => (
+            <li key={when} className="border-l-2 border-[var(--gold)] pl-3"><span className="block text-[15px] font-semibold">{when}</span><span className="block text-sm leading-5 text-muted">{what}</span></li>
+          ))}
+        </ul>
       </div>
     </Sheet>
   )

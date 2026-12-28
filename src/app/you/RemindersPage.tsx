@@ -7,6 +7,8 @@ import { DAY_NAMES, DEFAULT_QUIET, askPermission, deliveryLive, clock12, default
 import { isNative } from '../../lib/native'
 import { readSound, writeSound, SOUNDS } from '../../lib/nativeSound'
 import { refreshNativePermission } from '../../lib/reminders'
+import { ReliableReminders } from './ReliableReminders'
+import { NotifyAsk } from '../NotifyAsk'
 import { useStore, type Store } from '../../state/store'
 import { isIosBrowserTab } from './dataActions'
 import { failureCopy, readPushStatus, sendTestNotification, type PushStatus, type TestResult } from '../../lib/pushDiagnostics'
@@ -94,7 +96,9 @@ export function RemindersPage({ store }: { store: Store }) {
     return () => { window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', refresh) }
   }, [refresh])
 
-  const ask = async () => setPermission(await askPermission())
+  const [explaining, setExplaining] = useState(false)
+  // In the Android app the reason is shown before Android asks.
+  const ask = async () => { if (isNative()) setExplaining(true); else setPermission(await askPermission()) }
   const toggleMaster = async () => {
     const next = !s.remindersOn
     void store.updateSettings({ remindersOn: next })
@@ -155,6 +159,9 @@ export function RemindersPage({ store }: { store: Store }) {
       <SettingsGroup title="Privacy" footer="Notifications say “a habit” instead of its name. Nothing else in the app changes.">
         <ToggleRow label="Hide habit names in notifications" checked={s.hideNames} onChange={() => void store.updateSettings({ hideNames: !s.hideNames })} />
       </SettingsGroup>
+
+      {isNative() && <ReliableReminders />}
+      {isNative() && <NotifyAsk open={explaining} store={store} onClose={() => { setExplaining(false); refresh() }} />}
 
       {isNative() ? (
         <SettingsGroup title="Sound" footer="Tap a sound to use it, then send a test to hear it.">

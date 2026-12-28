@@ -1,3 +1,4 @@
+import { isNative } from './native'
 import { useSyncExternalStore } from 'react'
 
 /** Install support: Android's install prompt, and plain guidance for iPhone, where the browser has none. Tiny and dependency-free. */
@@ -27,6 +28,7 @@ export function startInstallCapture(target: Pick<Window, 'addEventListener' | 'r
 }
 
 export const isStandalone = (): boolean =>
+  isNative() ||
   installedNow ||
   (typeof matchMedia === 'function' && matchMedia('(display-mode: standalone)').matches) ||
   (typeof navigator !== 'undefined' && (navigator as Navigator & { standalone?: boolean }).standalone === true)

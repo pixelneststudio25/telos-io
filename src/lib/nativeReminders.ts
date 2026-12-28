@@ -19,10 +19,10 @@ async function setUp() {
 
 const base = (sound: SoundId) => ({ channelId: `telos-${sound}`, sound: `${sound}.wav`, smallIcon: 'ic_stat_telos', iconColor: '#D9A92E' })
 
-export async function sendNativeTest(): Promise<boolean> {
+export async function sendNativeTest(delayMs = 5000): Promise<boolean> {
   if ((await refreshNativePermission()) !== 'granted') return false
   await setUp()
-  await LocalNotifications.schedule({ notifications: [{ ...base(readSound()), id: TEST_ID, title: 'Telos test', body: 'Reminders are working on this phone.', schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true } }] })
+  await LocalNotifications.schedule({ notifications: [{ ...base(readSound()), id: TEST_ID, title: 'Telos test', body: 'Reminders are working on this phone.', schedule: { at: new Date(Date.now() + delayMs), allowWhileIdle: true } }] })
   return true
 }
 
