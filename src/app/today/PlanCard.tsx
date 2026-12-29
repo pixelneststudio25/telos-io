@@ -2,8 +2,9 @@ import { useState } from 'react'
 import { TimeSheet } from '../../components/TimeSheet'
 import { useToast } from '../../components/Toast'
 import { addDays } from '../../domain/dates'
-import { addTask, carryOver, dayTasks, letGo, liveTasks, MAX_TASKS, TASK_MAX } from '../../domain/plan'
+import { addTask, carryOver, dayTasks, letGo, liveTasks, MAX_TASKS, quickTimes, TASK_MAX } from '../../domain/plan'
 import type { DateKey, PlanTask } from '../../domain/types'
+import { isQuiet } from '../../../supabase/functions/_shared/due'
 import { Icon } from '../../icons'
 import { haptic } from '../../lib/haptics'
 import { reminderToast, turnOnReminders } from '../../lib/notifyAsk'
@@ -29,16 +30,30 @@ export function PlanCard({ store, today }: { store: Store; today: DateKey }) {
   const save = (plan: PlanTask[]) => void store.updateSettings({ plan })
   const patch = (id: string, change: Partial<PlanTask>) => save(all.map((t) => (t.id === id ? { ...t, ...change } : t)))
 
-  const add = () => { if (text.trim()) { save(addTask(all, day, text, newId())); setText('') } }
+  /** Adds what is typed, with a time if one was chosen. */
+  const add = (time?: string) => {
+    if (!text.trim()) return
+    const id = newId()
+    const next = addTask(all, day, text, id).map((t) => (t.id === id && time ? { ...t, time } : t))
+    save(next)
+    setText('')
+    if (time) remind(time)
+    return next.find((t) => t.id === id)
+  }
   const toggle = (t: PlanTask) => {
     patch(t.id, { done: !t.done })
     haptic(settings.haptics, 'tick')
     if (!t.done) playSound(settings.sound, 'complete')
   }
+  /** Says so when the time would be silent, and turns reminders on. Runs from the tap, as browsers require. */
+  const remind = (time: string) => {
+    if (isQuiet(time, settings.quiet)) toast({ message: `${clock(time)} is in your quiet hours, so no reminder will sound` })
+    else if (!settings.remindersOn) void turnOnReminders(store).then((p) => toast({ message: reminderToast(p) })).catch(() => {})
+  }
   const setTime = (time: string) => {
     if (!timing) return
     patch(timing.id, { time })
-    if (!settings.remindersOn) void turnOnReminders(store).then((p) => toast({ message: reminderToast(p) })).catch(() => {})
+    remind(time)
   }
 
   return (
@@ -67,8 +82,8 @@ export function PlanCard({ store, today }: { store: Store; today: DateKey }) {
               <span className={`grid size-6 place-items-center rounded-full border-2 ${t.done ? 'badge-pop border-[var(--accent)] bg-[var(--accent)] text-white' : 'border-[var(--line)]'}`}>{t.done && <Icon name="check" size={14} />}</span>
             </button>
             <span className={`min-w-0 flex-1 break-words text-[15px] leading-5 ${t.done ? 'text-muted line-through' : ''}`}>{t.title}</span>
-            {!t.done && <button type="button" aria-label={`Reminder for ${t.title}`} onClick={() => setTiming(t)} className="flex min-h-11 shrink-0 items-center gap-1 px-2 text-[13px] font-semibold text-muted">
-              <Icon name="clock" size={16} />{t.time && clock(t.time)}
+            {!t.done && <button type="button" aria-label={`Reminder for ${t.title}`} onClick={() => setTiming(t)} className="flex min-h-11 shrink-0 items-center">
+              <span className={`flex h-8 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold ${t.time ? 'bg-tint' : 'border border-[var(--accent)] text-accent'}`}><Icon name="clock" size={14} />{t.time ? clock(t.time) : 'Remind me'}</span>
             </button>}
             <button type="button" aria-label={`Remove ${t.title}`} onClick={() => save(all.filter((x) => x.id !== t.id))} className="grid size-11 shrink-0 place-items-center text-muted"><Icon name="close" size={16} /></button>
           </li>
@@ -82,7 +97,18 @@ export function PlanCard({ store, today }: { store: Store; today: DateKey }) {
           : <button type="button" onClick={() => setTyping(true)} className="mt-2 h-12 w-full rounded-control bg-tint font-semibold">Add a task</button>
         : <p className="mt-2 text-sm text-muted">That is {MAX_TASKS}, a full day.</p>}
 
-      <TimeSheet open={!!timing} onClose={() => setTiming(null)} title="Remind me at" value={timing?.time ?? '09:00'} onSave={setTime} />
+      {typing && text.trim() && (
+        <div role="group" aria-label="Remind me" className="mt-2 flex flex-wrap items-center gap-2">
+          <span className="text-[13px] font-semibold text-muted">Remind me</span>
+          {quickTimes(day === today, new Date()).map((q) => (
+            // Keeps the input focused, so the tap is not lost to the blur.
+            <button key={q.time} type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => add(q.time)} className="h-10 rounded-full bg-tint px-3 text-[13px] font-semibold">{q.soon ? 'In 1 hour' : clock(q.time)}</button>
+          ))}
+          <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => { const task = add(); if (task) { setTyping(false); setTiming(task) } }} className="h-10 rounded-full border border-[var(--accent)] px-3 text-[13px] font-semibold text-accent">Pick time</button>
+        </div>
+      )}
+
+      <TimeSheet open={!!timing} onClose={() => setTiming(null)} title="Remind me at" value={timing?.time ?? '09:00'} onSave={setTime} onClear={timing?.time ? () => patch(timing.id, { time: undefined }) : undefined} />
     </section>
   )
 }

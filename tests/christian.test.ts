@@ -25,3 +25,9 @@ describe('Christian mode', () => {
     expect(back.settings.confessionsHidden).toEqual(['c1'])
   })
 })
+
+it('puts church service on Sundays', () => {
+  const [church] = buildFaithHabits(['church'], [], '2026-12-29', () => 'a')
+  expect(church.days).toEqual([0])
+  expect(church.weeklyTarget).toBeUndefined()
+})

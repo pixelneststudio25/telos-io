@@ -155,10 +155,11 @@ export function HabitList({ data, store, today, list, setList, onOpen, onCreate 
   if (!everyActive.length && !archived.length) return <EmptyState title="Make space for what matters" body="Create your first habit. You can edit its rhythm, track progress and keep its history here." action="Create your first habit" onAction={onCreate} />
 
   return <>
-    {list.searchOpen && !list.editOrder && !list.selecting && <div className="mt-3 flex h-12 items-center rounded-[16px] bg-tint pl-4">
+    {list.searchOpen && !list.editOrder && !list.selecting && <div className="mb-3 flex h-12 items-center gap-2 rounded-full border border-[var(--line)] bg-surface pl-4 pr-1 shadow-[0_8px_24px_-14px_rgb(15_27_51/0.35)] transition-colors focus-within:border-[var(--accent)]">
+      <span aria-hidden="true" className="text-muted"><Icon name="search" size={18} /></span>
       <input autoFocus type="search" value={list.query} onChange={(e) => setList({ query: e.target.value })} onKeyDown={(e) => { if (e.key === 'Escape') setList({ searchOpen: false, query: '' }) }}
-        placeholder="Search habits" aria-label="Search habits" className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted" />
-      <button type="button" aria-label="Close search" onClick={() => setList({ searchOpen: false, query: '' })} className="grid size-12 place-items-center text-muted"><Icon name="close" size={18} /></button>
+        aria-label="Search habits" placeholder="Search habits" enterKeyHint="search" className="h-full min-w-0 flex-1 bg-transparent text-[15px] outline-none focus-visible:outline-none [&::-webkit-search-cancel-button]:appearance-none" />
+      <button type="button" aria-label="Close search" onClick={() => setList({ searchOpen: false, query: '' })} className="grid size-10 shrink-0 place-items-center rounded-full text-muted active:bg-tint"><Icon name="close" size={16} /></button>
     </div>}
     {!list.editOrder && !list.selecting && <div role="group" aria-label="Filter habits" className="-mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1">
       {FILTERS.map((f) => <button key={f.id} type="button" aria-pressed={list.filter === f.id} onClick={() => setList({ filter: f.id })}

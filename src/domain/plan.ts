@@ -1,5 +1,5 @@
 import { addDays } from './dates'
-import type { DateKey, PlanTask } from './types'
+import type { ClockTime, DateKey, PlanTask } from './types'
 
 /** Per day. Tasks live inside settings, which must stay small enough to sync. */
 export const MAX_TASKS = 15
@@ -26,3 +26,15 @@ export function carryOver(tasks: readonly PlanTask[], today: DateKey): PlanTask[
 }
 
 export const letGo = (tasks: readonly PlanTask[], today: DateKey): PlanTask[] => tasks.filter((t) => !(t.date === addDays(today, -1) && !t.done))
+
+const hhmm = (h: number, m: number): ClockTime => `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+
+/** One-tap reminder times. Today offers only times still ahead. */
+export function quickTimes(forToday: boolean, now: Date): { time: ClockTime; soon?: boolean }[] {
+  if (!forToday) return ['09:00', '13:00', '18:00'].map((time) => ({ time }))
+  const current = hhmm(now.getHours(), now.getMinutes())
+  const later = new Date(now.getTime() + 3_600_000)
+  later.setMinutes(Math.ceil(later.getMinutes() / 5) * 5, 0, 0)
+  const soon = later.getDate() === now.getDate() ? [{ time: hhmm(later.getHours(), later.getMinutes()), soon: true }] : []
+  return [...soon, ...['13:00', '18:00'].filter((t) => t > current && t !== soon[0]?.time).map((time) => ({ time }))]
+}

@@ -62,7 +62,7 @@ export function SetupQuestions({ store, onDone, onlyHabits = false }: { store: S
     <ul className="grid gap-2">
       {FAITH_HABITS.map((h) => (
         <li key={h.id}><label className="flex min-h-13 items-center justify-between gap-3 rounded-control bg-surface px-4">
-          <span className="font-medium">{h.name}{h.weekly && <span className="ml-2 text-xs text-muted">Weekly</span>}</span>
+          <span className="font-medium">{h.name}{(h.sunday || h.weekly) && <span className="ml-2 text-xs text-muted">{h.sunday ? 'Sundays' : 'Weekly'}</span>}</span>
           <input type="checkbox" className="size-6 shrink-0 accent-[var(--accent)]" checked={picked.includes(h.id)}
             onChange={() => setPicked((p) => p.includes(h.id) ? p.filter((x) => x !== h.id) : [...p, h.id])} />
         </label></li>
