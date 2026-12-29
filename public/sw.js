@@ -32,7 +32,7 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET' || !BUILD.files.length) return
   const url = new URL(req.url)
   if (url.origin !== self.location.origin || url.pathname === '/sw.js') return
-  if (url.pathname.endsWith('.html') && url.pathname !== '/index.html') return // real pages (privacy, terms), not the app
+  if (url.pathname === '/install' || (url.pathname.endsWith('.html') && url.pathname !== '/index.html')) return // real pages (privacy, terms), not the app
   if (req.mode === 'navigate') { event.respondWith(shell(req)); return }
   if (url.pathname.startsWith('/cards/')) { event.respondWith(assetFirst(req, 'telos-cards-v1')); return }
   if (RUNTIME.test(url.pathname) || BUILD.files.includes(url.pathname)) event.respondWith(assetFirst(req))

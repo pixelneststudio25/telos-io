@@ -47,6 +47,9 @@ import { currentNotifyInput, markNotifyAsked } from '../lib/notifyAsk'
 import { claimSessionPrompt, sessionPromptFree } from '../lib/sessionPrompt'
 import { InstallPrompt } from './InstallPrompt'
 import { NotifyAsk } from './NotifyAsk'
+import { wantsWelcome } from '../lib/welcome'
+import { isNative } from '../lib/native'
+import { UpdateNotice } from './UpdateNotice'
 import { runLaunchShortcut } from './shortcuts'
 import { startTour, tourActive } from '../lib/tour'
 const SetupQuestions = lazy(() => import('./christian/SetupQuestions').then((m) => ({ default: m.SetupQuestions })))
@@ -325,6 +328,12 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
     else { markNotifyAsked(); setNotifyOpen(true) }
   }, [live.challenges, live.settings.remindersOn, adding, replaying, tourShowing, maybeCelebrate])
 
+  useEffect(() => {
+    if (!askSetup || onboarded) return
+    const installed = isNative() || !!window.matchMedia?.('(display-mode: standalone)').matches
+    if (wantsWelcome(window.location, installed)) window.location.replace('/welcome.html')
+  }, [askSetup, onboarded])
+
   // Switching Christian mode on later offers the habit list once.
   const wasChristian = useRef(settings.christian)
   useEffect(() => {
@@ -366,6 +375,7 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
       <ChallengeCloseout data={live} store={store} today={todayKey} onView={openChallenge} onReflect={(c) => reflect.ask(c.completedAt!, CHALLENGE_PROMPT_ID)} />
       {reflect.sheet}
       <InstallPrompt open={installOpen} onClose={() => setInstallOpen(false)} reward={settings.reward} haptics={settings.haptics} store={store} />
+      {askSetup && !asking && !tourOn && <UpdateNotice />}
       <NotifyAsk open={notifyOpen} onClose={() => setNotifyOpen(false)} store={store} />
       {levelUp && settings.reward !== 'quiet' && <Suspense fallback={null}><Moment testId="level-up" kind="level" level="full" particles={settings.reward === 'full' ? 12 : 8} sound={settings.reward === 'full' && settings.sound}
         words={{ medal: String(levelUp.to), headline: `Level ${levelUp.to}`, sub: 'Every completed habit counts.' }} userName={settings.name.trim() || undefined} onClose={closeLevelUp} /></Suspense>}
