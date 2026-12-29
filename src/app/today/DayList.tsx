@@ -179,7 +179,7 @@ function Heading({ title, right, open, onToggle, controls, pulse = 0, reduced = 
       )}
     </>
   )
-  const cls = 'sticky top-[calc(var(--safe-t)+46px)] z-[2] -mx-5 mb-1 mt-4 bg-[color-mix(in_srgb,var(--bg)_80%,transparent)] px-5 backdrop-blur-[10px]'
+  const cls = 'sticky top-[46px] z-[2] -mx-5 mb-1 mt-4 bg-[color-mix(in_srgb,var(--bg)_80%,transparent)] px-5 backdrop-blur-[10px]'
   return (
     <h2 ref={band} className={`m-0 ${cls}`}>
       {onToggle ? (

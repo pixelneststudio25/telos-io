@@ -84,6 +84,8 @@ export function HabitsScreen({ onSegment, onCreate, onEdit, store, onCreateTempo
   // Returning to the list restores its scroll position and puts focus back on the row that opened the detail.
   const wasDetail = useRef(inDetail)
   useLayoutEffect(() => {
+    // A habit opens at its top, not at the list's scroll position.
+    if (!wasDetail.current && inDetail) { const el = scroller(); if (el) el.scrollTop = 0 }
     if (wasDetail.current && !inDetail) {
       const el = scroller(); if (el) el.scrollTop = scrollTop.current
       const row = lastRow.current && document.querySelector<HTMLElement>(`[data-habit-row="${lastRow.current}"]`)
