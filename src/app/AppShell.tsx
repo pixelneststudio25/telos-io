@@ -28,11 +28,12 @@ import { toKey } from '../domain/dates'
 import { isOnboarded } from '../domain/onboarding'
 import { buildDay, makeCtx } from '../domain/today'
 import { doneLabel, headerProgress } from './dayProgress'
+export const HabitsScreen = lazyScreen(() => import('./habits/HabitsScreen').then((m) => m.HabitsScreen))
+export const ProgressScreen = lazyScreen(() => import('./progress/ProgressScreen').then((m) => m.ProgressScreen))
 const BootRestore = lazy(() => import('./BootRestore').then((m) => ({ default: m.BootRestore })))
 const OnboardingFlow = lazy(() => import('./onboarding/OnboardingFlow').then((m) => ({ default: m.OnboardingFlow })))
 const YouScreen = lazy(() => import('./you/YouScreen').then((m) => ({ default: m.YouScreen })))
-import { ProgressScreen } from './progress/ProgressScreen'
-import { HabitsScreen } from './habits/HabitsScreen'
+import { lazyScreen } from './lazyScreen'
 import { TodayScreen } from './today/TodayScreen'
 import { ChallengeCloseout } from './challenges/ChallengeCloseout'
 import { useReflect } from './reflect/useReflect'
@@ -60,7 +61,7 @@ const BadgeCeremony = lazy(() => import('./rewards/BadgeCeremony').then((m) => (
 const AddHabitSheet = lazy(() => import('./add/AddHabitSheet').then((module) => ({ default: module.AddHabitSheet })))
 
 /** A designed brand beat on a cold start. Longer loads keep the splash until data and fonts are ready. */
-const SPLASH_MIN_MS = 700
+const SPLASH_MIN_MS = 300
 
 const NOTICE = 'pointer-events-auto flex w-full max-w-[440px] items-center gap-3 rounded-card border border-[var(--line)] bg-surface py-3 pl-4 pr-3 text-sm font-medium text-ink shadow-[var(--shadow-float)]'
 
@@ -327,6 +328,12 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
     if (choice === 'install') setInstallOpen(true)
     else { markNotifyAsked(); setNotifyOpen(true) }
   }, [live.challenges, live.settings.remindersOn, adding, replaying, tourShowing, maybeCelebrate])
+
+  // Fetch the other tabs once the first screen has settled, so switching stays instant.
+  useEffect(() => {
+    const t = setTimeout(() => { void HabitsScreen.preload().catch(() => {}); void ProgressScreen.preload().catch(() => {}) }, 1200)
+    return () => clearTimeout(t)
+  }, [])
 
   useEffect(() => {
     if (!askSetup || onboarded) return

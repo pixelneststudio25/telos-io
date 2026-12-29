@@ -53,3 +53,9 @@ afterEach(() => { if (storageWorks()) localStorage.clear() })
  */
 const PUSH_ENV = ['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY', 'VITE_VAPID_PUBLIC_KEY']
 beforeEach(() => { for (const k of PUSH_ENV) vi.stubEnv(k, '') })
+
+// The app fetches some tabs on demand. Load them first so tests can switch tabs without waiting.
+if (typeof window !== 'undefined') {
+  const { beforeAll } = await import('vitest')
+  beforeAll(async () => { const s = await import('../src/app/AppShell'); await Promise.all([s.HabitsScreen.preload(), s.ProgressScreen.preload()]) })
+}
