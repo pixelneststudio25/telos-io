@@ -16,6 +16,6 @@ if (isNative()) void import('./lib/nativeShell').then((s) => s.startNativeShell(
 
 createRoot(document.getElementById('root')!).render(<StrictMode>
     <LazyMotion features={() => import('./motion/features').then((r) => r.default)} strict>
-      <AppShell />
+      <AppShell askSetup />
     </LazyMotion>
   </StrictMode>)

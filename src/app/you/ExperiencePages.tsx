@@ -68,8 +68,8 @@ export function AppearancePage({ store, theme, faithQuotes = false }: { store: S
       ))}
     </div>
     <label className="flex min-h-14 items-center justify-between gap-4 pb-8">
-      <span><span className="block text-[16px] font-semibold">Faith quotes</span><span className="block text-[13px] leading-5 text-muted">Include Bible verses among the quotes on Today.</span></span>
-      <input type="checkbox" role="switch" checked={faithQuotes} onChange={(e) => void store.updateSettings({ faithQuotes: e.target.checked })} className="size-6 shrink-0" />
+      <span><span className="block text-[16px] font-semibold">Christian mode</span><span className="block text-[13px] leading-5 text-muted">Bible verses among your quotes.</span></span>
+      <input type="checkbox" role="switch" checked={faithQuotes} onChange={(e) => void store.updateSettings({ christian: e.target.checked, faithQuotes: e.target.checked })} className="size-6 shrink-0" />
     </label>
   </>)
 }

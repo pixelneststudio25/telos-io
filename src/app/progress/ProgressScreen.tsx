@@ -76,6 +76,8 @@ function Hero({ s, onlyWeekly, item }: { s: RangeStats; onlyWeekly: boolean; ite
 
 type Page = { kind: 'list' } | { kind: 'challenge'; id: string } | { kind: 'history' } | { kind: 'highlights' }
 
+const GratitudeHistory = lazy(() => import('../christian/GratitudeHistory').then((m) => ({ default: m.GratitudeHistory })))
+
 export function ProgressScreen({ goTo, progress, todayLabel, data, today, onOpenHabit, store, openChallengeId, onOpenedChallenge }: {
   goTo: (t: TabId) => void; progress?: HeaderProgress; todayLabel?: string; data: Data; today: DateKey
   /** Opens a habit's detail. Used by the per-habit bars. */
@@ -162,6 +164,7 @@ export function ProgressScreen({ goTo, progress, todayLabel, data, today, onOpen
               <LevelCard data={data} />
               <BadgesCard badges={badges} progress={badgeDays} userName={data.settings.name.trim() || undefined} />
               <YearCard data={data} today={today} />
+              <Suspense fallback={null}><GratitudeHistory reflections={data.reflections} /></Suspense>
             </m.div>
           </m.div>
         </>

@@ -9,7 +9,7 @@ import { pushLayer } from '../lib/backstack'
 import type { YouPageId } from './you/pages'
 
 export interface DrawerProps {
-  name: string; email?: string; photo?: string; settings: Pick<Settings, 'theme' | 'remindersOn' | 'sound' | 'faithQuotes'>
+  name: string; email?: string; photo?: string; settings: Pick<Settings, 'theme' | 'remindersOn' | 'sound' | 'christian'>
   onChange: (patch: Partial<Settings>) => void
   onReminders: () => void
   /** null opens the You tab itself. */
@@ -85,7 +85,7 @@ function Panel({ name, email, photo, settings, onChange, onReminders, onOpen, on
         <div className="shrink-0 rounded-2xl bg-surface">
           <div className={row}><span className="text-[15px]">Reminders</span><Toggle label="Reminders" checked={settings.remindersOn} onChange={() => { if (settings.remindersOn) onChange({ remindersOn: false }); else leave(onReminders) }} /></div>
           <div className={row}><span className="text-[15px]">Sound</span><Toggle label="Sound" checked={settings.sound} onChange={() => onChange({ sound: !settings.sound })} /></div>
-          <div className={row}><span className="text-[15px]">Faith quotes</span><Toggle label="Faith quotes" checked={!!settings.faithQuotes} onChange={() => onChange({ faithQuotes: !settings.faithQuotes })} /></div>
+          <div className={row}><span className="text-[15px]">Christian mode</span><Toggle label="Christian mode" checked={!!settings.christian} onChange={() => onChange({ christian: !settings.christian, faithQuotes: !settings.christian })} /></div>
         </div>
 
         <nav className="shrink-0 rounded-2xl bg-surface py-1">

@@ -24,7 +24,7 @@ export const PROMPTS: Prompt[] = [
 export const promptById = (id: string): Prompt | undefined => PROMPTS.find((p) => p.id === id)
 export const DAY_PROMPTS = PROMPTS.filter((p) => p.moment === 'day')
 /** The title of an answer's prompt; an id this version does not know (from a newer app) reads as plain "Reflection". */
-export const promptTitle = (id: string) => promptById(id)?.title ?? 'Reflection'
+export const promptTitle = (id: string) => promptById(id)?.title ?? (id === 'gratitude' ? 'Gratitude' : 'Reflection')
 
 export const dayPrompt = (date: DateKey): Prompt => promptById(dayPromptId(date))!
 

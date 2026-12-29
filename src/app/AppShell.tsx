@@ -49,6 +49,7 @@ import { InstallPrompt } from './InstallPrompt'
 import { NotifyAsk } from './NotifyAsk'
 import { runLaunchShortcut } from './shortcuts'
 import { startTour, tourActive } from '../lib/tour'
+const SetupQuestions = lazy(() => import('./christian/SetupQuestions').then((m) => ({ default: m.SetupQuestions })))
 const Tour = lazy(() => import('./tour/Tour').then((m) => ({ default: m.Tour })))
 const QuoteMomentHost = lazy(() => import('./rewards/QuoteMoment'))
 const Moment = lazy(() => import('../components/Moment').then((m) => ({ default: m.Moment })))
@@ -115,7 +116,7 @@ function TestTools({ store, onDone }: { store: Store; onDone: () => void }) {
   </div>
 }
 
-function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: TimerState | null; revealed: boolean }) {
+function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Data; timer: TimerState | null; revealed: boolean; askSetup: boolean }) {
   const toast = useToast()
   /** True when this launch began in setup, so the app fades in once setup is done instead of cutting. */
   const cameFromSetup = useRef(!isOnboarded(data))
@@ -191,6 +192,8 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
   const todayView = useMemo(() => buildDay(live, todayKey, todayKey, makeCtx(live)), [live, todayKey])
   const progress = headerProgress(todayView)
   const todayLabel = doneLabel(todayView, false, ' today')
+  const [pickingFaith, setPickingFaith] = useState(false)
+  const asking = askSetup && onboarded && settings.christian === undefined
 
   // Setup marks the tour just before it saves, so it is there the moment the app appears.
   useEffect(() => { if (onboarded) setTourOn(tourActive()) }, [onboarded])
@@ -322,6 +325,13 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
     else { markNotifyAsked(); setNotifyOpen(true) }
   }, [live.challenges, live.settings.remindersOn, adding, replaying, tourShowing, maybeCelebrate])
 
+  // Switching Christian mode on later offers the habit list once.
+  const wasChristian = useRef(settings.christian)
+  useEffect(() => {
+    if (askSetup && wasChristian.current === false && settings.christian && !live.habits.some((h) => h.ritual)) setPickingFaith(true)
+    wasChristian.current = settings.christian
+  }, [askSetup, settings.christian, live.habits])
+
   const closeAdd = useCallback(() => { setAdding(false); setEditing(null); setTemporarySeasonId('') }, [])
   const openAdd = useCallback(() => { setEditing(null); setTemporarySeasonId(''); setHasOpenedAdd(true); setAdding(true) }, [])
   const edit = useCallback((id: string) => { setEditing(id); setTemporarySeasonId(''); setHasOpenedAdd(true); setAdding(true) }, [])
@@ -361,7 +371,8 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
         words={{ medal: String(levelUp.to), headline: `Level ${levelUp.to}`, sub: 'Every completed habit counts.' }} userName={settings.name.trim() || undefined} onClose={closeLevelUp} /></Suspense>}
       {settings.reward !== 'quiet' && <Suspense fallback={null}><QuoteMomentHost data={live} today={todayKey} perfect={todayView.total > 0 && todayView.done >= todayView.total} blocked={rewardBlocked || !!ceremony?.open || !!levelUp} rewardFirst={maybeCelebrate} ready={rewardsReady} /></Suspense>}
       {ceremony && settings.reward !== 'quiet' && <Suspense fallback={null}><BadgeCeremony open={ceremony.open} plan={ceremony.plan} reward={settings.reward} haptics={settings.haptics} sound={settings.sound} userName={settings.name.trim() || undefined} onClose={closeCeremony} onSeeAll={() => { closeCeremony(); setTab('progress') }} /></Suspense>}
-      {tourOn && <Suspense fallback={null}><Tour key={tourRun} screen={tab} doneToday={todayView.done} adding={adding} reward={settings.reward} blocked={replaying} onVisible={setTourShowing} onEnd={() => { setTourOn(false); setTourShowing(false) }} /></Suspense>}
+      {(asking || pickingFaith) && <Suspense fallback={null}><SetupQuestions store={store} onlyHabits={!asking} onDone={() => setPickingFaith(false)} /></Suspense>}
+      {tourOn && !asking && <Suspense fallback={null}><Tour key={tourRun} screen={tab} doneToday={todayView.done} adding={adding} reward={settings.reward} blocked={replaying} onVisible={setTourShowing} onEnd={() => { setTourOn(false); setTourShowing(false) }} /></Suspense>}
       <Fab hidden={inner || dir === 'down' || tab === 'progress' || tab === 'you' || (tab === 'habits' && habitsSub)} open={adding} side={settings.addSide} onClick={adding ? closeAdd : openAdd} />
       {import.meta.env.DEV && <Sheet open={testToolsOpen} onClose={() => setTestToolsOpen(false)} title="Test data" footer={<button type="button" onClick={() => setTestToolsOpen(false)} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink">Close</button>}><TestTools store={store} onDone={() => setTestToolsOpen(false)} /></Sheet>}
       {replaying && <Suspense fallback={null}><OnboardingFlow store={store} mode="replay" onClose={() => setReplaying(false)} /></Suspense>}
@@ -370,7 +381,7 @@ function Ready({ db, data, timer, revealed }: { db: TelosDB; data: Data; timer: 
   )
 }
 
-export function AppShell() {
+export function AppShell({ askSetup = false }: { askSetup?: boolean }) {
   const { state, retry } = useBoot()
   const [minDone, setMinDone] = useState(false)
   useEffect(() => { const t = setTimeout(() => setMinDone(true), SPLASH_MIN_MS); return () => clearTimeout(t) }, [])
@@ -392,7 +403,7 @@ export function AppShell() {
           </main>
         </div>
       )}
-      {state.status === 'ready' && <Ready db={state.db} data={state.data} timer={state.timer} revealed={ready} />}
+      {state.status === 'ready' && <Ready db={state.db} data={state.data} timer={state.timer} revealed={ready} askSetup={askSetup} />}
       <Splash visible={!ready} />
     </ToastProvider>
   )

@@ -1,0 +1,28 @@
+export interface Confession { id: string; text: string; ref?: string; verse?: string }
+
+/** The owner's confessions. Verse text is from the World English Bible (public domain). */
+export const CONFESSIONS: readonly Confession[] = [
+  {"id": "c1", "text": "I am crucified with Christ; it is no longer I who live, but Christ who lives in me.", "ref": "Galatians 2:20", "verse": "I have been crucified with Christ, and it is no longer I who live, but Christ lives in me. That life which I now live in the flesh, I live by faith in the Son of God, who loved me, and gave himself up for me."},
+  {"id": "c2", "text": "I am the righteousness of God in Christ Jesus.", "ref": "2 Corinthians 5:21", "verse": "For him who knew no sin he made to be sin on our behalf; so that in him we might become the righteousness of God."},
+  {"id": "c3", "text": "I am a new creation; old things have passed away, all things have become new.", "ref": "2 Corinthians 5:17", "verse": "Therefore if anyone is in Christ, he is a new creation. The old things have passed away. Behold, all things have become new."},
+  {"id": "c4", "text": "I am a child of God.", "ref": "John 1:12", "verse": "But as many as received him, to them he gave the right to become God’s children, to those who believe in his name"},
+  {"id": "c5", "text": "I am a citizen of heaven.", "ref": "Philippians 3:20", "verse": "For our citizenship is in heaven, from where we also wait for a Savior, the Lord Jesus Christ"},
+  {"id": "c6", "text": "I am seated with Christ in heavenly places.", "ref": "Ephesians 2:6", "verse": "and raised us up with him, and made us to sit with him in the heavenly places in Christ Jesus"},
+  {"id": "c7", "text": "As Jesus is, so am I in this world.", "ref": "1 John 4:17", "verse": "In this love has been made perfect among us, that we may have boldness in the day of judgment, because as he is, even so we are in this world."},
+  {"id": "c8", "text": "I have been cleansed, forgiven, and made new.", "ref": "1 Corinthians 6:11", "verse": "Some of you were such, but you were washed. But you were sanctified. But you were justified in the name of the Lord Jesus, and in the Spirit of our God."},
+  {"id": "c9", "text": "I am not condemned by God.", "ref": "Romans 8:1", "verse": "There is therefore now no condemnation to those who are in Christ Jesus, who don’t walk according to the flesh, but according to the Spirit."},
+  {"id": "c10", "text": "I am holy and blameless in God’s sight.", "ref": "Colossians 1:22", "verse": "yet now he has reconciled in the body of his flesh through death, to present you holy and without defect and blameless before him"},
+  {"id": "c11", "text": "I consider myself dead to sin and alive to God in Christ.", "ref": "Romans 6:11", "verse": "Thus consider yourselves also to be dead to sin, but alive to God in Christ Jesus our Lord."},
+  {"id": "c12", "text": "In Jesus, I am thoroughly loved, adored, treasured, and worthy to receive all His blessings.", "ref": "John 17:23", "verse": "I in them, and you in me, that they may be perfected into one; that the world may know that you sent me and loved them, even as you loved me."},
+  {"id": "c13", "text": "With Jesus, I am an heir of all things; what belongs to Him now also belongs to me.", "ref": "Romans 8:17", "verse": "and if children, then heirs: heirs of God and joint heirs with Christ, if indeed we suffer with him, that we may also be glorified with him."},
+  {"id": "c14", "text": "I have been blessed with every spiritual blessing.", "ref": "Ephesians 1:3", "verse": "Blessed be the God and Father of our Lord Jesus Christ, who has blessed us with every spiritual blessing in the heavenly places in Christ"},
+  {"id": "c15", "text": "I am in Christ, therefore all of God’s promises apply to me.", "ref": "2 Corinthians 1:20", "verse": "For however many are the promises of God, in him is the “Yes.” Therefore also through him is the “Amen”, to the glory of God through us."},
+  {"id": "c16", "text": "I am full of power by the Holy Spirit.", "ref": "Acts 1:8", "verse": "But you will receive power when the Holy Spirit has come upon you. You will be witnesses to me in Jerusalem, in all Judea and Samaria, and to the uttermost parts of the earth."},
+  {"id": "c17", "text": "I have authority to trample over all the powers of the enemy.", "ref": "Luke 10:19", "verse": "Behold, I give you authority to tread on serpents and scorpions, and over all the power of the enemy. Nothing will in any way hurt you."},
+  {"id": "c18", "text": "I live under supernatural protection.", "ref": "Psalm 91:11", "verse": "For he will put his angels in charge of you, to guard you in all your ways."},
+  {"id": "c19", "text": "Like Jesus, I walk in ever-increasing favor.", "ref": "Luke 2:52", "verse": "And Jesus increased in wisdom and stature, and in favor with God and men."},
+  {"id": "c20", "text": "I walk in divine health.", "ref": "1 Peter 2:24", "verse": "He himself bore our sins in his body on the tree, that we, having died to sins, might live to righteousness. You were healed by his wounds."},
+  {"id": "c21", "text": "Goodness and mercy follow me everywhere.", "ref": "Psalm 23:6", "verse": "Surely goodness and loving kindness shall follow me all the days of my life, and I will dwell in Yahweh’s house forever."},
+  {"id": "c22", "text": "It is God who is at work in me to will and to work His good pleasure.", "ref": "Philippians 2:13", "verse": "For it is God who works in you both to will and to work, for his good pleasure."},
+  {"id": "c23", "text": "This is the day the Lord has made; I will rejoice and be glad in it.", "ref": "Psalm 118:24", "verse": "This is the day that Yahweh has made. We will rejoice and be glad in it!"},
+]

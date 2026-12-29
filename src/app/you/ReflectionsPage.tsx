@@ -1,10 +1,11 @@
 import { lazy, Suspense, useState } from 'react'
+import { buildFaithHabits } from '../../domain/christian'
 import { useToast } from '../../components/Toast'
 import { reflectionFor } from '../../domain/reflectMoments'
 import { dayPrompt, promptTitle } from '../../domain/reflectPrompts'
 import type { Data, DateKey, Reflection } from '../../domain/types'
 import type { Store } from '../../state/store'
-import { fmtDate, MenuButton, surface } from '../habits/ui'
+import { fmtDate, MenuButton, newId, surface } from '../habits/ui'
 
 const ReflectionSheet = lazy(() => import('../reflect/ReflectionSheet').then((m) => ({ default: m.ReflectionSheet })))
 
@@ -32,6 +33,10 @@ export function ReflectionsPage({ store, data, today }: { store: Store; data: Da
         {todays && <p data-testid="reflect-today-answer" className="mt-2 whitespace-pre-wrap text-[15px] leading-[22px] text-muted">{todays.text}</p>}
         <button type="button" onClick={() => setTarget({ promptId: prompt.id, date: today, existing: todays })} className="mt-4 h-12 w-full btn btn-primary">{todays ? 'Edit' : 'Write'}</button>
       </section>
+      {!data.habits.some((h) => h.ritual === 'gratitude' && !h.archivedAt) && <button type="button" className="mt-3 min-h-12 w-full rounded-control bg-tint font-semibold" onClick={() => {
+        for (const h of buildFaithHabits(['gratitude'], data.habits, today, newId)) store.addHabit(h)
+        toast({ message: 'Gratitude journal added to Today' })
+      }}>Add a gratitude journal habit</button>}
       <div data-testid="reflect-list" className="mt-6 space-y-2">
         {list.length === 0
           ? <p className="px-1 text-sm leading-5 text-muted">No reflections yet. A few honest lines now and then show what helps and what gets in the way.</p>

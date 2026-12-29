@@ -47,6 +47,8 @@ import { hourLabel } from './HabitRow'
 const relative = (key: string, today: string) =>
   key === today ? 'Today' : key === addDays(today, -1) ? 'Yesterday' : key === addDays(today, 1) ? 'Tomorrow' : fromKey(key).toLocaleDateString('en-US', { weekday: 'long' })
 
+const RitualSheet = lazy(() => import('../christian/RitualSheet'))
+
 export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = false, onTestTools, onOpenChallenge, onCompletion, completionDelayMs = 1500, onOpenPaused }: { store: Store; goTo: (t: TabId) => void; onCreate: () => void; onEdit: (id: string) => void; showTestTools?: boolean; onTestTools?: () => void; onOpenChallenge?: (id: string) => void; onCompletion?: () => void; completionDelayMs?: number; onOpenPaused?: () => void }) {
   const { data, timer } = useStore(store)
   const settings = data.settings
@@ -131,8 +133,21 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
     return () => { delete document.documentElement.dataset.pastDay }
   }, [isToday])
 
+  const [ritual, setRitual] = useState<{ habit: Habit; date: string } | null>(null)
+  /** A ritual habit that is not yet done opens its screen; finishing there ticks it. */
+  const openRitual = (h: Habit) => { if (!h.ritual || ctx.log(h.id, date)?.done) return false; setRitual({ habit: h, date }); return true }
+  const finishRitual = () => {
+    if (!ritual) return
+    const { habit, date: on } = ritual
+    if (!ctx.log(habit.id, on)?.done) store.toggleDone(habit, on)
+    haptic(settings.haptics, 'success')
+    toast({ message: `${habit.name} done` })
+    setRitual(null)
+  }
+
   const apiImpl: RowApi = {
     toggle: (h) => {
+      if (openRitual(h)) return
       const before = store.snapshotLog(h, date)
       const on = store.toggleDone(h, date)
       haptic(settings.haptics, 'tick')
@@ -140,6 +155,7 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
       if (on) toast({ message: `${h.name} done`, action: { label: 'Undo', onClick: () => store.restoreLog(h, date, before) } })
     },
     complete: (h) => {
+      if (openRitual(h)) return
       const before = store.snapshotLog(h, date)
       store.completeHabit(h, date, Date.now())
       haptic(settings.haptics, 'success')
@@ -323,6 +339,7 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
         </Suspense>
       )}
       {reflect.sheet}
+      {ritual && <Suspense fallback={null}><RitualSheet kind={ritual.habit.ritual!} date={ritual.date} store={store} onDone={finishRitual} onClose={() => setRitual(null)} /></Suspense>}
       <MonthSheet open={monthOpen} onClose={() => setMonthOpen(false)} selected={date} today={today} data={data} onPick={go} />
       <DayCompleteSweep fire={sweep} />
     </Screen>

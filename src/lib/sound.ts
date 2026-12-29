@@ -1,6 +1,6 @@
 /**
  * Synthesized sounds (Web Audio, no asset files). Off by default; the caller passes `settings.sound`.
- * Three sounds: a soft completion, a rising milestone and a double timer chime. Quiet by design (peak gain 0.12).
+ * Three sounds: a soft completion, a rising milestone and a double timer chime. Bright but never harsh (peak gain 0.3).
  * Browsers only let audio start after a tap, so a play that happens before one is silently skipped.
  * Dependency-free so it adds almost nothing to the first load.
  */
@@ -10,7 +10,7 @@ interface Note { f: number; at: number; dur: number; gain?: number }
 
 /** Frequencies in Hz, start offset and length in seconds. */
 export const SOUNDS: Record<SoundKind, Note[]> = {
-  complete: [{ f: 659.25, at: 0, dur: 0.14 }, { f: 880, at: 0.07, dur: 0.22 }],
+  complete: [{ f: 659.25, at: 0, dur: 0.14 }, { f: 880, at: 0.07, dur: 0.16 }, { f: 1318.51, at: 0.14, dur: 0.3 }],
   milestone: [{ f: 523.25, at: 0, dur: 0.18 }, { f: 659.25, at: 0.12, dur: 0.18 }, { f: 783.99, at: 0.24, dur: 0.18 }, { f: 1046.5, at: 0.36, dur: 0.45, gain: 0.1 }],
   cinematic: [{ f: 261.63, at: 0, dur: 1.2, gain: 0.08 }, { f: 523.25, at: 0.3, dur: 0.3 }, { f: 659.25, at: 0.55, dur: 0.3 }, { f: 783.99, at: 0.8, dur: 0.3 }, { f: 1046.5, at: 1.1, dur: 0.9, gain: 0.1 }],
   timer: [{ f: 880, at: 0, dur: 0.2 }, { f: 880, at: 0.32, dur: 0.2 }],
@@ -39,8 +39,8 @@ export function playSound(enabled: boolean, kind: SoundKind): boolean {
     for (const n of SOUNDS[kind]) {
       const osc = c.createOscillator()
       const amp = c.createGain()
-      const peak = n.gain ?? 0.12
-      osc.type = 'sine'
+      const peak = (n.gain ?? 0.12) * 2.5
+      osc.type = 'triangle'
       osc.frequency.value = n.f
       amp.gain.setValueAtTime(0.0001, t0 + n.at)
       amp.gain.exponentialRampToValueAtTime(peak, t0 + n.at + 0.015)

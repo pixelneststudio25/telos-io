@@ -18,7 +18,11 @@ export interface ChecklistItem {
   order: number
 }
 
+/** A habit that opens its own screen instead of simply being ticked. */
+export type Ritual = 'confessions' | 'gratitude'
+
 export interface Habit {
+  ritual?: Ritual
   id: string
   name: string
   type: HabitType
@@ -140,6 +144,10 @@ export interface Settings {
   historyFrom?: DateKey
   /** Pass 17. Include Bible verses among the quotes. Off unless switched on. */
   faithQuotes?: boolean
+  /** Absent until the person has answered. */
+  christian?: boolean
+  confessionsHidden?: string[]
+  confessionsOwn?: { id: string; text: string }[]
 }
 
 /** The badges and level the person has already seen celebrated. Ids are plain strings so a newer app's badge never breaks an older one. */

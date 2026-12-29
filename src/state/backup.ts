@@ -15,6 +15,7 @@ const habit = z.object({
   seasonId: z.string().optional(), intention: z.string().optional(), cue: z.string().optional(),
   archiveAtSeasonEnd: z.boolean().optional(), seasonAutoArchive: z.object({ seasonId: z.string(), date: key }).optional(),
   pauses: z.array(z.object({ from: key, to: key.optional() })).optional(), order: z.number(),
+  ritual: z.enum(['confessions', 'gratitude']).optional(),
 })
 const log = z.object({ habitId: z.string(), date: key, done: z.boolean(), value: z.number().optional(), seconds: z.number().optional(), skipped: z.boolean().optional(), items: z.array(z.string()).optional(), snoozedTo: z.number().int().min(0).max(23).optional() })
 const settings = z.object({
@@ -32,6 +33,7 @@ const settings = z.object({
   // Added with Fresh start. Optional, so the backup version stays 7.
   historyFrom: key.optional(),
   faithQuotes: z.boolean().optional(),
+  christian: z.boolean().optional(), confessionsHidden: z.array(z.string()).optional(), confessionsOwn: z.array(z.object({ id: z.string(), text: z.string() })).optional(),
 })
 const habitNote = z.object({ id: z.string(), habitId: z.string(), date: key, text: z.string(), createdAt: z.string(), updatedAt: z.string(), deletedAt: z.string().nullable().optional() })
 // Text is capped like the app caps it. promptId is a plain string, so a prompt added by a newer app still restores.
