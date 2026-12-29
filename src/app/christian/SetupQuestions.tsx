@@ -1,4 +1,8 @@
+import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
+import photo from '../../assets/bg-peak.webp'
+import { Icon, type IconName } from '../../icons'
+import { slideStep } from '../../motion/tokens'
 import { buildFaithHabits, FAITH_HABITS } from '../../domain/christian'
 import { toKey } from '../../domain/dates'
 import type { Settings } from '../../domain/types'
@@ -8,7 +12,19 @@ import { newId } from '../habits/ui'
 
 type Step = 'faith' | 'habits' | 'reminders' | 'theme'
 
-const choice = 'min-h-14 w-full rounded-control bg-surface px-4 text-left font-semibold ring-1 ring-[var(--line)] active:scale-[.98] disabled:opacity-40'
+const ORDER: Step[] = ['faith', 'habits', 'reminders', 'theme']
+
+/** One answer: an icon, what it is, and a line on what happens. */
+function Choice({ icon, title, note, onClick, disabled, selected }: { icon: IconName; title: string; note?: string; onClick: () => void; disabled?: boolean; selected?: boolean }) {
+  return (
+    <button type="button" aria-label={title} disabled={disabled} onClick={onClick}
+      className={`flex min-h-[68px] w-full items-center gap-4 rounded-[18px] bg-surface px-4 text-left ring-2 ring-inset transition active:scale-[.97] ${selected ? 'ring-[var(--accent)]' : 'ring-[var(--line)]'}`}>
+      <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-full bg-tint text-accent"><Icon name={icon} size={22} /></span>
+      <span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold">{title}</span>{note && <span className="block text-[13px] leading-4 text-muted">{note}</span>}</span>
+      <span aria-hidden="true" className="text-muted"><Icon name="chevronRight" size={18} /></span>
+    </button>
+  )
+}
 
 /** Three short questions after setup. With `onlyHabits` it is just the Christian habit list, for switching the mode on later. */
 export function SetupQuestions({ store, onDone, onlyHabits = false }: { store: Store; onDone: () => void; onlyHabits?: boolean }) {
@@ -17,6 +33,9 @@ export function SetupQuestions({ store, onDone, onlyHabits = false }: { store: S
   const [picked, setPicked] = useState<string[]>(() => FAITH_HABITS.filter((h) => h.on).map((h) => h.id))
   const [time, setTime] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [dir, setDir] = useState<1 | -1>(1)
+  const reduced = useReducedMotion()
+  const go = (next: Step) => { setDir(ORDER.indexOf(next) > ORDER.indexOf(step) ? 1 : -1); setStep(next) }
 
   const addHabits = () => {
     for (const h of buildFaithHabits(picked, store.getSnapshot().data.habits, toKey(new Date()), newId)) store.addHabit(h)
@@ -39,50 +58,79 @@ export function SetupQuestions({ store, onDone, onlyHabits = false }: { store: S
     setTime(t)
     if (t) void turnOnReminders(store).catch(() => {})
     else void store.updateSettings({ remindersOn: false })
-    setStep('theme')
+    go('theme')
   }
 
-  const page = (title: string, body: string, content: ReactNode) => (
-    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-[70] overflow-y-auto bg-[var(--bg)]">
-      <div className="mx-auto flex min-h-full max-w-[480px] flex-col justify-center gap-3 px-5 pb-[calc(var(--safe-b)+20px)] pt-[calc(var(--safe-t)+20px)]">
-        <h1 className="serif text-[30px] leading-[34px]">{title}</h1>
-        <p className="mb-2 text-sm leading-5 text-muted">{body}</p>
-        {content}
+  const questions = { faith: 'Are you a Christian?', habits: 'Your walk, daily', reminders: 'Want reminders?', theme: 'Light or dark?' }
+  const bodies = {
+    faith: 'Christian mode adds daily confessions, faith habits and Bible verses. If you sign in, your choice syncs to your account.',
+    habits: 'Tap to add or remove. Start small; you can change these later.',
+    reminders: 'Pick when Telos sends your daily summary. Nothing arrives between 10 pm and 6 am.',
+    theme: 'Sound, vibration and full rewards are on. Change any of it in You.',
+  }
+  const back: Partial<Record<Step, Step>> = onlyHabits ? {} : { habits: 'faith', reminders: christian ? 'habits' : 'faith', theme: 'reminders' }
+  const answer = (yes: boolean) => { setChristian(yes); go(yes ? 'habits' : 'reminders') }
+
+  let content: ReactNode
+  if (step === 'faith') content = <>
+    <Choice icon="candle" title="Yes" note="Turn on Christian mode" onClick={() => answer(true)} />
+    <Choice icon="target" title="No" note="Keep Telos as it is" onClick={() => answer(false)} />
+    <Choice icon="moon" title="Prefer not to say" note="You can switch it on later" onClick={() => answer(false)} />
+  </>
+  else if (step === 'habits') content = <>
+    <div className="grid grid-cols-2 gap-2">
+      {FAITH_HABITS.map((h) => {
+        const on = picked.includes(h.id)
+        return (
+          <button key={h.id} type="button" role="checkbox" aria-checked={on} aria-label={h.name} onClick={() => setPicked((p) => on ? p.filter((x) => x !== h.id) : [...p, h.id])}
+            className={`relative flex min-h-[92px] flex-col items-start justify-center gap-1 rounded-[16px] bg-surface p-3 text-left ring-2 ring-inset transition active:scale-[.96] ${on ? 'ring-[var(--accent)]' : 'ring-transparent'}`}>
+            <span aria-hidden="true" className={on ? 'text-accent' : 'text-muted'}><Icon name={h.icon} size={24} /></span>
+            <span className="text-sm font-semibold leading-[18px]">{h.name}</span>
+            {(h.sunday || h.weekly) && <span className="text-xs text-muted">{h.sunday ? 'Sundays' : 'Weekly'}</span>}
+            {on && <span aria-hidden="true" className="badge-pop absolute right-2 top-2 grid size-5 place-items-center rounded-full bg-[var(--accent)] text-white"><Icon name="check" size={12} /></span>}
+          </button>
+        )
+      })}
+    </div>
+    <div className="sticky bottom-0 -mx-5 bg-[var(--bg)] px-5 py-3">
+      <button type="button" className="btn btn-primary min-h-13 w-full" onClick={() => {
+        if (!onlyHabits) { go('reminders'); return }
+        addHabits(); void store.updateSettings({ christian: true, faithQuotes: true }); onDone()
+      }}>{picked.length ? `Continue with ${picked.length}` : 'Continue without habits'}</button>
+    </div>
+  </>
+  else if (step === 'reminders') content = <>
+    <Choice icon="sunrise" title="Morning" note="7:00 am" onClick={() => remind('07:00')} />
+    <Choice icon="sunset" title="Evening" note="8:00 pm" onClick={() => remind('20:00')} />
+    <Choice icon="moon" title="No reminders" note="Turn them on any time" onClick={() => remind(null)} />
+  </>
+  else content = <>
+    <Choice icon="clock" title="Follow my phone" note="Changes when your phone does" disabled={busy} onClick={() => void finish('device')} />
+    <Choice icon="sun" title="Light" disabled={busy} onClick={() => void finish('light')} />
+    <Choice icon="moon" title="Dark" disabled={busy} onClick={() => void finish('dark')} />
+  </>
+
+  const steps: Step[] = ['faith', 'reminders', 'theme']
+  const progress = (Math.max(0, steps.indexOf(step === 'habits' ? 'faith' : step)) + 1) / steps.length
+
+  return (
+    <div role="dialog" aria-modal="true" aria-label={questions[step]} className="fixed inset-0 z-[70] overflow-y-auto overflow-x-hidden bg-[var(--bg)]">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[240px] bg-cover bg-center" style={{ backgroundImage: `linear-gradient(rgb(6 12 26 / .25), transparent 40%, var(--bg) 96%), url(${photo})` }} />
+      <div className="relative mx-auto flex min-h-full max-w-[480px] flex-col px-5 pb-[calc(var(--safe-b)+12px)] pt-[calc(var(--safe-t)+8px)]">
+        <div className="flex min-h-12 items-center gap-3">
+          {back[step] ? <button type="button" aria-label="Back" onClick={() => go(back[step]!)} className="-ml-3 grid size-12 place-items-center text-white"><Icon name="chevronLeft" /></button> : <span className="w-9" />}
+          {!onlyHabits && <div aria-hidden="true" className="h-1 flex-1 overflow-hidden rounded-full bg-white/35"><div className="h-full origin-left bg-[var(--gold)] transition-transform duration-500 ease-out" style={{ transform: `scaleX(${progress})` }} /></div>}
+          <span className="w-9" />
+        </div>
+        <div className="h-[120px] shrink-0" />
+        <AnimatePresence mode="wait" custom={dir} initial={false}>
+          <m.div key={step} custom={dir} variants={slideStep(reduced)} initial="enter" animate="center" exit="exit" className="flex flex-col gap-3">
+            <h1 className="serif text-[32px] leading-[36px]">{questions[step]}</h1>
+            <p className="mb-1 text-sm leading-5 text-muted">{bodies[step]}</p>
+            {content}
+          </m.div>
+        </AnimatePresence>
       </div>
     </div>
   )
-
-  if (step === 'faith') return page('Are you a Christian?', 'Christian mode adds daily confessions, faith habits and Bible verses. If you sign in, your choice syncs to your account.', <>
-    <button type="button" className={choice} onClick={() => { setChristian(true); setStep('habits') }}>Yes</button>
-    <button type="button" className={choice} onClick={() => { setChristian(false); setStep('reminders') }}>No</button>
-    <button type="button" className={choice} onClick={() => { setChristian(false); setStep('reminders') }}>Prefer not to say</button>
-  </>)
-
-  if (step === 'habits') return page('Your walk, daily', 'Untick anything that is too much for now. You can change these later.', <>
-    <ul className="grid gap-2">
-      {FAITH_HABITS.map((h) => (
-        <li key={h.id}><label className="flex min-h-13 items-center justify-between gap-3 rounded-control bg-surface px-4">
-          <span className="font-medium">{h.name}{(h.sunday || h.weekly) && <span className="ml-2 text-xs text-muted">{h.sunday ? 'Sundays' : 'Weekly'}</span>}</span>
-          <input type="checkbox" className="size-6 shrink-0 accent-[var(--accent)]" checked={picked.includes(h.id)}
-            onChange={() => setPicked((p) => p.includes(h.id) ? p.filter((x) => x !== h.id) : [...p, h.id])} />
-        </label></li>
-      ))}
-    </ul>
-    <button type="button" className="btn btn-primary sticky bottom-3 min-h-13 w-full" onClick={() => {
-      if (!onlyHabits) { setStep('reminders'); return }
-      addHabits(); void store.updateSettings({ christian: true, faithQuotes: true }); onDone()
-    }}>Continue</button>
-  </>)
-
-  if (step === 'reminders') return page('Want reminders?', 'Pick when Telos sends your daily summary. Nothing arrives between 10 pm and 6 am.', <>
-    <button type="button" className={choice} onClick={() => remind('07:00')}>Morning, 7:00 am</button>
-    <button type="button" className={choice} onClick={() => remind('20:00')}>Evening, 8:00 pm</button>
-    <button type="button" className={choice} onClick={() => remind(null)}>No reminders</button>
-  </>)
-
-  return page('Light or dark?', 'Sound, vibration and full rewards are on. Change any of it in You.', <>
-    {([['device', 'Follow my phone'], ['light', 'Light'], ['dark', 'Dark']] as const).map(([v, label]) => (
-      <button key={v} type="button" disabled={busy} className={choice} onClick={() => void finish(v)}>{label}</button>
-    ))}
-  </>)
 }

@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Sheet } from '../../components/Sheet'
-import { Toggle } from '../../components/Toggle'
 import { CONFESSIONS, type Confession } from '../../domain/confessions'
 import { REFLECTION_MAX, type DateKey, type Ritual } from '../../domain/types'
 import { playSound } from '../../lib/sound'
@@ -28,8 +27,6 @@ function Confessions({ date, store, onDone }: Props) {
   const [at, setAt] = useState(() => {
     try { const [d, n] = (localStorage.getItem(PROGRESS) ?? '').split('|'); return d === date ? Number(n) || 0 : 0 } catch { return 0 }
   })
-  const [manage, setManage] = useState(false)
-  const [text, setText] = useState('')
   const i = Math.min(at, Math.max(0, list.length - 1))
   const now = list[i]
   const keep = (n: number) => { setAt(n); try { localStorage.setItem(PROGRESS, `${date}|${n}`) } catch { /* storage unavailable */ } }
@@ -39,29 +36,6 @@ function Confessions({ date, store, onDone }: Props) {
     playSound(settings.sound, 'milestone')
     onDone()
   }
-  const add = () => {
-    const words = text.trim()
-    if (!words || own.length >= 30) return
-    void store.updateSettings({ confessionsOwn: [...own, { id: newId(), text: words.slice(0, 200) }] })
-    setText('')
-  }
-
-  if (manage) return (
-    <div className="grid gap-3 pb-6">
-      <input aria-label="Your confession" placeholder="I am…" className={field} value={text} maxLength={200} onChange={(e) => setText(e.target.value)} />
-      <button type="button" className="btn btn-primary min-h-12 w-full" disabled={!text.trim()} onClick={add}>Add mine</button>
-      <ul className="grid gap-1">
-        {[...own, ...CONFESSIONS].map((c) => (
-          <li key={c.id} className="flex min-h-14 items-center justify-between gap-3">
-            <span className="text-sm leading-5">{c.text}</span>
-            <Toggle label={c.text} checked={!hidden.includes(c.id)} onChange={() => void store.updateSettings({ confessionsHidden: hidden.includes(c.id) ? hidden.filter((x) => x !== c.id) : [...hidden, c.id] })} />
-          </li>
-        ))}
-      </ul>
-      <button type="button" className="min-h-12 font-semibold text-muted" onClick={() => setManage(false)}>Back to confessions</button>
-    </div>
-  )
-
   return (
     <div className="flex min-h-[55vh] flex-col pb-4 text-center">
       {now ? <>
@@ -75,7 +49,7 @@ function Confessions({ date, store, onDone }: Props) {
       </> : <p className="my-auto text-muted">Every confession is hidden.</p>}
       <div className="mt-2 flex justify-between text-sm font-semibold text-muted">
         <button type="button" className="min-h-11 px-2" disabled={i === 0} onClick={() => keep(i - 1)}>Previous</button>
-        <button type="button" className="min-h-11 px-2" onClick={() => setManage(true)}>Edit my list</button>
+        <span className="self-center px-2 text-xs font-normal">Edit this list from Habits</span>
       </div>
     </div>
   )

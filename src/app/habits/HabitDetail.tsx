@@ -1,8 +1,9 @@
+import { ConfessionList } from '../christian/ConfessionList'
 import { usePhoto } from '../../lib/photo'
 import { Button } from '../../components/Button'
 import { useScrolled } from '../../hooks/useScroll'
 import { useInnerScreen } from '../../components/inner'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, lazy, Suspense } from 'react'
 import { useToast } from '../../components/Toast'
 import { Sheet } from '../../components/Sheet'
 import { Icon } from '../../icons'
@@ -23,6 +24,8 @@ import { ConfirmSheet, HabitTile, MenuButton, rangeLabel, Section, surface, type
 
 const dayWord = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`
 
+const RitualSheet = lazy(() => import('../christian/RitualSheet'))
+
 export function HabitDetail({ habit, data, store, today, onBack, onEdit, celebrate, popBadge }: {
   habit: Habit; data: Data; store: Store; today: DateKey; onBack: () => void; onEdit: (habit: Habit) => void
   /** Returns true when a celebration took over from the toast. */
@@ -30,6 +33,7 @@ export function HabitDetail({ habit, data, store, today, onBack, onEdit, celebra
 }) {
   usePhoto('trail')
   useInnerScreen()
+  const [ritualOpen, setRitualOpen] = useState(false)
   const scrolled = useScrolled(8)
   const toast = useToast()
   const backRef = useRef<HTMLButtonElement>(null)
@@ -151,8 +155,11 @@ export function HabitDetail({ habit, data, store, today, onBack, onEdit, celebra
         ? <Button onClick={primary} className="mt-4 w-full">Resume habit</Button>
         : !scheduledToday
           ? <Button disabled className="mt-4 w-full">Not scheduled today</Button>
-          : <Button variant={doneToday ? 'secondary' : 'primary'} onClick={primary} className="mt-4 w-full">{doneToday ? 'Done today · Undo' : 'Mark today done'}</Button>)}
+          : <Button variant={doneToday ? 'secondary' : 'primary'} onClick={habit.ritual && !doneToday ? () => setRitualOpen(true) : primary} className="mt-4 w-full">{doneToday ? 'Done today · Undo' : habit.ritual === 'confessions' ? 'Say my confessions' : habit.ritual === 'gratitude' ? 'Write three things' : 'Mark today done'}</Button>)}
     </section>
+
+    {habit.ritual === 'confessions' && !archived && <ConfessionList store={store} />}
+    {ritualOpen && <Suspense fallback={null}><RitualSheet kind={habit.ritual!} date={today} store={store} onClose={() => setRitualOpen(false)} onDone={() => { setRitualOpen(false); primary() }} /></Suspense>}
 
     {(season || habit.intention || habit.cue) && <section className={`${surface} mt-4 space-y-3 p-4`}>
       {season && <div><p className="text-xs text-muted">Season</p><p className="mt-1 font-semibold">{season.name}</p><p className="text-sm text-muted">{rangeLabel(season)} · {habit.archiveAtSeasonEnd ? 'Archives at Season end' : 'Continues afterwards'}</p>{!archived && <button type="button" onClick={() => setUnassignAsk(true)} className="mt-1 min-h-11 text-sm font-semibold text-danger">Remove from Season</button>}</div>}
