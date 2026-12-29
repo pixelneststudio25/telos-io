@@ -7,10 +7,10 @@ afterEach(() => { vi.unstubAllGlobals(); localStorage.clear() })
 const active = (done: TourState['done'] = []): TourState => ({ active: true, done })
 
 describe('tour steps', () => {
-  it('are the six agreed marks, in order, with unique ids', () => {
-    expect(TOUR_STEPS.map((s) => s.id)).toEqual(['complete', 'add', 'theme', 'select', 'challenges', 'reminders'])
-    expect(new Set(TOUR_STEPS.map((s) => s.id)).size).toBe(6)
-    expect(TOUR_STEPS.map((s) => s.screen)).toEqual(['today', 'today', 'today', 'habits', 'progress', 'you'])
+  it('are the seven agreed marks, in order, with unique ids', () => {
+    expect(TOUR_STEPS.map((s) => s.id)).toEqual(['complete', 'add', 'theme', 'plan', 'select', 'challenges', 'reminders'])
+    expect(new Set(TOUR_STEPS.map((s) => s.id)).size).toBe(7)
+    expect(TOUR_STEPS.map((s) => s.screen)).toEqual(['today', 'today', 'today', 'today', 'habits', 'progress', 'you'])
   })
   it('use plain words: no exclamation marks, nothing empty', () => {
     for (const s of TOUR_STEPS) {
@@ -20,7 +20,7 @@ describe('tour steps', () => {
     }
   })
   it('match the ids the saved tour knows, in the same order', () => { expect(TOUR_STEPS.map((s) => s.id)).toEqual([...TOUR_STEP_IDS]) })
-  it('number from one', () => { expect(TOUR_STEPS.map((s) => tourPosition(s.id))).toEqual([1, 2, 3, 4, 5, 6]) })
+  it('number from one', () => { expect(TOUR_STEPS.map((s) => tourPosition(s.id))).toEqual([1, 2, 3, 4, 5, 6, 7]) })
 })
 
 describe('saved tour', () => {
@@ -62,7 +62,7 @@ describe('saved tour', () => {
   it('shows the theme mark once to someone who finished the older tour', () => {
     localStorage.setItem(TOUR_KEY, JSON.stringify({ active: false, done: ['complete', 'add', 'select', 'challenges', 'reminders'] }))
     expect(tourActive()).toBe(true)
-    completeTourStep('theme')
+    completeTourStep('theme'); completeTourStep('plan')
     expect(tourActive()).toBe(false)
   })
   it('can be cleared', () => { startTour(); clearTour(); expect(readTour()).toBeNull() })
@@ -99,7 +99,8 @@ describe('which step is next', () => {
     expect(nextTourStep(active(['add']), 'today')?.id).toBe('complete')
     expect(nextTourStep(active(['complete']), 'today')?.id).toBe('add')
     expect(nextTourStep(active(['complete', 'add']), 'today')?.id).toBe('theme')
-    expect(nextTourStep(active(['complete', 'add', 'theme']), 'today')).toBeNull()
+    expect(nextTourStep(active(['complete', 'add', 'theme']), 'today')?.id).toBe('plan')
+    expect(nextTourStep(active(['complete', 'add', 'theme', 'plan']), 'today')).toBeNull()
   })
   it('the other marks wait for their own screen and need nothing before them', () => {
     expect(nextTourStep(active(), 'habits')?.id).toBe('select')

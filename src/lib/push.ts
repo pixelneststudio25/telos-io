@@ -27,9 +27,11 @@ export function buildPushSnapshot(data: Data, timer: TimerState | null, nowMs: n
     for (let i = 0; i < 7; i++) { const k = addDays(today, i); if (isScheduled(h, k, ctx)) days.add(dow(k)) }
     return { id: h.id, ...(s.hideNames ? {} : { name: h.name }), time: h.reminder!, days: [...days].sort(), canDone: h.type === 'done' }
   })
+  const tasks = (s.plan ?? []).filter((t) => t.time && !t.done && t.date >= today).map((t) => (
+    { id: `task-${t.id}`, ...(s.hideNames ? {} : { name: t.title }), time: t.time!, days: [dow(t.date)], date: t.date, canDone: false }))
   const day = buildDay(data, today, today, ctx)
   const prefs: PushPrefs = {
-    v: 1, hideNames: s.hideNames, summaryTime: s.summaryTime, ...(s.quiet ? { quiet: s.quiet } : {}), recapDay: s.recapDay, recapTime: s.recapTime, habits,
+    v: 1, hideNames: s.hideNames, summaryTime: s.summaryTime, ...(s.quiet ? { quiet: s.quiet } : {}), recapDay: s.recapDay, recapTime: s.recapTime, habits: [...habits, ...tasks],
     today: { date: today, openCount: day.rows.filter((r) => r.state === 'open').length, doneIds: day.rows.filter((r) => r.state === 'done').map((r) => r.habit.id) },
   }
   const out: PushSnapshot = { prefs }

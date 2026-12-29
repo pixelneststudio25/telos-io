@@ -47,6 +47,7 @@ import { hourLabel } from './HabitRow'
 const relative = (key: string, today: string) =>
   key === today ? 'Today' : key === addDays(today, -1) ? 'Yesterday' : key === addDays(today, 1) ? 'Tomorrow' : fromKey(key).toLocaleDateString('en-US', { weekday: 'long' })
 
+const PlanCard = lazy(() => import('./PlanCard').then((m) => ({ default: m.PlanCard })))
 const RitualSheet = lazy(() => import('../christian/RitualSheet'))
 
 export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = false, onTestTools, onOpenChallenge, onCompletion, completionDelayMs = 1500, onOpenPaused }: { store: Store; goTo: (t: TabId) => void; onCreate: () => void; onEdit: (id: string) => void; showTestTools?: boolean; onTestTools?: () => void; onOpenChallenge?: (id: string) => void; onCompletion?: () => void; completionDelayMs?: number; onOpenPaused?: () => void }) {
@@ -275,7 +276,10 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
       {perfect && <Suspense fallback={null}><PerfectDay onDone={() => setPerfect(false)} /></Suspense>}
 
       {forceSkeleton() ? <TodaySkeleton /> : !hasHabits ? (
-        <EmptyState title="Start with one habit" body="Habits you add appear here, grouped by time of day." action="Create habit" onAction={onCreate} />
+        <>
+          <EmptyState title="Start with one habit" body="Habits you add appear here, grouped by time of day." action="Create habit" onAction={onCreate} />
+          {isToday && <Suspense fallback={null}><PlanCard store={store} today={today} /></Suspense>}
+        </>
       ) : (
         <>
           <Carousel heroComplete={complete} autoplay={{ max: 3, allowed: isToday && settings.reward !== 'quiet' && autoplayFresh, onStart: () => markAutoplayed(today) }}>
@@ -315,6 +319,7 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
               </m.div>
             </AnimatePresence>
           </div>
+          {isToday && <Suspense fallback={null}><PlanCard store={store} today={today} /></Suspense>}
           {/* Room for the floating Add button, so it never covers the last row. */}
           <div aria-hidden="true" className="h-28" />
         </>

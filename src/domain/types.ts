@@ -110,7 +110,11 @@ export interface Challenge {
 export type ClockTime = string
 export interface QuietHours { from: ClockTime; to: ClockTime }
 
+/** A one-off task for one day. It never counts towards streaks. */
+export interface PlanTask { id: string; date: DateKey; title: string; time?: ClockTime; done?: boolean }
+
 export interface Settings {
+  plan?: PlanTask[]
   name: string
   weekStart: 0 | 1
   theme: 'device' | 'light' | 'dark'

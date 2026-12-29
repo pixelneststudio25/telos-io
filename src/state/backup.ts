@@ -33,6 +33,7 @@ const settings = z.object({
   // Added with Fresh start. Optional, so the backup version stays 7.
   historyFrom: key.optional(),
   faithQuotes: z.boolean().optional(),
+  plan: z.array(z.object({ id: z.string(), date: key, title: z.string(), time: clock.optional(), done: z.boolean().optional() })).optional(),
   christian: z.boolean().optional(), confessionsHidden: z.array(z.string()).optional(), confessionsOwn: z.array(z.object({ id: z.string(), text: z.string() })).optional(),
 })
 const habitNote = z.object({ id: z.string(), habitId: z.string(), date: key, text: z.string(), createdAt: z.string(), updatedAt: z.string(), deletedAt: z.string().nullable().optional() })

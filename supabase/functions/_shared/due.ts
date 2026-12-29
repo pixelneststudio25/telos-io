@@ -8,7 +8,7 @@ export interface PushPrefs {
   recapDay: number
   recapTime: string
   /** Habits with a reminder. `days` are the weekdays (Sunday = 0) it is scheduled on, Pause already excluded. */
-  habits: { id: string; name?: string; time: string; days: number[]; canDone: boolean }[]
+  habits: { id: string; name?: string; time: string; days: number[]; canDone: boolean; /** One-off tasks: send on this date only. */ date?: string }[]
   /** What the phone knew when it last synced. Only trusted when `date` is the person's local today. */
   today: { date: string; openCount: number; doneIds: string[] }
 }
@@ -39,7 +39,7 @@ export function dueNotifications(prefs: PushPrefs, now: LocalNow): Payload[] {
   const out: Payload[] = []
   const fresh = prefs.today?.date === now.date
   for (const h of prefs.habits ?? []) {
-    if (h.time !== now.hhmm || !h.days.includes(now.dow)) continue
+    if (h.time !== now.hhmm || !h.days.includes(now.dow) || (h.date && h.date !== now.date)) continue
     if (fresh && prefs.today.doneIds.includes(h.id)) continue
     const named = !prefs.hideNames && !!h.name
     out.push({ kind: 'habit', tag: `habit-${h.id}`, habitId: h.id, canDone: h.canDone,

@@ -41,7 +41,7 @@ function Confessions({ date, store, onDone }: Props) {
   }
   const add = () => {
     const words = text.trim()
-    if (!words) return
+    if (!words || own.length >= 30) return
     void store.updateSettings({ confessionsOwn: [...own, { id: newId(), text: words.slice(0, 200) }] })
     setText('')
   }

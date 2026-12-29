@@ -8,7 +8,7 @@
  */
 export const TOUR_KEY = 'telos.tour'
 
-export const TOUR_STEP_IDS = ['complete', 'add', 'theme', 'select', 'challenges', 'reminders'] as const
+export const TOUR_STEP_IDS = ['complete', 'add', 'theme', 'plan', 'select', 'challenges', 'reminders'] as const
 export type TourStepId = typeof TOUR_STEP_IDS[number]
 
 export interface TourState {
