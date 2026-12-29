@@ -127,13 +127,13 @@ export function HabitDetail({ habit, data, store, today, onBack, onEdit, celebra
   const reached = reachedMilestones(best)
 
   return <div>
-    <header className="sticky top-0 z-[2] -mx-5 flex items-center justify-between gap-3 px-5 pb-1 pt-3">
+    <header className={`${scrolled ? '' : 'on-photo'} sticky top-0 z-[2] -mx-5 flex items-center justify-between gap-3 px-5 pb-1 pt-3`}>
       {/* Clear at the top of the page; once scrolled, a fade with no hard edge keeps the buttons readable. */}
       <div aria-hidden="true" className={`pointer-events-none absolute inset-x-0 -bottom-6 top-0 -z-10 bg-[linear-gradient(to_bottom,var(--bg)_55%,transparent)] transition-opacity duration-200 ${scrolled ? 'opacity-100' : 'opacity-0'}`} />
       <button ref={backRef} type="button" aria-label="Back to habits" onClick={onBack} className="-ml-3 grid size-12 shrink-0 place-items-center text-ink"><Icon name="chevronLeft" /></button>
       <MenuButton label="More actions" items={menu} />
     </header>
-      <div className="mt-3 min-w-0">
+      <div className="on-photo mt-3 min-w-0">
         <h1 className="serif break-words text-[28px] leading-[34px]">{habit.name}</h1>
         {(archived || paused) && <p className="mt-1 text-[13px] text-muted">{archived ? 'Archived · history kept' : 'Paused'}</p>}
       </div>
@@ -141,8 +141,8 @@ export function HabitDetail({ habit, data, store, today, onBack, onEdit, celebra
     <section className="mt-4">
       <div className="flex items-center gap-4">
         <HabitTile habit={habit} size="detail" />
-        <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[.06em] text-accent-text">{formatKind(habit)}</p>
+        <div className="on-photo min-w-0">
+          <p className="text-[11px] font-semibold uppercase tracking-[.06em] text-muted">{formatKind(habit)}</p>
           <p className="mt-0.5 text-[15px]">{formatSchedule(habit)}</p>
           <p className="text-[13px] text-muted">{reminderLine(habit)}</p>
         </div>

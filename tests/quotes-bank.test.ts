@@ -8,12 +8,12 @@ const firstOf = (kind: string) => bank.findIndex((x) => x.kind === kind)
 
 describe('the quote bank (runs in the build)', () => {
   it('is valid', () => { expect(validateQuotes(bank)).toEqual([]) })
-  it('has the Pass 17 shape: 327 quotes, 244 original, 75 classic, 8 proverbs, 46 faith', () => {
-    expect(bank).toHaveLength(327)
+  it('has the Pass 17 shape: 338 quotes, 244 original, 86 classic, 8 proverbs, 57 faith', () => {
+    expect(bank).toHaveLength(338)
     expect(bank.filter((x) => x.kind === 'original')).toHaveLength(244)
-    expect(bank.filter((x) => x.kind === 'classic')).toHaveLength(75)
+    expect(bank.filter((x) => x.kind === 'classic')).toHaveLength(86)
     expect(bank.filter((x) => x.kind === 'proverb')).toHaveLength(8)
-    expect(bank.filter((x) => x.faith)).toHaveLength(46)
+    expect(bank.filter((x) => x.faith)).toHaveLength(57)
   })
   it('holds back exactly the 10 classics still waiting for a wording check', () => {
     const held = bank.filter((x) => x.confidence === 'medium')

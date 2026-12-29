@@ -4391,5 +4391,148 @@
   ],
   "moment": "any",
   "faith": true
+ },
+ {
+  "id": "q328",
+  "text": "Rejoice in the Lord always! Again I will say, “Rejoice!”",
+  "author": "Philippians 4:4",
+  "source": "World English Bible",
+  "kind": "classic",
+  "confidence": "high",
+  "tone": [
+   "steady"
+  ],
+  "moment": "any",
+  "faith": true
+ },
+ {
+  "id": "q329",
+  "text": "I can do all things through Christ, who strengthens me.",
+  "author": "Philippians 4:13",
+  "source": "World English Bible",
+  "kind": "classic",
+  "confidence": "high",
+  "tone": [
+   "steady"
+  ],
+  "moment": "any",
+  "faith": true
+ },
+ {
+  "id": "q330",
+  "text": "Always rejoice.",
+  "author": "1 Thessalonians 5:16",
+  "source": "World English Bible",
+  "kind": "classic",
+  "confidence": "high",
+  "tone": [
+   "steady"
+  ],
+  "moment": "any",
+  "faith": true
+ },
+ {
+  "id": "q331",
+  "text": "Pray without ceasing.",
+  "author": "1 Thessalonians 5:17",
+  "source": "World English Bible",
+  "kind": "classic",
+  "confidence": "high",
+  "tone": [
+   "steady"
+  ],
+  "moment": "any",
+  "faith": true
+ },
+ {
+  "id": "q332",
+  "text": "In everything give thanks, for this is the will of God in Christ Jesus toward you.",
+  "author": "1 Thessalonians 5:18",
+  "source": "World English Bible",
+  "kind": "classic",
+  "confidence": "high",
+  "tone": [
+   "steady"
+  ],
+  "moment": "any",
+  "faith": true
+ },
+ {
+  "id": "q333",
+  "text": "Give thanks to Yahweh, for he is good, for his loving kindness endures forever.",
+  "author": "Psalm 118:1",
+  "source": "World English Bible",
+  "kind": "classic",
+  "confidence": "high",
+  "tone": [
+   "steady"
+  ],
+  "moment": "any",
+  "faith": true
+ },
+ {
+  "id": "q334",
+  "text": "Let all that you do be done in love.",
+  "author": "1 Corinthians 16:14",
+  "source": "World English Bible",
+  "kind": "classic",
+  "confidence": "high",
+  "tone": [
+   "steady"
+  ],
+  "moment": "any",
+  "faith": true
+ },
+ {
+  "id": "q335",
+  "text": "Jesus Christ is the same yesterday, today, and forever.",
+  "author": "Hebrews 13:8",
+  "source": "World English Bible",
+  "kind": "classic",
+  "confidence": "high",
+  "tone": [
+   "steady"
+  ],
+  "moment": "any",
+  "faith": true
+ },
+ {
+  "id": "q336",
+  "text": "You are the light of the world. A city located on a hill can’t be hidden.",
+  "author": "Matthew 5:14",
+  "source": "World English Bible",
+  "kind": "classic",
+  "confidence": "high",
+  "tone": [
+   "steady"
+  ],
+  "moment": "any",
+  "faith": true
+ },
+ {
+  "id": "q337",
+  "text": "We love him, because he first loved us.",
+  "author": "1 John 4:19",
+  "source": "World English Bible",
+  "kind": "classic",
+  "confidence": "high",
+  "tone": [
+   "steady"
+  ],
+  "moment": "any",
+  "faith": true
+ },
+ {
+  "id": "q338",
+  "text": "Set your mind on the things that are above, not on the things that are on the earth.",
+  "author": "Colossians 3:2",
+  "source": "World English Bible",
+  "kind": "classic",
+  "confidence": "high",
+  "tone": [
+   "steady"
+  ],
+  "moment": "any",
+  "faith": true
  }
 ]

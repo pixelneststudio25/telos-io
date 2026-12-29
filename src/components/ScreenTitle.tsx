@@ -21,7 +21,7 @@ export function ScreenTitle({ title, caption, action, onTitle }: { title: string
         <span className="text-base font-semibold">{title}</span>
       </m.div>, document.body)}
       <header className="mt-5 flex items-end justify-between gap-3">
-        <m.div initial={false} animate={{ opacity: scrolled ? 0 : 1 }} transition={{ duration: duration.feedback }}>
+        <m.div className="on-photo" initial={false} animate={{ opacity: scrolled ? 0 : 1 }} transition={{ duration: duration.feedback }}>
           {(() => {
             const text = (
               <m.div key={`${title}|${caption}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: duration.feedback + 0.05 }}>

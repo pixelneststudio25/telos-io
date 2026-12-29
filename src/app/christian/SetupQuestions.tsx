@@ -52,7 +52,7 @@ export function SetupQuestions({ store, onDone, onlyHabits = false }: { store: S
     </div>
   )
 
-  if (step === 'faith') return page('Are you a Christian?', 'Christian mode adds daily confessions, faith habits and Bible verses.', <>
+  if (step === 'faith') return page('Are you a Christian?', 'Christian mode adds daily confessions, faith habits and Bible verses. If you sign in, your choice syncs to your account.', <>
     <button type="button" className={choice} onClick={() => { setChristian(true); setStep('habits') }}>Yes</button>
     <button type="button" className={choice} onClick={() => { setChristian(false); setStep('reminders') }}>No</button>
     <button type="button" className={choice} onClick={() => { setChristian(false); setStep('reminders') }}>Prefer not to say</button>

@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { Toggle } from '../components/Toggle'
 import { Icon, type IconName } from '../icons'
-import { duration, ease } from '../motion/tokens'
+import { ease } from '../motion/tokens'
 import type { Settings } from '../domain/types'
 import { pushLayer } from '../lib/backstack'
 import type { YouPageId } from './you/pages'
@@ -53,12 +53,12 @@ function Panel({ name, email, photo, settings, onChange, onReminders, onOpen, on
     onClose()
   }
   const go = (page: YouPageId | null) => leave(() => onOpen(page))
-  const move = { duration: duration.move, ease: ease.out }
+  const move = { duration: 0.2, ease: ease.out }
   const row = 'flex min-h-14 items-center justify-between gap-3 px-4'
 
   return (
     <>
-      <m.div data-testid="drawer-scrim" onClick={onClose} className="sheet-scrim fixed inset-0 z-[60]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={move} />
+      <m.div data-testid="drawer-scrim" onClick={onClose} className="sheet-scrim drawer-scrim fixed inset-0 z-[60]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={move} />
       <m.div ref={ref} role="dialog" aria-modal="true" aria-label="Menu" tabIndex={-1}
         className="drawer fixed bottom-2 right-2 top-2 z-[61] flex w-[min(86vw,340px)] flex-col gap-4 overflow-y-auto px-4 pb-4 pt-[calc(var(--safe-t)+12px)] outline-none"
         initial={reduced ? { opacity: 0 } : { x: '108%' }} animate={reduced ? { opacity: 1 } : { x: 0 }} exit={reduced ? { opacity: 0 } : { x: '108%' }} transition={move}>

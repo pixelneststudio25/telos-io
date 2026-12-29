@@ -232,3 +232,9 @@ html[data-sheet-open] #page { transform: scale(.96); opacity: .85; }
 :root[data-theme="light"][data-bg="on"] .on-photo { --ink: #fff; --muted: rgb(255 255 255 / .9); color: #fff; text-shadow: 0 1px 8px rgb(3 7 18 / .55); }
 @media (prefers-color-scheme: light) { :root:not([data-theme="dark"])[data-bg="on"] .on-photo { --ink: #fff; --muted: rgb(255 255 255 / .9); color: #fff; text-shadow: 0 1px 8px rgb(3 7 18 / .55); } }
 @media (prefers-contrast: more) { :root[data-bg="on"] .on-photo { --ink: inherit; --muted: inherit; color: inherit; text-shadow: none; } }
+
+/* Habit detail has more text on the picture, so its light-mode picture reaches further down. */
+:root[data-theme="light"] .bg-photo[data-photo="trail"] { height: 330px; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .bg-photo[data-photo="trail"] { height: 330px; } }
+/* The menu's backdrop is not blurred: blurring every frame made it drag on phones. */
+.sheet-scrim.drawer-scrim { backdrop-filter: none; }

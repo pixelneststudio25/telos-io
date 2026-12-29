@@ -18,11 +18,11 @@ export function SubHeading({ title, detail, onBack, action }: { title: string; d
   return (
     <header className="mb-5 pt-3">
       <div className="flex min-h-11 items-center justify-between gap-2">
-        <button type="button" onClick={onBack} aria-label="Back" className="-ml-3 grid size-12 shrink-0 place-items-center text-ink"><Icon name="chevronLeft" /></button>
+        <button type="button" onClick={onBack} aria-label="Back" className="on-photo -ml-3 grid size-12 shrink-0 place-items-center text-ink"><Icon name="chevronLeft" /></button>
         {action}
       </div>
-      <h1 ref={heading} tabIndex={-1} className="serif mt-2 break-words text-[28px] leading-[34px] outline-none">{title}</h1>
-      {detail && <p className="mt-1 text-[13px] text-muted">{detail}</p>}
+      <h1 ref={heading} tabIndex={-1} className="on-photo serif mt-2 break-words text-[28px] leading-[34px] outline-none">{title}</h1>
+      {detail && <p className="on-photo mt-1 text-[13px] text-muted">{detail}</p>}
     </header>
   )
 }
