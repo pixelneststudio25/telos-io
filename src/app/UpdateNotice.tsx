@@ -1,12 +1,15 @@
+import { registerPlugin } from '@capacitor/core'
 import { useEffect, useState } from 'react'
 import { isNative } from '../lib/native'
 import { checkForUpdate, type Release } from '../lib/update'
 
+const Updater = registerPlugin<{ install: (o: { url: string }) => Promise<void> }>('Updater')
 const DISMISSED = 'telos.update.dismissed'
 
 /** Android app only: the web app updates itself. "Later" hides this build, not the next one. */
 export function UpdateNotice() {
   const [release, setRelease] = useState<Release | null>(null)
+  const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle')
   useEffect(() => {
     if (!isNative()) return
     let live = true
@@ -19,12 +22,13 @@ export function UpdateNotice() {
   }, [])
   if (!release) return null
   const later = () => { try { localStorage.setItem(DISMISSED, String(release.build)) } catch { /* storage unavailable */ } setRelease(null) }
+  const update = () => { setState('busy'); Updater.install({ url: release.url }).then(() => setState('idle'), () => setState('failed')) }
   return (
     <div role="region" aria-label="Update available" className="fixed inset-x-4 z-40 mx-auto max-w-[440px] rounded-[18px] bg-surface p-4 shadow-[0_18px_40px_-16px_rgb(15_27_51/0.5)] ring-1 ring-[var(--line)] bottom-[calc(var(--bottom-space)+12px)]">
       <p className="serif text-[20px] leading-6">Update available</p>
-      <p className="mt-1 text-sm text-muted">Download it and install over this one. Your data stays.</p>
+      <p className="mt-1 text-sm text-muted">{state === 'failed' ? 'That didn’t download. Check your connection and try again.' : 'Telos downloads it, then Android asks you to install. Your data stays.'}</p>
       <div className="mt-3 flex gap-2">
-        <a href={release.url} target="_blank" rel="noopener noreferrer" className="btn btn-primary grid min-h-11 flex-1 place-items-center">Download</a>
+        <button type="button" onClick={update} disabled={state === 'busy'} className="btn btn-primary min-h-11 flex-1">{state === 'busy' ? 'Downloading…' : 'Update now'}</button>
         <button type="button" onClick={later} className="min-h-11 px-4 font-semibold text-muted">Later</button>
       </div>
     </div>
