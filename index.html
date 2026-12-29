@@ -30,12 +30,12 @@
       .js #boot{display:flex}
       .js #root>[data-fallback]{display:none}
       #boot.gone{opacity:0;visibility:hidden;pointer-events:none}
-      #boot .ring{position:relative;width:184px;height:184px;display:grid;place-items:center}
-      #boot .ring i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(transparent 12%,#c99a22 60%,#ffe7a3);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(closest-side,#0000 calc(100% - 5px),#000 calc(100% - 4px));animation:boot-turn 1s linear infinite}
+      #boot .boot-spin{position:relative;width:184px;height:184px;display:grid;place-items:center}
+      #boot .boot-spin i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(transparent 12%,#c99a22 60%,#ffe7a3);-webkit-mask:radial-gradient(closest-side,#0000 calc(100% - 5px),#000 calc(100% - 4px));mask:radial-gradient(closest-side,#0000 calc(100% - 5px),#000 calc(100% - 4px));animation:boot-turn 1s linear infinite}
       #boot img{width:104px;height:104px;border-radius:50%;box-shadow:0 10px 30px rgb(0 0 0/.4)}
       #boot p{position:relative;margin:0;min-height:24px;padding:0 24px;text-align:center}
       @keyframes boot-turn{to{transform:rotate(1turn)}}
-      @media (prefers-reduced-motion:reduce){#boot .ring i{animation-duration:3s}}
+      @media (prefers-reduced-motion:reduce){#boot .boot-spin i{animation-duration:3s}}
       .boot-light #boot{background-color:#fafbfd;color:#0f1b33;text-shadow:0 1px 8px #fff}
       .boot-light #boot::before{background:rgb(250 251 253/.62)}
     </style>
@@ -49,7 +49,7 @@
   </head>
   <body>
     <div id="boot" role="status" aria-label="Loading Telos">
-      <div class="ring"><i></i><img src="/favicon.svg" alt="" /></div>
+      <div class="boot-spin"><i></i><img src="/favicon.svg" alt="" /></div>
       <p id="boot-text"></p>
     </div>
     <div id="root">
