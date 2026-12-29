@@ -94,8 +94,9 @@ export function HabitsScreen({ onSegment, onCreate, onEdit, store, onCreateTempo
     wasDetail.current = inDetail
   }, [inDetail])
 
-  const firstReset = useRef(true)
-  useEffect(() => { if (firstReset.current) { firstReset.current = false; return } closePage() }, [resetSignal, closePage])
+  // Compared by value: effects run again each time a kept tab is shown.
+  const seenReset = useRef(resetSignal)
+  useEffect(() => { if (seenReset.current === resetSignal) return; seenReset.current = resetSignal; closePage() }, [resetSignal, closePage])
 
   const selectedHabit = page.kind === 'habit' ? data.habits.find((h) => h.id === page.id) : undefined
   const selectedSeason = page.kind === 'season' ? data.seasons.find((s) => s.id === page.id) : undefined

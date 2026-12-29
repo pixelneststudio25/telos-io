@@ -4,12 +4,14 @@ import { SIGN_IN_FAILED } from '../components/GoogleButton'
 import { signInConfigured, useAccount } from '../lib/account'
 import { startTabHistory } from '../lib/backstack'
 import { recolouredDefaults } from '../domain/palette'
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Activity, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode , useLayoutEffect } from 'react'
 import { AnimatePresence, m } from 'motion/react'
 import { Fab } from '../components/Fab'
 import { Sheet } from '../components/Sheet'
 import { Nav, type TabId } from '../components/Nav'
 import { holdBoot, releaseBoot, RESTORING } from '../lib/bootScreen'
+import { hasYouTarget } from '../lib/youTarget'
+import { useKeptTabs } from './useKeptTabs'
 import { Splash } from '../components/Splash'
 import { applyTheme } from '../lib/theme'
 import { NOTICE_SLOT, ToastProvider, useToast } from '../components/Toast'
@@ -29,6 +31,8 @@ import { toKey } from '../domain/dates'
 import { isOnboarded } from '../domain/onboarding'
 import { buildDay, makeCtx } from '../domain/today'
 import { doneLabel, headerProgress } from './dayProgress'
+const TAB_ORDER: TabId[] = ['today', 'habits', 'progress', 'you']
+
 export const HabitsScreen = lazyScreen(() => import('./habits/HabitsScreen').then((m) => m.HabitsScreen))
 const YouScreen = lazyScreen(() => import('./you/YouScreen').then((m) => m.YouScreen))
 export const ProgressScreen = lazyScreen(() => import('./progress/ProgressScreen').then((m) => m.ProgressScreen))
@@ -194,6 +198,18 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
   const todayKey = toKey(new Date(minute))
   const hour = new Date(minute).getHours()
   const seasonTheme = useMemo(() => live.seasons.filter((s) => seasonStatus(s, todayKey) === 'active').sort((a, b) => b.startsAt.localeCompare(a.startsAt))[0]?.theme ?? null, [live.seasons, todayKey])
+  const fresh = (tab === 'habits' && (!!habitToOpen || pausedFirst || archivedFirst || seasonsFirst)) || (tab === 'progress' && !!challengeToOpen) || (tab === 'you' && (openAccount || hasYouTarget()))
+  const tabs = useKeptTabs(tab, inner || (tab !== 'habits' && habitsSub), fresh)
+  // Each tab keeps its own place on the page.
+  const places = useRef<Partial<Record<TabId, number>>>({})
+  useLayoutEffect(() => {
+    const el = document.getElementById('scroller')
+    if (!el) return
+    el.scrollTop = places.current[tab] ?? 0
+    const remember = () => { places.current[tab] = el.scrollTop }
+    el.addEventListener('scroll', remember, { passive: true })
+    return () => el.removeEventListener('scroll', remember)
+  }, [tab])
   const bgCtx = useMemo<BackgroundContext>(() => ({ tab, hour, habitsView, activeSeasonTheme: seasonTheme ? seasonTheme : live.seasons.some((s) => seasonStatus(s, todayKey) === 'active') ? 'fresh' : null }), [tab, hour, habitsView, seasonTheme, live.seasons, todayKey])
   const todayView = useMemo(() => buildDay(live, todayKey, todayKey, makeCtx(live)), [live, todayKey])
   const progress = headerProgress(todayView)
@@ -371,12 +387,16 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
         <OfflinePill />
         <UpdateBanner onRefresh={applyUpdate} />
         <InnerScreens.Provider value={enterInner}>
-        <m.div key={tab} initial={{ opacity: 0.4 }} animate={{ opacity: 1 }} transition={{ duration: 0.12 }}>
-        {tab === 'today' && <TodayScreen onOpenPaused={() => { setPausedFirst(true); setTab('habits') }} store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} showTestTools={import.meta.env.DEV} onTestTools={() => setTestToolsOpen(true)} onOpenChallenge={openChallenge} onCompletion={offerPrompt} completionDelayMs={INSTALL_OFFER_DELAY_MS} />}
-        {tab === 'habits' && <HabitsScreen startOnPaused={pausedFirst} onOpenedPaused={() => setPausedFirst(false)} onSegment={setHabitsView} store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} onSubpage={setHabitsSub} resetSignal={habitsReset} openHabitId={habitToOpen} onOpenedHabit={() => setHabitToOpen(null)} startOnArchived={archivedFirst} onOpenedArchived={() => setArchivedFirst(false)} startOnSeasons={seasonsFirst} onOpenedSeasons={() => setSeasonsFirst(false)} onCelebrating={setMilestoneOpen} />}
-        {tab === 'progress' && <ProgressScreen goTo={setTab} progress={progress} todayLabel={todayLabel} data={live} today={todayKey} onOpenHabit={(id) => { setHabitToOpen(id); setTab('habits') }} store={store} openChallengeId={challengeToOpen} onOpenedChallenge={() => setChallengeToOpen(null)} />}
-        {tab === 'you' && <YouScreen openAccount={openAccount} onOpenedAccount={() => setOpenAccount(false)} store={store} progress={progress} onOpenSeasons={() => { setSeasonsFirst(true); setTab('habits') }} onOpenArchived={() => { setArchivedFirst(true); setTab('habits') }} onReplaySetup={() => setReplaying(true)} onReplayTour={() => { startTour({ replay: true }); setTourRun((n) => n + 1); setTourOn(true); setTab('today') }} />}
-        </m.div>
+        {TAB_ORDER.filter((id) => tabs.kept.includes(id)).map((id) => (
+          <Activity key={`${id}-${tabs.gen[id] ?? 0}`} mode={id === tab ? 'visible' : 'hidden'}>
+            <div className="tab-in">
+              {id === 'today' && <TodayScreen onOpenPaused={() => { setPausedFirst(true); setTab('habits') }} store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} showTestTools={import.meta.env.DEV} onTestTools={() => setTestToolsOpen(true)} onOpenChallenge={openChallenge} onCompletion={offerPrompt} completionDelayMs={INSTALL_OFFER_DELAY_MS} />}
+              {id === 'habits' && <HabitsScreen startOnPaused={pausedFirst} onOpenedPaused={() => setPausedFirst(false)} onSegment={setHabitsView} store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} onSubpage={setHabitsSub} resetSignal={habitsReset} openHabitId={habitToOpen} onOpenedHabit={() => setHabitToOpen(null)} startOnArchived={archivedFirst} onOpenedArchived={() => setArchivedFirst(false)} startOnSeasons={seasonsFirst} onOpenedSeasons={() => setSeasonsFirst(false)} onCelebrating={setMilestoneOpen} />}
+              {id === 'progress' && <ProgressScreen goTo={setTab} progress={progress} todayLabel={todayLabel} data={live} today={todayKey} onOpenHabit={(id) => { setHabitToOpen(id); setTab('habits') }} store={store} openChallengeId={challengeToOpen} onOpenedChallenge={() => setChallengeToOpen(null)} />}
+              {id === 'you' && <YouScreen openAccount={openAccount} onOpenedAccount={() => setOpenAccount(false)} store={store} progress={progress} onOpenSeasons={() => { setSeasonsFirst(true); setTab('habits') }} onOpenArchived={() => { setArchivedFirst(true); setTab('habits') }} onReplaySetup={() => setReplaying(true)} onReplayTour={() => { startTour({ replay: true }); setTourRun((n) => n + 1); setTourOn(true); setTab('today') }} />}
+            </div>
+          </Activity>
+        ))}
         </InnerScreens.Provider>
       </div>
       </m.div>

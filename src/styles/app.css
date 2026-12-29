@@ -162,6 +162,9 @@ input[type="search"]:focus-visible { outline: none; }
 
 /* Photographs behind the top of each screen. The veil is the page colour, so it is navy in dark and pale in light. */
 .bg-photo { position: absolute; inset: 0 0 auto; height: min(48vh, 430px); background-size: cover; background-position: center; --k: 76%; --veil: color-mix(in srgb, var(--bg) var(--k), transparent); -webkit-mask-image: linear-gradient(#000 42%, transparent); mask-image: linear-gradient(#000 42%, transparent); animation: photo-in .2s ease; }
+/* A CSS animation restarts whenever a hidden tab is shown again. */
+.tab-in { animation: tab-in .12s ease-out; }
+@keyframes tab-in { from { opacity: .4 } }
 @keyframes photo-in { from { opacity: 0; } }
 .bg-photo[data-photo="today"] { --k: 76%; }
 .bg-photo[data-photo="habits"] { --k: 80%; }

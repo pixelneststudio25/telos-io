@@ -15,7 +15,8 @@ export const ADD_HOLD_MS = 2200
 interface Box { top: number; left: number; width: number; height: number }
 const PAD = 6
 
-const findAnchor = (id: string) => document.querySelector<HTMLElement>(`[data-tour="${id}"]`)
+// Tabs kept in the background are hidden with display: none, so skip anything inside one.
+const findAnchor = (id: string) => [...document.querySelectorAll<HTMLElement>(`[data-tour="${id}"]`)].find((el) => !el.closest('[style*="display: none"]')) ?? null
 /** A control the person can actually use right now: present, enabled and not hidden (the Add button hides while scrolling down). */
 const usable = (el: HTMLElement | null): el is HTMLElement => !!el && !(el as HTMLButtonElement).disabled && !el.closest('[aria-hidden="true"]')
 

@@ -61,7 +61,7 @@ function Panel({ name, email, photo, settings, onChange, onReminders, onOpen, on
       <m.div data-testid="drawer-scrim" onClick={onClose} className="sheet-scrim drawer-scrim fixed inset-0 z-[60]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={move} />
       <m.div ref={ref} role="dialog" aria-modal="true" aria-label="Menu" tabIndex={-1}
         className="drawer fixed bottom-2 right-2 top-2 z-[61] flex w-[min(86vw,340px)] flex-col gap-4 overflow-y-auto px-4 pb-4 pt-[calc(var(--safe-t)+12px)] outline-none"
-        initial={reduced ? { opacity: 0 } : { transform: 'translateX(108%)' }} animate={reduced ? { opacity: 1 } : { transform: 'translateX(0%)' }} exit={reduced ? { opacity: 0 } : { transform: 'translateX(108%)' }} transition={move}>
+        initial={reduced ? { opacity: 0 } : { x: '108%' }} animate={reduced ? { opacity: 1 } : { x: 0 }} exit={reduced ? { opacity: 0 } : { x: '108%' }} transition={move}>
         <div className="flex justify-end">
           <button type="button" aria-label="Close menu" onClick={onClose} className="sheet-close -mr-2 grid size-12 place-items-center rounded-full text-muted"><Icon name="close" /></button>
         </div>

@@ -7,7 +7,7 @@ export const ease = { out: [0.2, 0.8, 0.2, 1], in: [0.4, 0, 1, 1] } as const
 export const spring = {
   snappy: { type: 'spring', stiffness: 520, damping: 40 },
   soft: { type: 'spring', stiffness: 300, damping: 26 },
-  sheet: { type: 'spring', stiffness: 520, damping: 42, mass: 0.8 },
+  sheet: { type: 'spring', stiffness: 260, damping: 28 },
 } as const
 export const stagger = { rise: 0.05, step: 0.04 } as const
 
