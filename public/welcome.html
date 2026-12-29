@@ -1,17 +1,223 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Telos: your daily companion for becoming better</title>
-<meta name="description" content="Build habits, plan your day and watch yourself climb. Free on Android and the web.">
-<meta name="theme-color" content="#060c1a">
-<link rel="icon" href="/favicon.svg">
-<link rel="stylesheet" href="/land/site.css?v=2">
-<script src="/land/site.js?v=2" defer></script>
-</head>
-<body>
-<header class="bar"><a class="brand" href="#top">Telos</a><nav aria-label="Main"><a href="#features">Features</a><a href="#install">Install</a><a href="#why">Why Telos</a><a href="#feedback">Feedback</a></nav><a class="btn main" href="/install.html">Get the app</a><button class="menu" type="button" aria-label="Menu" aria-expanded="false">☰</button></header><div class="clip"><div class="scene "><div class="art" style="background-image:url(/cards/card-streak-100.webp)"></div><div class="hero"><div class="wrap two"><div class="stack"><h1>Your daily companion for becoming better.</h1><p>Build habits, plan your day and watch yourself climb. Free on Android and the web.</p><div class="btns"><a class="btn main" href="/install.html">Get it for Android</a><a class="btn" href="/?start=1">Open in browser</a></div></div><img class="phone" src="/land/today.webp" alt="Telos Today screen" width="375" height="641"></div></div></div></div><main><div id="features"><div class="wrap story"><div class="pin"><div class="screens"><img class="phone on" src="/land/today.webp" alt="Your day at a glance" width="375" height="641"><img class="phone" src="/land/habits.webp" alt="Habits that fit your life" width="375" height="641"><img class="phone" src="/land/progress.webp" alt="Watch yourself climb" width="375" height="641"><img class="phone" src="/land/share-card.webp" alt="Celebrate the milestones" width="375" height="641"></div></div><div><div class="step" data-i="0"><div><h3>Your day at a glance</h3><p>See what is done, what is left and the one-off tasks you planned.</p></div></div><div class="step" data-i="1"><div><h3>Habits that fit your life</h3><p>Daily or weekly, with streaks. Group them into a Season for weeks of focus.</p></div></div><div class="step" data-i="2"><div><h3>Watch yourself climb</h3><p>Consistency and a twelve-week view that shows good days and quiet ones honestly.</p></div></div><div class="step" data-i="3"><div><h3>Celebrate the milestones</h3><p>Level up or hold a streak and get a card worth sharing. Habit names stay private unless you choose.</p></div></div></div></div></div><div class="clip"><div class="scene "><div class="art" style="background-image:url(/land/ridge.webp)"></div><div class="wrap two block"><div class="up"><img class="phone" src="/land/confessions.webp" alt="A daily confession with its verse" width="375" height="641" loading="lazy"></div><div class="stack up"><h2>Faith, said out loud.</h2><p>Christian mode is optional. Turn it on when you want it.</p><ul class="points"><li>Daily confessions, each with its verse</li><li>A gratitude journal in the evening</li><li>Faith habits you choose yourself</li></ul></div></div></div></div><div class="wrap block"><h2 class="up">Everything else you need</h2><p>Go on, try them.</p><div class="mosaic"><div class="card up wide"><div class="head"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M3 6l1 1 2-2M3 12l1 1 2-2M3 18l1 1 2-2"/></svg></span><div><h4>Plan your day</h4><p>Tap to tick. Clears at midnight.</p></div></div><button type="button" class="demo tick" aria-pressed="false" >Call the bank</button><button type="button" class="demo tick" aria-pressed="false" >Submit the report · 1:00 PM</button><div class="out" aria-live="polite"></div></div><div class="card up "><div class="head"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 0112 0c0 6 2 7 2 8H4c0-1 2-2 2-8M10 21h4"/></svg></span><div><h4>Reminders</h4><p>Tap it to hear it.</p></div></div><button type="button" class="note" data-chime><b>Telos · now</b><br>Time to drink water</button><div class="out" aria-live="polite"></div></div><div class="card up "><div class="head"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a5 5 0 010-10 6 6 0 0111 2 4 4 0 010 8zM9 13l2 2 4-4"/></svg></span><div><h4>Works offline</h4><p>No signal? Try it.</p></div></div><button type="button" class="demo tick" aria-pressed="false" data-say="Saved on your phone, with no internet">Read ten pages</button><div class="out" aria-live="polite"></div></div><div class="card up "><div class="head"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8a8 8 0 00-14-2L4 8M4 4v4h4M4 16a8 8 0 0014 2l2-2M20 20v-4h-4"/></svg></span><div><h4>Sync</h4><p>Tick the phone, watch the computer.</p></div></div><button type="button" class="demo tick" aria-pressed="false" data-sync="1">On your phone</button><button type="button" class="demo tick" id="other" aria-pressed="false" disabled>On your computer</button><div class="out" aria-live="polite"></div></div><div class="card up "><div class="head"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 109 9 7 7 0 01-9-9z"/></svg></span><div><h4>Light or dark</h4><p>Drag to compare.</p></div></div><div class="compare"><img class="d" src="/land/habits.webp" alt="Dark mode" width="375" height="641"><img class="l" src="/land/habits-light.webp" alt="Light mode" width="375" height="641"></div><input type="range" min="0" max="100" value="50" aria-label="Compare dark and light"><div class="row"><button type="button" class="demo" data-theme-pick="100" aria-pressed="false">Dark</button><button type="button" class="demo" data-theme-pick="0" aria-pressed="false">Light</button></div><div class="out" aria-live="polite"></div></div><div class="card up full"><div class="head"><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg></span><div><h4>Backup</h4><p>Keep your own copy, any time.</p></div></div><div class="row"><button type="button" class="demo" data-backup>Save a backup</button></div><div class="out" aria-live="polite"></div></div></div></div><div class="clip"><div class="scene "><div class="art" style="background-image:url(/cards/card-challenge.webp)"></div><div class="wrap block narrow center stack up" id="install"><h2>On your phone in two minutes</h2><p>Download, allow your browser to install it, then tap Install. On iPhone or a computer, use it in the browser.</p><div class="btns" style="justify-content:center"><a class="btn main" href="/install.html">See the install guide</a><a class="btn" href="/?start=1">Open in browser</a></div></div></div></div><div class="wrap block narrow stack up" id="why"><h2>Why I built it</h2><p>As I grew older, with more responsibilities and habits to build, I needed a system to keep my daily life organised. I didn’t want to spend so long on some things that I neglected others, or simply forgot them. Consistency matters a lot, so I built Telos.</p><h3>Daniel</h3></div><div class="wrap block narrow center stack up" id="feedback"><h2>Tell me what you think</h2><p>What works, what doesn’t, what you wish it did.</p><a class="btn main" href="mailto:daniel@pixelnestdev.com?subject=Telos%20feedback">Send feedback</a></div></main>
-<footer><div class="wrap"><span>Telos by PixelNest</span><span><a href="/privacy.html">Privacy</a> &nbsp; <a href="/terms.html">Terms</a></span></div></footer>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Telos: your daily companion for becoming better</title>
+    <meta
+      name="description"
+      content="Build habits, plan your day and watch yourself climb. Free on Android and the web."
+    />
+    <meta name="theme-color" content="#060c1a" />
+    <link rel="icon" href="/favicon.svg" />
+    <link rel="stylesheet" href="/land/site.css?v=6" />
+    <script src="/land/site.js?v=6" defer></script>
+  </head>
+  <body>
+    <header class="bar">
+      <a class="brand" href="#top">Telos</a>
+      <nav aria-label="Main">
+        <a href="#features">Features</a><a href="#install">Install</a><a href="#why">Why Telos</a
+        ><a href="#feedback">Feedback</a><a class="cta" href="/install.html">Get the app</a>
+      </nav>
+      <a class="btn main" href="/install.html">Get the app</a
+      ><button class="menu" type="button" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>
+    </header>
+    <div class="clip">
+      <div class="scene">
+        <div class="art" style="background-image: url(/cards/card-streak-100.webp)"></div>
+        <div class="hero">
+          <div class="wrap two">
+            <div class="stack">
+              <h1>Your daily companion for becoming better.</h1>
+              <p>Build habits, plan your day and watch yourself climb. Free on Android and the web.</p>
+              <div class="btns">
+                <a class="btn main" href="/install.html">Get it for Android</a
+                ><a class="btn" href="/?start=1">Open in browser</a>
+              </div>
+            </div>
+            <div class="play phone" role="group" aria-label="Try it: tick the habits and climb">
+<p class="play-top">Try it</p><p class="play-day">Today</p>
+<div class="climb"><img src="/land/climb.webp?v=5" alt="A path up a mountain" width="736" height="560"><i class="you"></i><b class="count">0 of 4</b></div>
+<p class="play-msg" aria-live="polite">Tick a habit and start climbing.</p><button type="button" class="h" aria-pressed="false"><span></span>Wake up at 6</button><button type="button" class="h" aria-pressed="false"><span></span>Drink water</button><button type="button" class="h" aria-pressed="false"><span></span>Read ten pages</button><button type="button" class="h" aria-pressed="false"><span></span>Ten push-ups</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <main>
+      <div id="features"><div class="wrap story"><div class="pin"><div class="screens"><img class="phone on" src="/land/today.webp?v=6" alt="Your day at a glance" width="540" height="1200" loading="lazy"><img class="phone" src="/land/plan.webp?v=6" alt="Plan your day" width="540" height="1200" loading="lazy"><img class="phone" src="/land/habits.webp?v=6" alt="Habits that fit your life" width="540" height="1200" loading="lazy"><img class="phone" src="/land/detail-dark.webp?v=6" alt="Every habit has a story" width="540" height="1200" loading="lazy"><img class="phone" src="/land/progress.webp?v=6" alt="Watch yourself climb" width="540" height="1200" loading="lazy"></div></div><div><div class="step" data-i="0"><img class="phone" src="/land/today.webp?v=6" alt="" width="540" height="1200" loading="lazy"><div><h3>Your day at a glance</h3><p>See what is done, what is left and what comes next.</p></div></div><div class="step" data-i="1"><img class="phone" src="/land/plan.webp?v=6" alt="" width="540" height="1200" loading="lazy"><div><h3>Plan your day</h3><p>Add one-off tasks with a time. They clear when the day ends.</p></div></div><div class="step" data-i="2"><img class="phone" src="/land/habits.webp?v=6" alt="" width="540" height="1200" loading="lazy"><div><h3>Habits that fit your life</h3><p>Daily or weekly, with streaks. Group them into a Season for weeks of focus.</p></div></div><div class="step" data-i="3"><img class="phone" src="/land/detail-dark.webp?v=6" alt="" width="540" height="1200" loading="lazy"><div><h3>Every habit has a story</h3><p>Streaks, completion rate and milestone badges, habit by habit.</p></div></div><div class="step" data-i="4"><img class="phone" src="/land/progress.webp?v=6" alt="" width="540" height="1200" loading="lazy"><div><h3>Watch yourself climb</h3><p>Consistency and history that show good days and quiet ones honestly.</p><p class="big"><b data-count="86">86</b>% <span>consistency from one real week</span></p></div></div></div></div></div>
+<section class="block miles"><div class="wrap center"><h2>Celebrate the milestones</h2><p>Hit one and get a card worth sharing. Habit names stay private unless you choose.</p></div><div class="fan" tabindex="0" role="group" aria-label="Examples of share cards, scroll sideways"><figure><img src="/land/m-first-day.webp" alt="" width="360" height="640" loading="lazy"><figcaption><b>First perfect day</b><span>Every habit done in one day.</span></figcaption></figure><figure><img src="/land/m-first-week.webp" alt="" width="360" height="640" loading="lazy"><figcaption><b>First week</b><span>Seven days of showing up.</span></figcaption></figure><figure><img src="/land/m-streak-7.webp" alt="" width="360" height="640" loading="lazy"><figcaption><b>7-day streak</b><span>A week without breaking the chain.</span></figcaption></figure><figure><img src="/land/m-streak-30.webp" alt="" width="360" height="640" loading="lazy"><figcaption><b>30-day streak</b><span>A month of keeping your word.</span></figcaption></figure><figure><img src="/land/m-streak-100.webp" alt="" width="360" height="640" loading="lazy"><figcaption><b>100-day streak</b><span>One hundred days, one at a time.</span></figcaption></figure></div></section>
+<div class="clip">
+        <div class="scene">
+          <div class="art" style="background-image: url(/land/ridge.webp?v=3)"></div>
+          <div class="wrap two block">
+            <div class="up">
+              <img
+                class="phone"
+                src="/land/confessions.webp?v=3"
+                alt="A daily confession with its verse"
+                width="540"
+                height="1200"
+                loading="lazy"
+              />
+            </div>
+            <div class="stack up">
+              <h2>Faith, said out loud.</h2>
+              <p>Christian mode is optional. Turn it on when you want it.</p>
+              <ul class="points">
+                <li>Daily confessions, each with its verse</li>
+                <li>A gratitude journal in the evening</li>
+                <li>Faith habits you choose yourself</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="wrap block">
+        <h2 class="up">Everything else you need</h2>
+        <p>Go on, try them.</p>
+        <div class="mosaic">
+          <div class="card up wide">
+            <div class="head">
+              <span class="ic"
+                ><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M4 4h16v17H4z"/><path d="M8 3v3M16 3v3M5 5h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1zM8 13l2.5 2.5L16 10"/></svg
+              ></span>
+              <div>
+                <h4>Plan your day</h4>
+                <p>Tap to tick. Clears at midnight.</p>
+              </div>
+            </div>
+            <button type="button" class="demo tick" aria-pressed="false">Call the bank</button
+            ><button type="button" class="demo tick" aria-pressed="false">Submit the report · 1:00 PM</button>
+            <div class="out" aria-live="polite"></div>
+          </div>
+          <div class="card up">
+            <div class="head">
+              <span class="ic"
+                ><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M7 16V10a5 5 0 0110 0v6z"/><path d="M5 17h14M7 17v-7a5 5 0 0110 0v7M10 20.5h4M12 3v2M3 8a7 7 0 012-4M21 8a7 7 0 00-2-4"/></svg
+              ></span>
+              <div>
+                <h4>Reminders</h4>
+                <p>Tap it to hear it.</p>
+              </div>
+            </div>
+            <button type="button" class="note" data-chime><b>Telos · now</b><br />Time to drink water</button>
+            <div class="out" aria-live="polite"></div>
+          </div>
+          <div class="card up">
+            <div class="head">
+              <span class="ic"
+                ><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M3 20l7-11 4 6 2-3 5 8z"/><path d="M3 20l7-11 4 6 2-3 5 8zM15 6h6"/></svg
+              ></span>
+              <div>
+                <h4>Works offline</h4>
+                <p>No signal? Try it.</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              class="demo tick"
+              aria-pressed="false"
+              data-say="Saved on your phone, with no internet"
+            >
+              Read ten pages
+            </button>
+            <div class="out" aria-live="polite"></div>
+          </div>
+          <div class="card up">
+            <div class="head">
+              <span class="ic"
+                ><svg viewBox="0 0 24 24" aria-hidden="true"><rect class="f" x="3" y="4" width="13" height="10" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h6M6 18h5"/><rect x="14" y="10" width="7" height="11" rx="2"/></svg
+              ></span>
+              <div>
+                <h4>Sync</h4>
+                <p>Tick the phone, watch the computer.</p>
+              </div>
+            </div>
+            <button type="button" class="demo tick" aria-pressed="false" data-sync="1">On your phone</button
+            ><button type="button" class="demo tick" id="other" aria-pressed="false" disabled>
+              On your computer
+            </button>
+            <div class="out" aria-live="polite"></div>
+          </div>
+          <div class="card up">
+            <div class="head">
+              <span class="ic"
+                ><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 7a5 5 0 010 10z"/><circle cx="12" cy="12" r="5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5"/></svg
+              ></span>
+              <div>
+                <h4>Light or dark</h4>
+                <p>Drag to compare.</p>
+              </div>
+            </div>
+            <div class="compare">
+              <img class="d" src="/land/detail-dark.webp?v=3" alt="Dark mode" width="540" height="1200" /><img
+                class="l"
+                src="/land/detail-light.webp?v=3"
+                alt="Light mode"
+                width="540"
+                height="1200"
+              />
+            </div>
+            <input type="range" min="0" max="100" value="50" aria-label="Compare dark and light" />
+            <div class="row">
+              <button type="button" class="demo" data-theme-pick="100" aria-pressed="false">Dark</button
+              ><button type="button" class="demo" data-theme-pick="0" aria-pressed="false">Light</button>
+            </div>
+            <div class="out" aria-live="polite"></div>
+          </div>
+          <div class="card up full">
+            <div class="head">
+              <span class="ic"
+                ><svg viewBox="0 0 24 24" aria-hidden="true"><path class="f" d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM12 8v7M9 12.5l3 3 3-3"/></svg
+              ></span>
+              <div>
+                <h4>Backup</h4>
+                <p>Keep your own copy, any time.</p>
+              </div>
+            </div>
+            <div class="row"><button type="button" class="demo" data-backup>Save a backup</button></div>
+            <div class="out" aria-live="polite"></div>
+          </div>
+        </div>
+      </div>
+      <div class="clip">
+        <div class="scene">
+          <div class="art" style="background-image: url(/cards/card-challenge.webp)"></div>
+          <div class="wrap block narrow center stack up" id="install">
+            <h2>On your phone in two minutes</h2>
+            <p>
+              Download, allow your browser to install it, then tap Install. On iPhone or a computer, use it in
+              the browser.
+            </p>
+            <div class="btns" style="justify-content: center">
+              <a class="btn main" href="/install.html">See the install guide</a
+              ><a class="btn" href="/?start=1">Open in browser</a>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="wrap block narrow stack up" id="why">
+        <h2>Why I built it</h2>
+        <p>
+          As I grew older, with more responsibilities and habits to build, I needed a system to keep my daily
+          life organised. I didn’t want to spend so long on some things that I neglected others, or simply
+          forgot them. Consistency matters a lot, so I built Telos.
+        </p>
+        <h3>Daniel</h3>
+      </div>
+      <div class="wrap block narrow up" id="faq"><h2>Questions</h2><details name="faq"><summary>Is Telos free?</summary><p>Yes. It is free on Android and on the web.</p></details><details name="faq"><summary>Is the Android app safe to install?</summary><p>It comes straight from the Telos releases on GitHub, not the Play Store, so Android may ask you to confirm. The install guide shows each screen.</p></details><details name="faq"><summary>Does it work on iPhone?</summary><p>There is no iPhone app. Use Telos in your browser instead.</p></details><details name="faq"><summary>Where is my data?</summary><p>On your device, so it works offline. Sign in with Google to sync your devices, and save a backup file whenever you like.</p></details><details name="faq"><summary>Do I need to use Christian mode?</summary><p>No. It is optional, and you can turn it on or leave it off.</p></details></div>
+<div class="wrap block narrow center stack up" id="feedback">
+        <h2>Tell me what you think</h2>
+        <p>What works, what doesn’t, what you wish it did.</p>
+        <a class="btn main" href="mailto:daniel@pixelnestdev.com?subject=Telos%20feedback">Send feedback</a>
+      </div>
+    </main>
+    <footer>
+      <div class="wrap">
+        <span>Telos by PixelNest</span
+        ><span><a href="/privacy.html">Privacy</a> &nbsp; <a href="/terms.html">Terms</a></span>
+      </div>
+    </footer>
+  </body>
 </html>

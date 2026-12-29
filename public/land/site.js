@@ -1,59 +1,233 @@
 (() => {
-  const $ = (s) => [...document.querySelectorAll(s)]
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches
-  document.documentElement.classList.add('js')
-  const bar = document.querySelector('.bar'), menu = document.querySelector('.menu')
-  const setMenu = (open) => { bar.classList.toggle('open', open); menu.setAttribute('aria-expanded', open); menu.textContent = open ? '✕' : '☰'; document.body.style.overflow = open ? 'hidden' : '' }
-  menu.onclick = () => setMenu(!bar.classList.contains('open'))
-  $('.bar nav a').forEach((a) => a.addEventListener('click', () => setMenu(false)))
-  addEventListener('keydown', (e) => { if (e.key === 'Escape') setMenu(false) })
+  const $ = (s) => [...document.querySelectorAll(s)];
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.documentElement.classList.add("js");
+  const bar = document.querySelector(".bar"),
+    menu = document.querySelector(".menu");
+  let pending = null
+  const behind = $('body > :not(header):not(script)')
+  const isOpen = () => bar.classList.contains('open')
+  const setMenu = (open) => {
+    bar.classList.toggle('open', open)
+    menu.setAttribute('aria-expanded', open)
+    menu.setAttribute('aria-label', open ? 'Close menu' : 'Menu')
+    document.documentElement.style.overflow = open ? 'hidden' : ''
+    behind.forEach((el) => (el.inert = open))
+  }
+  const go = (link) => {
+    const url = new URL(link, location.href)
+    const target = url.pathname === location.pathname && url.hash && document.querySelector(url.hash)
+    if (!target) return location.assign(url)
+    history.replaceState(null, '', url.hash)
+    target.scrollIntoView()
+  }
+  /* Opening adds a history entry, so the phone's Back button closes the menu. */
+  const openMenu = () => {
+    history.pushState({ menu: true }, '')
+    setMenu(true)
+  }
+  const closeMenu = () => {
+    setMenu(false)
+    menu.focus({ preventScroll: true })
+    if (history.state?.menu) history.back()
+  }
+  menu.onclick = () => (isOpen() ? closeMenu() : openMenu())
+  addEventListener('popstate', () => {
+    setMenu(false)
+    if (pending) setTimeout(go, 60, pending)
+    pending = null
+  })
+  $('.bar nav a').forEach((a) =>
+    a.addEventListener('click', (e) => {
+      if (!isOpen()) return
+      e.preventDefault()
+      pending = a.href
+      closeMenu()
+    }),
+  )
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && isOpen()) closeMenu()
+  })
+  matchMedia('(min-width: 821px)').addEventListener('change', (e) => e.matches && isOpen() && closeMenu())
 
-  const watch = (els, fn, opts) => { const io = new IntersectionObserver((list) => list.forEach((x) => x.isIntersecting && fn(x.target)), opts); els.forEach((el) => io.observe(el)) }
-  watch($('.up'), (el) => el.classList.add('in'), { rootMargin: '0px 0px -8% 0px' })
-  watch($('.step'), (el) => $('.screens img').forEach((img, i) => img.classList.toggle('on', i === Number(el.dataset.i))), { rootMargin: '-55% 0px -35% 0px' })
-  watch($('.bar nav a').map((a) => a.hash && document.querySelector(a.hash)).filter(Boolean), (el) => $('.bar nav a').forEach((a) => a.classList.toggle('on', a.hash === '#' + el.id)), { rootMargin: '-40% 0px -55% 0px' })
+  const watch = (els, fn, opts) => {
+    const io = new IntersectionObserver(
+      (list) => list.forEach((x) => x.isIntersecting && fn(x.target)),
+      opts,
+    );
+    els.forEach((el) => io.observe(el));
+  };
+  watch($(".up"), (el) => el.classList.add("in"), { rootMargin: "0px 0px -8% 0px" });
+  watch(
+    $(".step"),
+    (el) => $(".screens img").forEach((img, i) => img.classList.toggle("on", i === Number(el.dataset.i))),
+    { rootMargin: "-55% 0px -35% 0px" },
+  );
+  watch(
+    $(".bar nav a")
+      .map((a) => a.hash && document.querySelector(a.hash))
+      .filter(Boolean),
+    (el) => $(".bar nav a").forEach((a) => a.classList.toggle("on", a.hash === "#" + el.id)),
+    { rootMargin: "-40% 0px -55% 0px" },
+  );
 
   if (!still) {
-    const art = $('.art'); let waiting = false
-    addEventListener('scroll', () => {
-      if (waiting) return
-      waiting = true
-      requestAnimationFrame(() => {
-        waiting = false
-        art.forEach((a) => { const r = a.parentElement.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) a.style.transform = `translateY(${r.top * -0.12}px)` })
-      })
-    }, { passive: true })
+    const art = $(".art");
+    let waiting = false;
+    addEventListener(
+      "scroll",
+      () => {
+        if (waiting) return;
+        waiting = true;
+        requestAnimationFrame(() => {
+          waiting = false;
+          art.forEach((a) => {
+            const r = a.parentElement.getBoundingClientRect();
+            if (r.bottom > 0 && r.top < innerHeight) a.style.transform = `translateY(${r.top * -0.12}px)`;
+          });
+        });
+      },
+      { passive: true },
+    );
   }
 
-  $('.card').forEach((c) => c.addEventListener('pointermove', (e) => { const r = c.getBoundingClientRect(); c.style.setProperty('--x', `${e.clientX - r.left}px`); c.style.setProperty('--y', `${e.clientY - r.top}px`) }))
+  $(".card").forEach((c) =>
+    c.addEventListener("pointermove", (e) => {
+      const r = c.getBoundingClientRect();
+      c.style.setProperty("--x", `${e.clientX - r.left}px`);
+      c.style.setProperty("--y", `${e.clientY - r.top}px`);
+    }),
+  );
 
-  let audio
+  let audio;
   const chime = () => {
     try {
-      audio ||= new AudioContext()
-      ;[659, 880, 1319].forEach((f, i) => {
-        const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * 0.09
-        o.type = 'triangle'; o.frequency.value = f
-        g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.35)
-        o.connect(g).connect(audio.destination); o.start(t); o.stop(t + 0.4)
-      })
-    } catch { /* no sound on this device */ }
+      audio ||= new AudioContext();
+      [659, 880, 1319].forEach((f, i) => {
+        const o = audio.createOscillator(),
+          g = audio.createGain(),
+          t = audio.currentTime + i * 0.09;
+        o.type = "triangle";
+        o.frequency.value = f;
+        g.gain.setValueAtTime(0.18, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+        o.connect(g).connect(audio.destination);
+        o.start(t);
+        o.stop(t + 0.4);
+      });
+    } catch {
+      /* no sound on this device */
+    }
+  };
+  const say = (el, text) => {
+    el.closest(".card").querySelector(".out").textContent = text;
+  };
+  $(".tick").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const on = b.getAttribute("aria-pressed") !== "true";
+        b.setAttribute("aria-pressed", on);
+        if (on) chime();
+        if (b.dataset.say) say(b, on ? b.dataset.say : "");
+        if (b.dataset.sync)
+          setTimeout(() => document.getElementById("other").setAttribute("aria-pressed", on), 600);
+      }),
+  );
+  $("[data-chime]").forEach((b) => (b.onclick = chime));
+  $("[data-theme-pick]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        $("[data-theme-pick]").forEach((x) => x.setAttribute("aria-pressed", x === b));
+        setCut(b.dataset.themePick);
+      }),
+  );
+  const range = document.querySelector("input[type=range]");
+  const setCut = (v) => {
+    if (range) {
+      range.value = v;
+      document.querySelector(".compare").style.setProperty("--cut", `${v}%`);
+    }
+  };
+  if (range) range.oninput = () => setCut(range.value);
+  $("[data-backup]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        chime();
+        say(b, "✓ telos-backup.json saved (just a demo)");
+      }),
+  );
+
+  /* Hero: each tick moves the marker one stage up the path drawn in the photo. */
+  const stages = [[51, 95], [37, 84], [49, 62], [43, 44], [44, 12]]
+  const habits = $('.play .h')
+  const notes = ['Tick a habit and start climbing.', 'Good start. One at a time.', 'Halfway up.', 'One to go.', 'Summit. That is a perfect day.']
+  habits.forEach((b) => {
+    b.onclick = () => {
+      const on = b.getAttribute('aria-pressed') !== 'true'
+      b.setAttribute('aria-pressed', on)
+      if (on) chime()
+      const n = habits.filter((x) => x.getAttribute('aria-pressed') === 'true').length
+      const you = document.querySelector('.you')
+      you.style.left = `${stages[n][0]}%`
+      you.style.top = `${stages[n][1]}%`
+      document.querySelector('.count').textContent = `${n} of 4`
+      document.querySelector('.play-msg').textContent = notes[n]
+      document.querySelector('.play').classList.toggle('done', n === 4)
+    }
+  })
+
+  /* The path down the page fills as you scroll. */
+  const main = document.querySelector('main')
+  if (main && document.querySelector('.play')) {
+    const make = (tag, cls) => {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', tag)
+      if (cls) el.setAttribute('class', cls)
+      return el
+    }
+    const svg = make('svg', 'trail'), ghost = make('path', 'ghost'), line = make('path'), dot = make('circle')
+    svg.setAttribute('aria-hidden', 'true')
+    dot.setAttribute('r', 5)
+    svg.append(ghost, line, dot)
+    main.append(svg)
+    let height = 0, length = 0
+    const fill = () => {
+      const top = main.getBoundingClientRect().top
+      const p = still ? 1 : Math.min(1, Math.max(0, (innerHeight * 0.65 - top) / (height - innerHeight * 0.35)))
+      line.style.strokeDashoffset = length * (1 - p)
+      const at = line.getPointAtLength(length * p)
+      dot.setAttribute('cx', at.x)
+      dot.setAttribute('cy', at.y)
+    }
+    new ResizeObserver(() => {
+      height = main.offsetHeight
+      let d = 'M9 0'
+      for (let y = 0, i = 0; y < height; y += 180, i++) d += ` Q${i % 2 ? 1 : 17} ${y + 90} 9 ${Math.min(y + 180, height)}`
+      svg.setAttribute('height', height)
+      ghost.setAttribute('d', d)
+      line.setAttribute('d', d)
+      length = line.getTotalLength()
+      line.style.strokeDasharray = length
+      fill()
+    }).observe(main)
+    addEventListener('scroll', () => requestAnimationFrame(fill), { passive: true })
   }
-  const say = (el, text) => { el.closest('.card').querySelector('.out').textContent = text }
-  $('.tick').forEach((b) => b.onclick = () => {
-    const on = b.getAttribute('aria-pressed') !== 'true'
-    b.setAttribute('aria-pressed', on)
-    if (on) chime()
-    if (b.dataset.say) say(b, on ? b.dataset.say : '')
-    if (b.dataset.sync) setTimeout(() => document.getElementById('other').setAttribute('aria-pressed', on), 600)
-  })
-  $('[data-chime]').forEach((b) => b.onclick = chime)
-  $('[data-theme-pick]').forEach((b) => b.onclick = () => {
-    $('[data-theme-pick]').forEach((x) => x.setAttribute('aria-pressed', x === b))
-    setCut(b.dataset.themePick)
-  })
-  const range = document.querySelector('input[type=range]')
-  const setCut = (v) => { if (range) { range.value = v; document.querySelector('.compare').style.setProperty('--cut', `${v}%`) } }
-  if (range) range.oninput = () => setCut(range.value)
-  $('[data-backup]').forEach((b) => b.onclick = () => { chime(); say(b, '✓ telos-backup.json saved (just a demo)') })
-})()
+
+  /* Count the consistency figure up the first time it is seen. */
+  if (!still) {
+    const counted = new WeakSet()
+    watch($('[data-count]'), (el) => {
+      if (counted.has(el)) return
+      counted.add(el)
+      const to = Number(el.dataset.count), start = performance.now()
+      const tick = (now) => {
+        const t = Math.min(1, (now - start) / 900)
+        el.textContent = Math.round(to * (1 - (1 - t) ** 3))
+        if (t < 1) requestAnimationFrame(tick)
+      }
+      requestAnimationFrame(tick)
+    })
+  }
+  /* Start the swipeable cards on the middle one. */
+  const fan = document.querySelector('.fan')
+  if (fan) fan.scrollLeft = (fan.scrollWidth - fan.clientWidth) / 2
+})();
