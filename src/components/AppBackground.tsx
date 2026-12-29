@@ -23,6 +23,11 @@ export function AppBackground({ ctx }: { ctx: BackgroundContext }) {
   const next = getBackground(ctx)
   const claimed = useClaimedPhoto()
   const photo: Photo = claimed ?? (ctx.tab === 'habits' && ctx.habitsView === 'seasons' ? 'peak' : ctx.tab)
+  // Decode the other pictures early, so a tab switch never waits for one.
+  useEffect(() => {
+    const t = setTimeout(() => Object.values(PHOTOS).forEach((src) => { const img = new Image(); img.src = src; void img.decode?.().catch(() => {}) }), 1500)
+    return () => clearTimeout(t)
+  }, [])
   const first = useRef(next) // painted on the first render, so there is no fade-in on launch
   const state = useRef<{ shown: 0 | 1 | null; value: string }>({ shown: 0, value: next })
 

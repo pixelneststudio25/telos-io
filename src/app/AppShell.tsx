@@ -9,6 +9,7 @@ import { AnimatePresence, m } from 'motion/react'
 import { Fab } from '../components/Fab'
 import { Sheet } from '../components/Sheet'
 import { Nav, type TabId } from '../components/Nav'
+import { holdBoot, releaseBoot, RESTORING } from '../lib/bootScreen'
 import { Splash } from '../components/Splash'
 import { applyTheme } from '../lib/theme'
 import { NOTICE_SLOT, ToastProvider, useToast } from '../components/Toast'
@@ -29,10 +30,10 @@ import { isOnboarded } from '../domain/onboarding'
 import { buildDay, makeCtx } from '../domain/today'
 import { doneLabel, headerProgress } from './dayProgress'
 export const HabitsScreen = lazyScreen(() => import('./habits/HabitsScreen').then((m) => m.HabitsScreen))
+const YouScreen = lazyScreen(() => import('./you/YouScreen').then((m) => m.YouScreen))
 export const ProgressScreen = lazyScreen(() => import('./progress/ProgressScreen').then((m) => m.ProgressScreen))
 const BootRestore = lazy(() => import('./BootRestore').then((m) => ({ default: m.BootRestore })))
 const OnboardingFlow = lazy(() => import('./onboarding/OnboardingFlow').then((m) => ({ default: m.OnboardingFlow })))
-const YouScreen = lazy(() => import('./you/YouScreen').then((m) => ({ default: m.YouScreen })))
 import { lazyScreen } from './lazyScreen'
 import { TodayScreen } from './today/TodayScreen'
 import { ChallengeCloseout } from './challenges/ChallengeCloseout'
@@ -61,7 +62,7 @@ const BadgeCeremony = lazy(() => import('./rewards/BadgeCeremony').then((m) => (
 const AddHabitSheet = lazy(() => import('./add/AddHabitSheet').then((module) => ({ default: module.AddHabitSheet })))
 
 /** A designed brand beat on a cold start. Longer loads keep the splash until data and fonts are ready. */
-const SPLASH_MIN_MS = 300
+const SPLASH_MIN_MS = 200
 
 const NOTICE = 'pointer-events-auto flex w-full max-w-[440px] items-center gap-3 rounded-card border border-[var(--line)] bg-surface py-3 pl-4 pr-3 text-sm font-medium text-ink shadow-[var(--shadow-float)]'
 
@@ -139,8 +140,9 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
   const [returning] = useState(readPending)
   useEffect(() => {
     if (!returning) return
-    const failed = () => toast({ message: SIGN_IN_FAILED })
-    void import('../lib/googleRedirect').then((g) => g.finishGoogle()).then((ok) => { if (ok === false) failed() }, failed)
+    const failed = () => { releaseBoot('signin'); toast({ message: SIGN_IN_FAILED }) }
+    if (location.hash.includes('id_token=')) holdBoot('signin', RESTORING)
+    void import('../lib/googleRedirect').then((g) => g.finishGoogle()).then((ok) => { if (ok === false) failed(); else if (ok === null) releaseBoot('signin') }, failed)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const fromAccount = returning?.from === 'account'
   const [tab, setTabRaw] = useState<TabId>(fromAccount ? 'you' : 'today')
@@ -331,7 +333,7 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
 
   // Fetch the other tabs once the first screen has settled, so switching stays instant.
   useEffect(() => {
-    const t = setTimeout(() => { void HabitsScreen.preload().catch(() => {}); void ProgressScreen.preload().catch(() => {}) }, 1200)
+    const t = setTimeout(() => { void HabitsScreen.preload().catch(() => {}); void ProgressScreen.preload().catch(() => {}); void YouScreen.preload().catch(() => {}) }, 600)
     return () => clearTimeout(t)
   }, [])
 
@@ -369,11 +371,11 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
         <OfflinePill />
         <UpdateBanner onRefresh={applyUpdate} />
         <InnerScreens.Provider value={enterInner}>
-        <m.div key={tab} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.15 }}>
+        <m.div key={tab} initial={{ opacity: 0.4 }} animate={{ opacity: 1 }} transition={{ duration: 0.12 }}>
         {tab === 'today' && <TodayScreen onOpenPaused={() => { setPausedFirst(true); setTab('habits') }} store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} showTestTools={import.meta.env.DEV} onTestTools={() => setTestToolsOpen(true)} onOpenChallenge={openChallenge} onCompletion={offerPrompt} completionDelayMs={INSTALL_OFFER_DELAY_MS} />}
         {tab === 'habits' && <HabitsScreen startOnPaused={pausedFirst} onOpenedPaused={() => setPausedFirst(false)} onSegment={setHabitsView} store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} onSubpage={setHabitsSub} resetSignal={habitsReset} openHabitId={habitToOpen} onOpenedHabit={() => setHabitToOpen(null)} startOnArchived={archivedFirst} onOpenedArchived={() => setArchivedFirst(false)} startOnSeasons={seasonsFirst} onOpenedSeasons={() => setSeasonsFirst(false)} onCelebrating={setMilestoneOpen} />}
         {tab === 'progress' && <ProgressScreen goTo={setTab} progress={progress} todayLabel={todayLabel} data={live} today={todayKey} onOpenHabit={(id) => { setHabitToOpen(id); setTab('habits') }} store={store} openChallengeId={challengeToOpen} onOpenedChallenge={() => setChallengeToOpen(null)} />}
-        {tab === 'you' && <Suspense fallback={null}><YouScreen openAccount={openAccount} onOpenedAccount={() => setOpenAccount(false)} store={store} progress={progress} onOpenSeasons={() => { setSeasonsFirst(true); setTab('habits') }} onOpenArchived={() => { setArchivedFirst(true); setTab('habits') }} onReplaySetup={() => setReplaying(true)} onReplayTour={() => { startTour({ replay: true }); setTourRun((n) => n + 1); setTourOn(true); setTab('today') }} /></Suspense>}
+        {tab === 'you' && <YouScreen openAccount={openAccount} onOpenedAccount={() => setOpenAccount(false)} store={store} progress={progress} onOpenSeasons={() => { setSeasonsFirst(true); setTab('habits') }} onOpenArchived={() => { setArchivedFirst(true); setTab('habits') }} onReplaySetup={() => setReplaying(true)} onReplayTour={() => { startTour({ replay: true }); setTourRun((n) => n + 1); setTourOn(true); setTab('today') }} />}
         </m.div>
         </InnerScreens.Provider>
       </div>

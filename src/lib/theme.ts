@@ -26,6 +26,7 @@ export function applyTheme(theme: Settings['theme'], root: HTMLElement = documen
   if (theme === 'device') delete root.dataset.theme
   else root.dataset.theme = theme
   chosen = theme
+  try { localStorage.setItem('telos.theme', theme) } catch { /* storage unavailable */ } // read by the loading screen
   paintBars()
   // A "device" setting follows the phone, so repaint when the phone switches.
   if (!watching && typeof matchMedia === 'function') {

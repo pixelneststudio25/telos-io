@@ -31,7 +31,7 @@ const newId = () => typeof crypto !== 'undefined' && 'randomUUID' in crypto ? cr
 /** Steps in their fixed order, so a move is sideways forward or back whatever the path taken. */
 const ORDER: readonly StepId[] = ['welcome', 'areas', 'starters', 'name', 'intention', 'ready']
 /** Starter rows rise one after another after the step has slid in, at most five staggered. */
-const ROW_DELAY = 0.18
+const ROW_DELAY = 0.06
 
 const TIME_ICONS: Record<TimeOfDay, IconName> = { morning: 'sunrise', afternoon: 'sun', evening: 'sunset', anytime: 'clock' }
 
@@ -120,8 +120,6 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
     // shell sees it the moment setup is done, and taken back if the save fails.
     if (mode === 'first') {
       startTour()
-      // A short, deliberate beat so the start feels like a moment rather than a flicker.
-      await new Promise((r) => setTimeout(r, 600))
     }
     const habits = buildHabits(toStarterPicks(draft), toKey(new Date()), newId)
     const ok = await store.completeOnboarding({ name: withName ? draft.name : '', intention: withIntention ? draft.intention : '', habits })

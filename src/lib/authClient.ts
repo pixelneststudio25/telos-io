@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
-import { AUTH_KEY, writeAccount } from './account'
+import { AUTH_KEY, readAccount, writeAccount } from './account'
 import type { AccountState, Remote, Row } from './sync'
 
 /** Loaded only when someone opens the Account page or signs out, so it costs nothing at first start. */
@@ -40,8 +40,8 @@ async function remember(user: User): Promise<void> {
   const meta = user.user_metadata ?? {}
   const base = { id: user.id, name: String(meta.full_name ?? meta.name ?? ''), email: user.email ?? '' }
   writeAccount(base) // signed in straight away; the photo follows
-  const photo = await shrinkPhoto(meta.avatar_url ?? meta.picture)
-  if (photo) writeAccount({ ...base, photo })
+  // Not awaited: a slow picture must not hold up sign-in. Ignored if the person has signed out meanwhile.
+  void shrinkPhoto(meta.avatar_url ?? meta.picture).then((photo) => { if (photo && readAccount()?.id === user.id) writeAccount({ ...base, photo }) })
 }
 
 export async function signInWithGoogleToken(token: string, nonce: string): Promise<boolean> {

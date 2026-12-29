@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync, readdirSync, existsSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 
-const ROOT_FILES = ['favicon.svg', 'logo-mark.svg', 'manifest.webmanifest']
+const ROOT_FILES = ['favicon.svg', 'logo-mark.svg', 'manifest.webmanifest', 'boot.webp']
 const ICONS = ['icon-192.png', 'icon-512.png', 'maskable-512.png', 'apple-touch-icon.png']
 // Fonts for other alphabets are kept the first time they are used, not up front.
 const LAZY_FONT = /(latin-ext|vietnamese|cyrillic|greek)/

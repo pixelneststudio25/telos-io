@@ -7,7 +7,7 @@ export const ease = { out: [0.2, 0.8, 0.2, 1], in: [0.4, 0, 1, 1] } as const
 export const spring = {
   snappy: { type: 'spring', stiffness: 520, damping: 40 },
   soft: { type: 'spring', stiffness: 300, damping: 26 },
-  sheet: { type: 'spring', stiffness: 260, damping: 28 },
+  sheet: { type: 'spring', stiffness: 520, damping: 42, mass: 0.8 },
 } as const
 export const stagger = { rise: 0.05, step: 0.04 } as const
 
@@ -27,8 +27,8 @@ export const slideStep = (reduced: boolean | null): Variants =>
     ? { enter: { opacity: 0 }, center: { opacity: 1 }, exit: { opacity: 0 } }
     : {
         enter: (dir: 1 | -1) => ({ x: `${100 * dir}%`, opacity: 1 }),
-        center: { x: 0, opacity: 1, transition: { duration: 0.32, ease: ease.out } },
-        exit: (dir: 1 | -1) => ({ x: `${-24 * dir}%`, opacity: 0, transition: { duration: 0.32, ease: ease.out } }),
+        center: { x: 0, opacity: 1, transition: { duration: 0.24, ease: ease.out } },
+        exit: (dir: 1 | -1) => ({ x: `${-24 * dir}%`, opacity: 0, transition: { duration: 0.24, ease: ease.out } }),
       }
 
 /** Changing day: the list slides sideways in the direction of time. dir 1 = later. */

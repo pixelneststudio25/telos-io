@@ -8,6 +8,7 @@ import { applyReset } from '../domain/freshStart'
 import { emptyData } from '../domain/types'
 import { setChooser, setConflict, setSyncStatus, type Conflict, type MergeChoice } from './syncStatus'
 import { SYNC_KEY } from './account'
+import { releaseBoot } from './bootScreen'
 
 export interface Row { kind: Kind; id: string; data: unknown; edited_at: string; deleted_at: string | null; server_seq?: number }
 export type AccountState = 'ok' | 'gone' | 'ended'
@@ -206,6 +207,7 @@ export function startSync(store: Store, userId: string, remote: Remote, states: 
       setSyncStatus(typeof navigator !== 'undefined' && navigator.onLine === false ? 'offline' : 'error')
     } finally {
       running = false
+      releaseBoot('signin')
       if (again) { again = false; schedule() }
     }
   }
@@ -217,7 +219,7 @@ export function startSync(store: Store, userId: string, remote: Remote, states: 
   window.addEventListener('online', wake)
   window.addEventListener('focus', wake)
   document.addEventListener('visibilitychange', wake)
-  schedule(200)
+  schedule(0)
   return () => {
     stopped = true
     clearTimeout(timer)

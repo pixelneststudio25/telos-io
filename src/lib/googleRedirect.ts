@@ -1,10 +1,11 @@
 import { makeNonce, signInWithGoogleToken } from './authClient'
 import { isNative } from './native'
+import { holdBoot, releaseBoot, RESTORING } from './bootScreen'
 import { OAUTH_KEY, readPending, type Pending } from './googlePending'
 
 /** Google comes straight back to our own domain with an ID token, so its screen never names Supabase. */
 export async function startGoogle(from: Pending['from']): Promise<void | 'cancelled'> {
-  if (isNative()) return startNative(from)
+  if (isNative()) return startNative()
   const nonce = await makeNonce()
   const state = crypto.randomUUID()
   // localStorage, not sessionStorage: an installed app can come back from Google in a new browsing session.
@@ -14,10 +15,9 @@ export async function startGoogle(from: Pending['from']): Promise<void | 'cancel
 }
 
 /** Android shows its own account picker. The token then goes through the same finishing steps as on the web. */
-async function startNative(from: Pending['from']): Promise<void | 'cancelled'> {
+async function startNative(): Promise<void | 'cancelled'> {
   const { SocialLogin } = await import('@capgo/capacitor-social-login')
   const nonce = await makeNonce()
-  const state = crypto.randomUUID()
   await SocialLogin.initialize({ google: { webClientId: import.meta.env.VITE_GOOGLE_CLIENT_ID! } })
   let token: string | null | undefined
   try {
@@ -28,9 +28,14 @@ async function startNative(from: Pending['from']): Promise<void | 'cancelled'> {
     throw e
   }
   if (!token) throw new Error('Google sent no token')
-  localStorage.setItem(OAUTH_KEY, JSON.stringify({ state, nonce: nonce.raw, from, at: Date.now() } satisfies Pending))
-  history.replaceState(history.state, '', `${location.pathname}#${new URLSearchParams({ id_token: token, state })}`)
-  location.reload()
+  // Finished here, without reloading the app.
+  holdBoot('signin', RESTORING)
+  try {
+    if (!(await signInWithGoogleToken(token, nonce.raw))) throw new Error('Sign-in refused')
+  } catch (e) {
+    releaseBoot('signin')
+    throw e
+  }
 }
 
 let running: Promise<boolean | null> | null = null
