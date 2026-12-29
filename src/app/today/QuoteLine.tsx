@@ -49,7 +49,7 @@ export function useQuote(faith: boolean, fit: (bank: readonly Quote[]) => readon
   return { quote, another: () => turn(true) }
 }
 
-export const ROTATE_MS = 10_000
+export const ROTATE_MS = 12_000
 export const FADE_OUT_MS = 400
 const FADE_IN_MS = 600
 /** The button and the gap beside the words, plus a little spare. */
@@ -78,7 +78,7 @@ function measurer(): ((s: string) => number) | null {
   } catch { return null }
 }
 
-/** One quiet line under the date. It changes every ten seconds; the gold ring around the arrow shows when. */
+/** One quiet line under the date. It changes every twelve seconds; the gold ring around the arrow shows when. */
 export function QuoteLine({ quote, still, onAnother }: { quote: Quote; still: boolean; onAnother: () => void }) {
   const [leaving, setLeaving] = useState(false)
   const [held, setHeld] = useState(false)
@@ -146,7 +146,7 @@ export function QuoteSlot({ still, faith }: { still: boolean; faith: boolean }) 
     return measure ? fitting(bank, size.width - BESIDE_PX, measure) : bank
   }, [size])
   const { quote, another } = useQuote(faith, fit)
-  return <div ref={box} className="min-h-11">{quote && <QuoteLine quote={quote} still={still} onAnother={another} />}</div>
+  return <div ref={box} className="mt-3 flex min-h-12 items-center">{quote && <div className="w-full"><QuoteLine quote={quote} still={still} onAnother={another} /></div>}</div>
 }
 
 /** Called by the shell during the splash: fetches this chunk and the bank so Today's quote is ready when Today first draws. */

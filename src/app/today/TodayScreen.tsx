@@ -20,7 +20,8 @@ import { useStore, type Store } from '../../state/store'
 import type { Habit } from '../../domain/types'
 import type { TabId } from '../../components/Nav'
 import { Screen, Greeting, forceSkeleton } from '../Screens'
-import { isDark } from '../../lib/theme'
+import { useAccount } from '../../lib/account'
+import { setYouTarget } from '../../lib/youTarget'
 import { TodaySkeleton } from '../../components/Skeleton'
 import { Carousel, SeasonCard, activeSeason } from './Cards'
 import { InsightCard } from '../progress/InsightCard'
@@ -88,6 +89,7 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
   const timerHabit = timer ? data.habits.find((h) => h.id === timer.habitId) : undefined
 
   // Day complete: the goal line sweeps gold once (not in Quiet reward style).
+  const account = useAccount()
   const complete = isToday && view.total > 0 && view.done === view.total
   const prev = useRef({ date, complete })
   const [perfect, setPerfect] = useState(false)
@@ -227,7 +229,10 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
     <Screen id="today">
       {showTestTools && onTestTools && <div className="flex justify-end pt-2"><button type="button" onClick={onTestTools} className="min-h-12 shrink-0 rounded-full bg-tint px-3 text-xs font-semibold text-muted">Test data</button></div>}
       <ScreenHeader onTitle={() => setMonthOpen(true)} eyebrow={<Greeting name={settings.name} remaining={todayView.rows.filter((r) => r.state === 'open').length} total={todayView.total} hour={new Date(minute).getHours()}
-          dark={isDark(settings.theme)} onToggleTheme={() => void store.updateSettings({ theme: isDark(settings.theme) ? 'light' : 'dark' })} onSettings={() => goTo('you')} />}
+          email={account?.email} photo={account?.photo} settings={settings}
+          onChange={(patch) => void store.updateSettings(patch)}
+          onReminders={() => { setYouTarget('reminders'); goTo('you') }}
+          onOpen={(page) => { setYouTarget(page); goTo('you') }} />}
         title={fromKey(date).toLocaleDateString('en-US', { weekday: 'long' })}
         subline={`${isToday ? '' : `${pieces.label} · `}${fromKey(date).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}${access === 'editable' && !isToday ? ' · Editing' : ''} · ${doneLabel(view, access === 'future')}`}
         progress={headerProgress(view, access === 'future')}
@@ -242,7 +247,7 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
           </div>
         } />
 
-      {isToday && !showIntention && <Suspense fallback={<div className="min-h-11" />}><QuoteSlot still={settings.reward === 'quiet' || !!reduced} faith={!!settings.faithQuotes} /></Suspense>}
+      {isToday && !showIntention && <Suspense fallback={<div className="mt-3 min-h-12" />}><QuoteSlot still={settings.reward === 'quiet' || !!reduced} faith={!!settings.faithQuotes} /></Suspense>}
 
       {!isToday && (
         <button type="button" onClick={() => go(today)} className="mt-2 flex min-h-12 items-center rounded-full bg-tint px-4 text-[13px] font-semibold">

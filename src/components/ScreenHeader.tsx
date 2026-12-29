@@ -38,7 +38,7 @@ export function ScreenHeader({ title, subline, progress, action, onTitle, eyebro
         {progress && <div aria-hidden="true" className="absolute inset-x-0 bottom-0"><GoalLine value={progress.value} complete={progress.complete} sweep={false} fill={GOLD_FILL} track="transparent" label="Day progress" className="!h-[2px] !rounded-none" /></div>}
       </m.div>, document.body)}
       {eyebrow && onTitle && <div className="mt-7">{eyebrow}</div>}
-      <header className={`${eyebrow && onTitle ? 'mt-3' : 'mt-7'} flex items-start justify-between gap-3`}>
+      <header className={`${eyebrow && onTitle ? 'mt-3' : 'mt-7'} on-photo flex items-start justify-between gap-3`}>
         <m.div initial={false} animate={{ opacity: scrolled ? 0 : 1 }} transition={{ duration: duration.feedback }}>
           {onTitle
             ? <button onClick={onTitle} aria-label={`${title}, ${subline ?? ''}. Open calendar`} className="-m-1 block rounded-control p-1 text-left">{body}</button>

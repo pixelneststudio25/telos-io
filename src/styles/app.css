@@ -219,3 +219,16 @@ html[data-sheet-open] #page { transform: scale(.96); opacity: .85; }
   background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 7%, var(--bg)) 0, var(--bg) 120px);
   box-shadow: 0 -8px 40px rgb(3 7 18 / 0.35), inset 0 1px 0 color-mix(in srgb, var(--gold) 35%, transparent); }
 .sheet-close { padding: 5px; background-clip: content-box !important; background: color-mix(in srgb, var(--muted) 14%, transparent); }
+
+/* The side panel from the picture. */
+.drawer { border-radius: 28px; border: 1px solid var(--line); box-shadow: -12px 0 40px rgb(3 7 18 / 0.35);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--gold) 9%, var(--bg)) 0, var(--bg) 200px); }
+
+/* Light mode: the picture stays clear, with a soft dark shade behind the title, then fades to the page before the quote. */
+:root[data-theme="light"] .bg-photo { height: 250px; opacity: 1; -webkit-mask-image: none; mask-image: none;
+  background-image: linear-gradient(transparent 62%, var(--bg) 92%), linear-gradient(rgb(6 12 26 / .52), rgb(6 12 26 / .4)), var(--photo) !important; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .bg-photo { height: 250px; opacity: 1; -webkit-mask-image: none; mask-image: none;
+  background-image: linear-gradient(transparent 62%, var(--bg) 92%), linear-gradient(rgb(6 12 26 / .52), rgb(6 12 26 / .4)), var(--photo) !important; } }
+:root[data-theme="light"][data-bg="on"] .on-photo { --ink: #fff; --muted: rgb(255 255 255 / .9); color: #fff; text-shadow: 0 1px 8px rgb(3 7 18 / .55); }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"])[data-bg="on"] .on-photo { --ink: #fff; --muted: rgb(255 255 255 / .9); color: #fff; text-shadow: 0 1px 8px rgb(3 7 18 / .55); } }
+@media (prefers-contrast: more) { :root[data-bg="on"] .on-photo { --ink: inherit; --muted: inherit; color: inherit; text-shadow: none; } }

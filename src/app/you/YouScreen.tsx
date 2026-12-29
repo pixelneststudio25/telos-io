@@ -1,3 +1,4 @@
+import { takeYouTarget } from '../../lib/youTarget'
 import { useEffect, useState } from 'react'
 import { EmptyState } from '../../components/EmptyState'
 import { PushPage } from '../../components/PushPage'
@@ -38,7 +39,7 @@ function Placeholder({ onBack }: { onBack: () => void }) {
 
 export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onReplaySetup, onReplayTour, openAccount, onOpenedAccount }: { openAccount?: boolean; onOpenedAccount?: () => void; store: Store; progress?: HeaderProgress; onOpenSeasons?: () => void; onOpenArchived?: () => void; onReplaySetup?: () => void; onReplayTour?: () => void }) {
   const { data } = useStore(store)
-  const [page, setPage] = useState<YouPageId | null>(openAccount ? 'account' : null)
+  const [page, setPage] = useState<YouPageId | null>(() => takeYouTarget() ?? (openAccount ? 'account' : null))
   useEffect(() => { if (openAccount) onOpenedAccount?.() }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const installMode = useInstallMode()
   const backgroundsOn = useBackgrounds()

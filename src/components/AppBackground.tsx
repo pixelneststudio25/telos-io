@@ -50,7 +50,7 @@ export function AppBackground({ ctx }: { ctx: BackgroundContext }) {
     <div className="bg" aria-hidden="true" data-testid="app-background">
       <div ref={a} className="bg-layer is-on" style={{ background: first.current }} />
       <div ref={b} className="bg-layer" />
-      <div key={photo} className="bg-photo" data-photo={photo} style={{ backgroundImage: `linear-gradient(var(--veil), var(--veil)), url(${PHOTOS[photo]})` }} />
+      <div key={photo} className="bg-photo" data-photo={photo} style={{ backgroundImage: `linear-gradient(var(--veil), var(--veil)), url(${PHOTOS[photo]})`, ['--photo' as string]: `url(${PHOTOS[photo]})` }} />
     </div>
   )
 }
