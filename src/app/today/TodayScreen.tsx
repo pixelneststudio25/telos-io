@@ -121,7 +121,7 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
     return () => clearTimeout(t)
   }, [doneToday, completionDelayMs])
   const intention = settings.intention?.trim() ?? ''
-  // One line under the greeting: the person's own intention on its day (one in three), a quote on the others.
+  // The quote shows every day. The person's own intention joins it, underneath, on one day in three.
   const showIntention = isToday && !!intention && showIntentionOn(today)
 
   const go = (key: string) => { setDir(key > date ? 1 : -1); setDate(key); haptic(settings.haptics, 'tick') }
@@ -264,7 +264,7 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
           </div>
         } />
 
-      {isToday && !showIntention && <Suspense fallback={<div className="mt-3 min-h-12" />}><QuoteSlot still={settings.reward === 'quiet' || !!reduced} faith={!!settings.faithQuotes} /></Suspense>}
+      {isToday && <Suspense fallback={<div className="mt-3 min-h-12" />}><QuoteSlot still={settings.reward === 'quiet' || !!reduced} faith={!!settings.faithQuotes} /></Suspense>}
 
       {!isToday && (
         <button type="button" onClick={() => go(today)} className="mt-2 flex min-h-12 items-center rounded-full bg-tint px-4 text-[13px] font-semibold">
