@@ -92,12 +92,11 @@ describe('the quote on Today', () => {
     await screen.findByTestId('quote')
     expect(text()).not.toBe(back)
   })
-  it('shares the slot with the intention: the intention on its day, a quote on the others', async () => {
+  it('keeps the quote every day, and adds the intention on its day', async () => {
     at(intentionDay)
     await mount({ intention: 'Be steadier' })
     expect(screen.getByTestId('intention').textContent).toBe('Be steadier')
-    await new Promise((r) => setTimeout(r, 30))
-    expect(screen.queryByTestId('quote')).toBeNull()
+    expect(await screen.findByTestId('quote')).toBeTruthy()
     cleanup()
     at(otherDay)
     await mount({ intention: 'Be steadier' })
