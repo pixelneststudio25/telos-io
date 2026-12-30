@@ -9,17 +9,32 @@ import { newId } from '../habits/ui'
 const field = 'min-h-12 w-full rounded-control bg-surface px-4 py-3 outline-none ring-1 ring-[var(--line)] focus:ring-2 focus:ring-accent'
 const PROGRESS = 'telos.confessions'
 
-interface Props { kind: Ritual; date: DateKey; store: Store; onDone: () => void; onClose: () => void }
+/** The view changes as the list goes on: the path, the stairs, above the clouds, then the summit. */
+const SCENES = ['first-week', 'level', 'streak-30', 'year'].map((n) => `/cards/card-${n}.webp`)
 
-export default function RitualSheet(props: Props) {
+function Scene({ src }: { src: string }) {
   return (
-    <Sheet open onClose={props.onClose} title={props.kind === 'gratitude' ? 'Gratitude journal' : 'Daily confessions'}>
-      {props.kind === 'gratitude' ? <Gratitude {...props} /> : <Confessions {...props} />}
-    </Sheet>
+    <>
+      <img key={src} src={src} alt="" className="badge-pop size-full object-cover object-top" />
+      <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgb(7_13_27/.55),rgb(7_13_27/.2)_22%,rgb(7_13_27/.78)_52%,rgb(7_13_27/.96))]" />
+    </>
   )
 }
 
-function Confessions({ date, store, onDone }: Props) {
+interface Props { kind: Ritual; date: DateKey; store: Store; onDone: () => void; onClose: () => void }
+
+export default function RitualSheet(props: Props) {
+  if (props.kind === 'gratitude') {
+    return (
+      <Sheet open onClose={props.onClose} title="Gratitude journal">
+        <Gratitude {...props} />
+      </Sheet>
+    )
+  }
+  return <Confessions {...props} />
+}
+
+function Confessions({ date, store, onDone, onClose }: Props) {
   const settings = useStore(store).data.settings
   const hidden = settings.confessionsHidden ?? []
   const own = settings.confessionsOwn ?? []
@@ -36,8 +51,10 @@ function Confessions({ date, store, onDone }: Props) {
     playSound(settings.sound, 'milestone')
     onDone()
   }
+  const scene = SCENES[Math.min(SCENES.length - 1, Math.floor((i / Math.max(1, list.length)) * SCENES.length))]
   return (
-    <div className="flex min-h-[55vh] flex-col pb-4 text-center">
+    <Sheet open onClose={onClose} title="Daily confessions" backdrop={<Scene src={scene} />}>
+    <div className="flex min-h-full flex-col pb-2 text-center">
       {now ? <>
         <p className="text-xs font-semibold text-muted">{i + 1} of {list.length}</p>
         <div className="mt-2 h-0.5 overflow-hidden rounded-full bg-[var(--line)]"><div className="h-full origin-left bg-[var(--gold)] transition-transform duration-300" style={{ transform: `scaleX(${(i + 1) / list.length})` }} /></div>
@@ -52,6 +69,7 @@ function Confessions({ date, store, onDone }: Props) {
         <span className="self-center px-2 text-xs font-normal">Edit this list from Habits</span>
       </div>
     </div>
+    </Sheet>
   )
 }
 

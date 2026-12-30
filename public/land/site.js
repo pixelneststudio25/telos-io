@@ -176,40 +176,27 @@
     }
   })
 
-  /* The path down the page fills as you scroll. */
-  const main = document.querySelector('main')
-  if (main && document.querySelector('.play')) {
-    const make = (tag, cls) => {
-      const el = document.createElementNS('http://www.w3.org/2000/svg', tag)
-      if (cls) el.setAttribute('class', cls)
-      return el
+  /* A ridge under the header: it fills, and the dot climbs it, as you scroll. */
+  if (bar && document.querySelector('.play')) {
+    const pts = [[0, 16], [12, 11], [20, 13], [34, 6], [42, 10], [56, 8], [68, 13], [82, 4], [90, 7], [100, 1]]
+    const line = pts.map((p) => p.join(',')).join(' ')
+    const svg = `<svg viewBox="0 0 100 18" preserveAspectRatio="none"><polyline points="${line}" /></svg>`
+    const ridge = document.createElement('div')
+    ridge.className = 'ridge'
+    ridge.setAttribute('aria-hidden', 'true')
+    ridge.innerHTML = `${svg}<div class="lit">${svg}</div><i></i>`
+    bar.append(ridge)
+    const climb = () => {
+      const max = document.documentElement.scrollHeight - innerHeight
+      const x = max > 0 ? Math.min(100, Math.max(0, (scrollY / max) * 100)) : 0
+      const i = Math.max(1, pts.findIndex((p) => p[0] >= x))
+      const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]
+      ridge.style.setProperty('--x', `${x}%`)
+      ridge.style.setProperty('--y', `${((y0 + ((y1 - y0) * (x - x0)) / (x1 - x0)) * 10) / 18}px`)
     }
-    const svg = make('svg', 'trail'), ghost = make('path', 'ghost'), line = make('path'), dot = make('circle')
-    svg.setAttribute('aria-hidden', 'true')
-    dot.setAttribute('r', 5)
-    svg.append(ghost, line, dot)
-    main.append(svg)
-    let height = 0, length = 0
-    const fill = () => {
-      const top = main.getBoundingClientRect().top
-      const p = still ? 1 : Math.min(1, Math.max(0, (innerHeight * 0.65 - top) / (height - innerHeight * 0.35)))
-      line.style.strokeDashoffset = length * (1 - p)
-      const at = line.getPointAtLength(length * p)
-      dot.setAttribute('cx', at.x)
-      dot.setAttribute('cy', at.y)
-    }
-    new ResizeObserver(() => {
-      height = main.offsetHeight
-      let d = 'M9 0'
-      for (let y = 0, i = 0; y < height; y += 180, i++) d += ` Q${i % 2 ? 1 : 17} ${y + 90} 9 ${Math.min(y + 180, height)}`
-      svg.setAttribute('height', height)
-      ghost.setAttribute('d', d)
-      line.setAttribute('d', d)
-      length = line.getTotalLength()
-      line.style.strokeDasharray = length
-      fill()
-    }).observe(main)
-    addEventListener('scroll', () => requestAnimationFrame(fill), { passive: true })
+    addEventListener('scroll', () => requestAnimationFrame(climb), { passive: true })
+    addEventListener('resize', climb)
+    climb()
   }
 
   /* Count the consistency figure up the first time it is seen. */
@@ -230,4 +217,27 @@
   /* Start the swipeable cards on the middle one. */
   const fan = document.querySelector('.fan')
   if (fan) fan.scrollLeft = (fan.scrollWidth - fan.clientWidth) / 2
-})();
+
+  const apk = document.querySelector('.meta') && document.querySelector('a[href$="telos.apk"]')
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent)) {
+    $('.android').forEach((el) => (el.hidden = true))
+    $('.ios').forEach((el) => (el.hidden = false))
+    /* iPhones can't run the APK: drop that button and lead with the web app. */
+    $('.droid').forEach((el) => {
+      el.hidden = true
+      el.nextElementSibling?.classList.add('main')
+    })
+  } else if (apk) {
+    /* Version and size come from the newest release, so this page never needs editing. */
+    const repo = /github\.com\/([^/]+\/[^/]+)\/releases/.exec(apk.href)?.[1]
+    if (repo)
+      fetch(`https://api.github.com/repos/${repo}/releases/latest`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((release) => {
+          const file = release?.assets?.find((a) => a.name === 'telos.apk')
+          const build = /^v(\d+)$/.exec(release?.tag_name ?? '')?.[1]
+          if (file && build) document.querySelector('.meta').textContent = `Version 1.0.${build} · ${(file.size / 1048576).toFixed(1)} MB · Android 7 or newer`
+        })
+        .catch(() => {})
+  }
+})()

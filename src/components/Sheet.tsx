@@ -11,7 +11,7 @@ const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select:n
  * Bottom sheet. Rises on a soft spring, drag down to dismiss (follows the finger, closes on distance or velocity),
  * traps focus, closes on Escape, locks page scroll, restores focus on close.
  */
-export function Sheet({ open, onClose, title, footer, pinned, children, size = 'full', raised = false, padded = true }: { open: boolean; onClose: () => void; title: string; footer?: ReactNode; pinned?: ReactNode; children: ReactNode; size?: 'full' | 'auto'; /** Above the full-screen setup (z-60). */ raised?: boolean; /** Off for full-width content. */ padded?: boolean }) {
+export function Sheet({ open, onClose, title, footer, pinned, children, size = 'full', raised = false, padded = true, backdrop }: { open: boolean; onClose: () => void; title: string; footer?: ReactNode; pinned?: ReactNode; children: ReactNode; size?: 'full' | 'auto'; /** Above the full-screen setup (z-60). */ raised?: boolean; /** Off for full-width content. */ padded?: boolean; /** A picture behind the whole sheet. The sheet then uses dark-theme text colours. */ backdrop?: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   const reduced = useReducedMotion()
   const controls = useDragControls()
@@ -72,11 +72,12 @@ export function Sheet({ open, onClose, title, footer, pinned, children, size = '
           <m.div key="scrim" data-testid="scrim" onClick={onClose} className={`fixed inset-0 ${raised ? 'z-[64]' : 'z-40'} sheet-scrim`}
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: duration.move }} />
           <m.div key="sheet" ref={ref} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1}
-            className={`fixed inset-x-0 sheet-panel bottom-[calc(var(--keyboard-inset,0px)+8px)] ${raised ? 'z-[65]' : 'z-50'} mx-auto flex ${size === 'full' ? 'h-[min(90dvh,calc(100dvh-var(--keyboard-inset,0px)))]' : 'max-h-[min(90dvh,calc(100dvh-var(--keyboard-inset,0px)))]'} max-w-[464px] flex-col overflow-hidden pb-[var(--safe-b)] outline-none`}
+            className={`fixed inset-x-0 sheet-panel bottom-[calc(var(--keyboard-inset,0px)+8px)] ${raised ? 'z-[65]' : 'z-50'} mx-auto flex ${size === 'full' ? 'h-[min(90dvh,calc(100dvh-var(--keyboard-inset,0px)))]' : 'max-h-[min(90dvh,calc(100dvh-var(--keyboard-inset,0px)))]'} max-w-[464px] flex-col overflow-hidden pb-[var(--safe-b)] outline-none ${backdrop ? 'sheet-scene' : ''}`}
             initial={reduced ? { opacity: 0 } : { y: '112%' }} animate={reduced ? { opacity: 1 } : { y: 0 }} exit={reduced ? { opacity: 0 } : { y: '112%' }}
             transition={reduced ? { duration: duration.feedback } : spring.sheet}
             drag={reduced ? false : 'y'} dragConstraints={{ top: 0, bottom: 0 }} dragElastic={{ top: 0, bottom: 0.7 }} dragListener={false} dragControls={controls}
             onDragEnd={(_, info) => { if (info.offset.y > 140 || info.velocity.y > 600) onClose() }}>
+            {backdrop && <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">{backdrop}</div>}
             <div className="shrink-0 touch-none" onPointerDown={(e) => controls.start(e)} data-testid="sheet-grip">
             <div className="mx-auto mt-3 h-1 w-9 rounded-full bg-[var(--gold)] opacity-60" aria-hidden="true" />
             <div className="flex min-h-14 items-center justify-between gap-3 px-6 pt-1">
