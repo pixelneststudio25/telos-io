@@ -255,3 +255,10 @@ input[type="search"]:focus-visible { outline: none; }
 .download-bar span { display: block; height: 100%; transform-origin: left; background: #e3b341; transition: transform .2s linear; }
 @media (prefers-reduced-motion: reduce) { .download-spin i { animation-duration: 3s; } }
 .sheet-scene .btn-primary:disabled { opacity: 1; background: rgb(255 255 255 / .16); color: #EAEFF7; box-shadow: none; }
+.download-screen { overflow-y: auto; touch-action: pan-y; }
+.download-spin.done i { background: #e3b341; animation: none; }
+.download-spin svg { width: 96px; height: 96px; fill: none; stroke: #f3c95a; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.download-spin svg path { stroke-dasharray: 1; animation: draw-check .5s ease-out both; }
+@keyframes draw-check { from { stroke-dashoffset: 1; } }
+.download-steps { list-style: decimal; text-align: left; max-width: 32ch; padding-left: 20px; display: grid; gap: 10px; font-size: 15px; line-height: 1.5; }
+.download-go { width: min(320px, 100%); min-height: 56px; border-radius: 9999px; background: #EAEFF7; color: #0B1220; font-weight: 700; text-shadow: none; }

@@ -236,4 +236,23 @@
         })
         .catch(() => {})
   }
-})()
+
+  /* A quiet cue on each card, gone once it has been used. */
+  $('.mosaic .card').forEach((card) => {
+    const hint = document.createElement('span')
+    hint.className = 'hint'
+    hint.textContent = card.querySelector('input[type=range]') ? 'Drag' : 'Tap'
+    card.querySelector('.head')?.append(hint)
+    const used = (e) => e.target.closest('button, input') && card.classList.add('used')
+    card.addEventListener('click', used)
+    card.addEventListener('input', used)
+  })
+  if (fan) {
+    const cue = document.createElement('p')
+    cue.className = 'swipe'
+    cue.textContent = 'Swipe ←'
+    fan.after(cue)
+    const start = fan.scrollLeft
+    fan.addEventListener('scroll', () => Math.abs(fan.scrollLeft - start) > 30 && cue.classList.add('used'), { passive: true })
+  }
+})();

@@ -16,11 +16,11 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
-/** Downloads a new APK and opens Android's installer. Android always asks the person to confirm. */
+/** Downloads a new APK, and opens Android's installer when asked. Android always asks the person to confirm. */
 @CapacitorPlugin(name = "Updater")
 public class UpdaterPlugin extends Plugin {
     @PluginMethod
-    public void install(PluginCall call) {
+    public void download(PluginCall call) {
         String url = call.getString("url", "");
         if (!url.startsWith("https://github.com/")) {
             call.reject("Unknown download address");
@@ -29,7 +29,7 @@ public class UpdaterPlugin extends Plugin {
         keepScreenOn(true);
         new Thread(() -> {
             try {
-                File file = new File(getContext().getCacheDir(), "telos-update.apk");
+                File file = apk();
                 HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
                 conn.setConnectTimeout(15000);
                 conn.setReadTimeout(30000);
@@ -50,11 +50,6 @@ public class UpdaterPlugin extends Plugin {
                     }
                     if (total > 0 && done != total) throw new Exception("Download cut short");
                 }
-                Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", file);
-                Intent intent = new Intent(Intent.ACTION_VIEW);
-                intent.setDataAndType(uri, "application/vnd.android.package-archive");
-                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-                getContext().startActivity(intent);
                 call.resolve();
             } catch (Exception e) {
                 call.reject("Could not download the update");
@@ -62,6 +57,25 @@ public class UpdaterPlugin extends Plugin {
                 keepScreenOn(false);
             }
         }).start();
+    }
+
+    @PluginMethod
+    public void openInstaller(PluginCall call) {
+        try {
+            if (!apk().exists()) throw new Exception("Nothing downloaded");
+            Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", apk());
+            Intent intent = new Intent(Intent.ACTION_VIEW);
+            intent.setDataAndType(uri, "application/vnd.android.package-archive");
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(intent);
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Could not open the installer");
+        }
+    }
+
+    private File apk() {
+        return new File(getContext().getCacheDir(), "telos-update.apk");
     }
 
     private void keepScreenOn(boolean on) {

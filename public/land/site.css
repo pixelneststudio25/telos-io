@@ -630,7 +630,7 @@ main { position: relative; }
 .cord { position: absolute; top: 0; bottom: 0; left: max(10px, calc((100% - 1120px) / 2 - 10px)); width: 1px; z-index: 3; pointer-events: none; background: rgb(212 166 55/.16); }
 .cord span { position: absolute; inset: 0; background: #d4a637; transform-origin: top; transform: scaleY(var(--p, 0)); }
 .cord i { position: absolute; left: -2.5px; top: calc(var(--p, 0) * 100%); width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: #e9c46a; box-shadow: 0 0 8px 2px rgb(212 166 55/.45); }
-.btn .bi { width: 20px; height: 20px; margin-right: 8px; vertical-align: -4px; }
+.btn .bi { width: 26px; height: auto; margin-right: 10px; vertical-align: -1px; }
 @media (prefers-reduced-motion: reduce) { .climb .you { transition: none } .play .h span { animation: none !important } }
 
 .big { margin-top: 14px; font: 500 64px/1 N, Georgia, serif; color: #eef2f8 } .big span { display: block; margin-top: 6px; font: 14px F, system-ui, sans-serif; color: #9aa6ba }
@@ -673,10 +673,22 @@ a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visibl
 .play:not(.used) .h:first-of-type::after { content: "Tap me"; white-space: nowrap; margin-left: auto; padding: 3px 9px; border-radius: 999px; background: #d4a637; color: #17120a; font-size: 12px; animation: beckon 1s ease-in-out infinite alternate; }
 @keyframes nudge { 0% { box-shadow: 0 0 0 0 rgb(212 166 55/.65) } 70%, 100% { box-shadow: 0 0 0 12px rgb(212 166 55/0) } }
 @keyframes beckon { to { transform: translateX(-6px) } }
-/* The Android button: a light sweeps across and the icon dips, on a loop. */
-.btn.droid { position: relative; overflow: hidden; }
-.btn.droid::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 45%; background: linear-gradient(105deg, transparent 20%, rgb(233 196 106/.75) 50%, transparent 80%); transform: translateX(-120%); animation: sweep 3.6s ease-in-out infinite; pointer-events: none; }
-.btn.droid .bi { animation: dip 3.6s ease-in-out infinite; }
-@keyframes sweep { 0%, 45% { transform: translateX(-120%) } 80%, 100% { transform: translateX(340%) } }
-@keyframes dip { 0%, 40%, 62%, 100% { transform: none } 48% { transform: translateY(3px) } 55% { transform: translateY(-1px) } }
-@media (prefers-reduced-motion: reduce) { .play .h, .play .h::after, .btn.droid .bi { animation: none !important } .btn.droid::after { display: none } }
+/* The Android button: a gold line circles its border. */
+@property --turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.btn.droid { position: relative; }
+.btn.droid::after { content: ""; position: absolute; inset: -5px; padding: 2.5px; border-radius: inherit; pointer-events: none;
+  background: conic-gradient(from var(--turn), transparent 0 55%, #d4a637 80%, #ffe7a3 92%, transparent); animation: orbit 2.8s linear infinite;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+@keyframes orbit { to { --turn: 360deg } }
+@media (prefers-reduced-motion: reduce) { .play .h, .play .h::after { animation: none !important } .btn.droid::after { animation: none; background: #d4a637 } }
+
+.try { color: #e9c46a; font-weight: 600 }
+.hint { margin-left: auto; align-self: flex-start; padding: 2px 10px; border: 1px solid rgb(212 166 55/.6); border-radius: 999px; color: #e9c46a; font-size: 12px; white-space: nowrap; transition: opacity .3s }
+.used .hint { opacity: 0 }
+.card.wide:not(.used) .tick:first-of-type { animation: nudge 2s ease-out infinite }
+.note { padding: 0; overflow: hidden; background: #121212 } .note img { display: block; width: 100%; height: auto }
+.swipe { display: none; text-align: center; color: #e9c46a; font-size: 14px }
+@media (max-width: 1099px) { .swipe { display: block; animation: beckon 1s ease-in-out infinite alternate } .swipe.used { visibility: hidden } }
+.duo { display: flex; justify-content: center; align-items: flex-start } .duo .phone { width: min(230px, 46vw); margin-inline: 0; border-width: 6px; border-radius: 28px }
+.duo .phone + .phone { margin-left: -28px; margin-top: 56px; position: relative }
+@media (prefers-reduced-motion: reduce) { .card.wide .tick, .swipe { animation: none !important } }
