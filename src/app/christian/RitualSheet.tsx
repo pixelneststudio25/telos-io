@@ -26,7 +26,7 @@ interface Props { kind: Ritual; date: DateKey; store: Store; onDone: () => void;
 export default function RitualSheet(props: Props) {
   if (props.kind === 'gratitude') {
     return (
-      <Sheet open onClose={props.onClose} title="Gratitude journal">
+      <Sheet open onClose={props.onClose} title="Gratitude journal" backdrop={<Scene src="/cards/card-streak-7.webp" />}>
         <Gratitude {...props} />
       </Sheet>
     )
@@ -91,8 +91,8 @@ function Gratitude({ date, store, onDone }: Props) {
     } catch { setError(true); setBusy(false) }
   }
   return (
-    <div className="grid gap-3 pb-6">
-      <p className="text-sm text-muted">Three things you are grateful for today. Only you can see them.</p>
+    <div className="flex min-h-full flex-col gap-3 pb-4">
+      <p className="mt-auto pt-24 text-sm text-muted">Three things you are grateful for today. Only you can see them.</p>
       {items.map((value, n) => (
         <input key={n} aria-label={`Gratitude ${n + 1}`} placeholder={`${n + 1}.`} className={field} value={value} maxLength={150}
           onChange={(e) => setItems(items.map((x, k) => k === n ? e.target.value : x))} />

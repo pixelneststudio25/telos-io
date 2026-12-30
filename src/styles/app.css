@@ -243,7 +243,7 @@ input[type="search"]:focus-visible { outline: none; }
 .sheet-scrim.drawer-scrim { backdrop-filter: none; }
 
 /* A sheet with artwork behind it stays dark in both themes, so text reads on the picture. */
-.sheet-panel.sheet-scene { --ink: #EAEFF7; --on-ink: #0B1220; --muted: #C3CCDD; --accent: #7CC4E4; --accent-text: #7CC4E4; --line: rgb(255 255 255 / .2); background: #070d1b; color: var(--ink); }
+.sheet-panel.sheet-scene { --ink: #EAEFF7; --on-ink: #0B1220; --muted: #C3CCDD; --accent: #7CC4E4; --accent-text: #7CC4E4; --line: rgb(255 255 255 / .2); --surface: rgb(13 22 42 / .82); background: #070d1b; color: var(--ink); }
 .sheet-scene h2, .sheet-scene .serif { text-shadow: 0 1px 12px rgb(0 0 0 / .8); }
 
 /* The update download screen: the start-up loader's look, over the whole app. */
@@ -254,3 +254,4 @@ input[type="search"]:focus-visible { outline: none; }
 .download-bar { width: min(240px, 70vw); height: 4px; border-radius: 4px; overflow: hidden; background: rgb(255 255 255 / .2); }
 .download-bar span { display: block; height: 100%; transform-origin: left; background: #e3b341; transition: transform .2s linear; }
 @media (prefers-reduced-motion: reduce) { .download-spin i { animation-duration: 3s; } }
+.sheet-scene .btn-primary:disabled { opacity: 1; background: rgb(255 255 255 / .16); color: #EAEFF7; box-shadow: none; }

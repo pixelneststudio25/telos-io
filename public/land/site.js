@@ -160,9 +160,10 @@
   /* Hero: each tick moves the marker one stage up the path drawn in the photo. */
   const stages = [[51, 95], [37, 84], [49, 62], [43, 44], [44, 12]]
   const habits = $('.play .h')
-  const notes = ['Tick a habit and start climbing.', 'Good start. One at a time.', 'Halfway up.', 'One to go.', 'Summit. That is a perfect day.']
+  const notes = ['Tap a habit below to start climbing.', 'Good start. One at a time.', 'Halfway up.', 'One to go.', 'Summit. That is a perfect day.']
   habits.forEach((b) => {
     b.onclick = () => {
+      document.querySelector('.play').classList.add('used')
       const on = b.getAttribute('aria-pressed') !== 'true'
       b.setAttribute('aria-pressed', on)
       if (on) chime()
@@ -176,27 +177,22 @@
     }
   })
 
-  /* A ridge under the header: it fills, and the dot climbs it, as you scroll. */
-  if (bar && document.querySelector('.play')) {
-    const pts = [[0, 16], [12, 11], [20, 13], [34, 6], [42, 10], [56, 8], [68, 13], [82, 4], [90, 7], [100, 1]]
-    const line = pts.map((p) => p.join(',')).join(' ')
-    const svg = `<svg viewBox="0 0 100 18" preserveAspectRatio="none"><polyline points="${line}" /></svg>`
-    const ridge = document.createElement('div')
-    ridge.className = 'ridge'
-    ridge.setAttribute('aria-hidden', 'true')
-    ridge.innerHTML = `${svg}<div class="lit">${svg}</div><i></i>`
-    bar.append(ridge)
-    const climb = () => {
-      const max = document.documentElement.scrollHeight - innerHeight
-      const x = max > 0 ? Math.min(100, Math.max(0, (scrollY / max) * 100)) : 0
-      const i = Math.max(1, pts.findIndex((p) => p[0] >= x))
-      const [x0, y0] = pts[i - 1], [x1, y1] = pts[i]
-      ridge.style.setProperty('--x', `${x}%`)
-      ridge.style.setProperty('--y', `${((y0 + ((y1 - y0) * (x - x0)) / (x1 - x0)) * 10) / 18}px`)
+  /* A fine line down the left edge that fills as you scroll. */
+  const main = document.querySelector('main')
+  if (main && document.querySelector('.play')) {
+    const cord = document.createElement('div')
+    cord.className = 'cord'
+    cord.setAttribute('aria-hidden', 'true')
+    cord.innerHTML = '<span></span><i></i>'
+    main.append(cord)
+    const fill = () => {
+      const top = main.getBoundingClientRect().top
+      const p = still ? 1 : Math.min(1, Math.max(0, (innerHeight * 0.65 - top) / (main.offsetHeight - innerHeight * 0.35)))
+      cord.style.setProperty('--p', p)
     }
-    addEventListener('scroll', () => requestAnimationFrame(climb), { passive: true })
-    addEventListener('resize', climb)
-    climb()
+    addEventListener('scroll', () => requestAnimationFrame(fill), { passive: true })
+    addEventListener('resize', fill)
+    fill()
   }
 
   /* Count the consistency figure up the first time it is seen. */
