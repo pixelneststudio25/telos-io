@@ -3,6 +3,8 @@ package com.pixelnestdev.telos;
 import android.content.Intent;
 import android.net.Uri;
 import androidx.core.content.FileProvider;
+import android.view.WindowManager;
+import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -24,6 +26,7 @@ public class UpdaterPlugin extends Plugin {
             call.reject("Unknown download address");
             return;
         }
+        keepScreenOn(true);
         new Thread(() -> {
             try {
                 File file = new File(getContext().getCacheDir(), "telos-update.apk");
@@ -33,7 +36,19 @@ public class UpdaterPlugin extends Plugin {
                 if (conn.getResponseCode() != 200) throw new Exception("Download failed");
                 try (InputStream in = conn.getInputStream(); OutputStream out = new FileOutputStream(file)) {
                     byte[] buf = new byte[65536];
-                    for (int n; (n = in.read(buf)) != -1; ) out.write(buf, 0, n);
+                    long total = conn.getContentLength();
+                    long done = 0;
+                    int shown = -1;
+                    for (int n; (n = in.read(buf)) != -1; ) {
+                        out.write(buf, 0, n);
+                        done += n;
+                        int percent = total > 0 ? (int) (done * 100 / total) : -1;
+                        if (percent > shown) {
+                            shown = percent;
+                            notifyListeners("progress", new JSObject().put("percent", percent));
+                        }
+                    }
+                    if (total > 0 && done != total) throw new Exception("Download cut short");
                 }
                 Uri uri = FileProvider.getUriForFile(getContext(), getContext().getPackageName() + ".fileprovider", file);
                 Intent intent = new Intent(Intent.ACTION_VIEW);
@@ -43,7 +58,16 @@ public class UpdaterPlugin extends Plugin {
                 call.resolve();
             } catch (Exception e) {
                 call.reject("Could not download the update");
+            } finally {
+                keepScreenOn(false);
             }
         }).start();
+    }
+
+    private void keepScreenOn(boolean on) {
+        getActivity().runOnUiThread(() -> {
+            if (on) getActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            else getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        });
     }
 }
