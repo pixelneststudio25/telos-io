@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { markNewsSeen } from '../src/lib/whatsNewSeen'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { INSTALL_DISMISS_KEY, resetInstallForTests, startInstallCapture } from '../src/lib/install'
 import { AppShell } from '../src/app/AppShell'
@@ -23,6 +24,7 @@ beforeEach(async () => {
   resetSessionPromptForTests()
   await new TelosDB().delete()
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) { return (this.hasAttribute('data-tour') ? RECT : ZERO) as DOMRect })
+  markNewsSeen() // not about the What’s new pop-up
 })
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 

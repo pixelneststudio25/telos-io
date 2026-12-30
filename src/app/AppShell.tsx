@@ -10,7 +10,7 @@ import { Fab } from '../components/Fab'
 import { Sheet } from '../components/Sheet'
 import { Nav, type TabId } from '../components/Nav'
 import { holdBoot, releaseBoot, RESTORING } from '../lib/bootScreen'
-import { hasYouTarget } from '../lib/youTarget'
+import { hasYouTarget, setYouTarget } from '../lib/youTarget'
 import { useKeptTabs } from './useKeptTabs'
 import { Splash } from '../components/Splash'
 import { applyTheme } from '../lib/theme'
@@ -56,6 +56,8 @@ import { NotifyAsk } from './NotifyAsk'
 import { wantsWelcome } from '../lib/welcome'
 import { isNative } from '../lib/native'
 import { UpdateNotice } from './UpdateNotice'
+import { markNewsSeen, pendingNews } from '../lib/whatsNewSeen'
+import type { WhatsNewEntry } from './you/whatsNew'
 import { runLaunchShortcut } from './shortcuts'
 import { startTour, tourActive } from '../lib/tour'
 const SetupQuestions = lazy(() => import('./christian/SetupQuestions').then((m) => ({ default: m.SetupQuestions })))
@@ -68,6 +70,7 @@ const AddHabitSheet = lazy(() => import('./add/AddHabitSheet').then((module) => 
 /** A designed brand beat on a cold start. Longer loads keep the splash until data and fonts are ready. */
 const SPLASH_MIN_MS = 200
 
+const WhatsNewSheet = lazy(() => import('./WhatsNewSheet').then((m) => ({ default: m.WhatsNewSheet })))
 const NOTICE = 'pointer-events-auto flex w-full max-w-[440px] items-center gap-3 rounded-card border border-[var(--line)] bg-surface py-3 pl-4 pr-3 text-sm font-medium text-ink shadow-[var(--shadow-float)]'
 
 /** Puts a notice in the stack above the bottom bar. Renders in place when there is no stack. */
@@ -296,7 +299,8 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
   const celebrating = useStageBusy()
   const closeoutPending = live.challenges.some((c) => c.completedAt && !c.closeoutSeenAt)
   const reflect = useReflect(store, live.reflections)
-  const rewardBlocked = closeoutPending || reflect.open || adding || replaying || tourShowing || installOpen || notifyOpen || milestoneOpen || celebrating
+  const [news, setNews] = useState<{ entry: WhatsNewEntry; open: boolean } | null>(null)
+  const rewardBlocked = !!news?.open || closeoutPending || reflect.open || adding || replaying || tourShowing || installOpen || notifyOpen || milestoneOpen || celebrating
   const blockedNow = useRef(false)
   blockedNow.current = rewardBlocked
   /** Opens the ceremony when a badge is pending and nothing else is up. Returns true when one is open now (so a prompt can yield). */
@@ -326,6 +330,27 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
     }
     return false
   }, [store])
+  // Someone new has nothing to catch up on.
+  useEffect(() => { if (!onboarded) markNewsSeen() }, [onboarded])
+  // What's new: on Today, after the splash, only when nothing else is on screen. It takes the session's one prompt.
+  const newsBlocked = !revealed || !rewardsReady || !onboarded || tab !== 'today' || !!news || rewardBlocked || asking || pickingFaith || tourOn || !!ceremony?.open || !!levelUp
+  useEffect(() => {
+    if (newsBlocked) return
+    const t = setTimeout(() => {
+      const entry = pendingNews()
+      // A waiting badge or level goes first.
+      if (!entry || maybeCelebrate() || document.querySelector('[aria-modal="true"]') || !claimSessionPrompt()) return
+      markNewsSeen()
+      setNews({ entry, open: true })
+    }, 900)
+    return () => clearTimeout(t)
+  }, [newsBlocked])
+  const closeNews = useCallback(() => setNews((n) => (n ? { ...n, open: false } : n)), [])
+  // The sheet's Back entry has to be gone before the You tab adds its own.
+  const seeAllNews = () => {
+    window.addEventListener('popstate', () => setTimeout(() => { setYouTarget('whatsnew'); setTab('you') }), { once: true })
+    closeNews()
+  }
   const closeLevelUp = useCallback(() => { levelUpOpen.current = false; setLevelUp(null) }, [])
   const closeCeremony = useCallback(() => { ceremonyOpen.current = false; setCeremony((c) => (c ? { ...c, open: false } : c)) }, [])
   // After taps settle (the check is the heavy one on a big account): on open, after any change to what earns a badge, and when a blocker clears.
@@ -405,6 +430,7 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
       {reflect.sheet}
       <InstallPrompt open={installOpen} onClose={() => setInstallOpen(false)} reward={settings.reward} haptics={settings.haptics} store={store} />
       {askSetup && !asking && !tourOn && <UpdateNotice />}
+      {news && <Suspense fallback={null}><WhatsNewSheet entry={news.entry} open={news.open} onClose={closeNews} onSeeAll={seeAllNews} /></Suspense>}
       <NotifyAsk open={notifyOpen} onClose={() => setNotifyOpen(false)} store={store} />
       {levelUp && settings.reward !== 'quiet' && <Suspense fallback={null}><Moment testId="level-up" kind="level" level="full" particles={settings.reward === 'full' ? 12 : 8} sound={settings.reward === 'full' && settings.sound}
         words={{ medal: String(levelUp.to), headline: `Level ${levelUp.to}`, sub: 'Every completed habit counts.' }} userName={settings.name.trim() || undefined} onClose={closeLevelUp} /></Suspense>}

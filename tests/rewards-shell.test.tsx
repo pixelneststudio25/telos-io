@@ -5,6 +5,7 @@ import { AppShell } from '../src/app/AppShell'
 import { INSTALL_DISMISS_KEY, resetInstallForTests, startInstallCapture } from '../src/lib/install'
 import { resetSessionPromptForTests, sessionPromptFree } from '../src/lib/sessionPrompt'
 import { startTour } from '../src/lib/tour'
+import { markNewsSeen } from '../src/lib/whatsNewSeen'
 import type { Settings } from '../src/domain/types'
 import { TelosDB, loadAll, replaceAll } from '../src/state/db'
 import { dataWith, doneLogs, habit } from './helpers'
@@ -23,6 +24,7 @@ const stored = async () => { const db = new TelosDB(); const d = await loadAll(d
 const dialog = () => screen.queryByRole('dialog', { name: 'New badge' })
 
 beforeEach(async () => {
+  markNewsSeen() // this file is about badges, not the What’s new pop-up
   resetSessionPromptForTests()
   await new TelosDB().delete()
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) { return (this.hasAttribute('data-tour') ? RECT : ZERO) as DOMRect })
