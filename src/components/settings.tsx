@@ -1,3 +1,4 @@
+import { BusyLabel } from './Busy'
 import { m } from 'motion/react'
 import { useId, type KeyboardEvent, type ReactNode } from 'react'
 import { Icon, type IconName } from '../icons'
@@ -87,7 +88,7 @@ export function ConfirmSheet({ open, onClose, title, body, confirmLabel, onConfi
   return (
     <Sheet open={open} onClose={onClose} title={title} size="auto" raised={raised} footer={
       <div className="grid gap-2">
-        <Button variant={danger ? 'danger' : 'primary'} className="w-full" disabled={confirmDisabled || busy} onClick={onConfirm}>{busy ? 'Working…' : confirmLabel}</Button>
+        <Button variant={danger ? 'danger' : 'primary'} className="w-full" disabled={confirmDisabled || busy} aria-busy={busy} onClick={onConfirm}><BusyLabel busy={busy} working="Working…">{confirmLabel}</BusyLabel></Button>
         <Button variant="quiet" className="w-full" onClick={onClose}>Cancel</Button>
       </div>
     }>

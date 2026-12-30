@@ -10,10 +10,11 @@ import { duration, ease } from '../motion/tokens'
 export function PushPage({ title, detail, onBack, children }: { title: string; detail?: string; onBack: () => void; children: ReactNode }) {
   const reduced = useReducedMotion()
   return (
-    <m.div initial={reduced ? { opacity: 0 } : { opacity: 0, transform: 'translateX(24%)' }} animate={reduced ? { opacity: 1 } : { opacity: 1, transform: 'translateX(0%)' }} transition={{ duration: reduced ? duration.feedback : 0.24, ease: ease.out }}>
+    <m.div className="relative" initial={reduced ? { opacity: 0 } : { opacity: 0, transform: 'translateX(24%)' }} animate={reduced ? { opacity: 1 } : { opacity: 1, transform: 'translateX(0%)' }} transition={{ duration: reduced ? duration.feedback : 0.24, ease: ease.out }}>
+      {/* The swipe strip sits in the page margin, below the header. The slide transform makes this box the anchor, so it must never start at the box's own left edge: that is where the Back arrow is. */}
       <SubHeading title={title} detail={detail} onBack={onBack} />
       {children}
-      <m.div aria-hidden="true" data-testid="edge-swipe" className="fixed bottom-0 left-0 top-0 z-30 w-5" style={{ touchAction: 'pan-y' }}
+      <m.div aria-hidden="true" data-testid="edge-swipe" className="absolute -left-5 bottom-0 top-28 z-30 w-5" style={{ touchAction: 'pan-y' }}
         onPanEnd={(_, info) => { if (info.offset.x > 72 && Math.abs(info.offset.y) < 60) onBack() }} />
     </m.div>
   )

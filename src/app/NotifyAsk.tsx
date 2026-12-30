@@ -1,3 +1,4 @@
+import { BusyLabel } from '../components/Busy'
 import { useEffect, useState } from 'react'
 import { Sheet } from '../components/Sheet'
 import { useToast } from '../components/Toast'
@@ -21,7 +22,7 @@ export function NotifyAsk({ open, onClose, store }: { open: boolean; onClose: ()
   return (
     <Sheet open={open} onClose={onClose} title="Turn on reminders" size="auto"
       footer={<div className="grid gap-2">
-        <button type="button" disabled={busy} onClick={() => { void turnOn() }} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink disabled:opacity-40">Turn on reminders</button>
+        <button type="button" disabled={busy} aria-busy={busy} onClick={() => { void turnOn() }} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink disabled:opacity-40"><BusyLabel busy={busy} working="Turning on…">Turn on reminders</BusyLabel></button>
         <button type="button" onClick={onClose} className="h-12 w-full rounded-control font-semibold text-muted">Not now</button>
       </div>}>
       <div data-testid="notify-ask" className="pb-4 pt-1">

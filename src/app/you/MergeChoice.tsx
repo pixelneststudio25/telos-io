@@ -1,3 +1,4 @@
+import { BusyLabel, useBusy } from '../../components/Busy'
 import { useState } from 'react'
 import { downloadText } from '../../lib/download'
 import { chooseMerge, useSyncStatus, type Conflict, type MergeChoice as Choice } from '../../lib/syncStatus'
@@ -16,7 +17,9 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 export function MergeChoice({ conflict, phoneData }: { conflict: Conflict; phoneData: () => Data }) {
   const [choice, setChoice] = useState<Choice>('combine')
   const [problem, setProblem] = useState('')
-  const busy = useSyncStatus() === 'syncing'
+  const syncing = useSyncStatus() === 'syncing'
+  const [saving, run] = useBusy()
+  const busy = saving || syncing
 
   const go = async () => {
     setProblem('')
@@ -55,7 +58,7 @@ export function MergeChoice({ conflict, phoneData }: { conflict: Conflict; phone
         <p className="mt-3 px-1 text-sm leading-5">These names are on both sides and will appear twice: {conflict.matches.join(', ')}. You can archive or delete the extra one afterwards.</p>
       )}
       {problem && <p role="alert" className="mt-3 px-1 text-sm text-danger">{problem}</p>}
-      <button type="button" disabled={busy} onClick={go} className="mt-4 min-h-14 w-full btn btn-primary">{OPTIONS.find((o) => o.id === choice)!.action}</button>
+      <button type="button" disabled={busy} aria-busy={busy} onClick={() => void run(go)} className="mt-4 min-h-14 w-full btn btn-primary"><BusyLabel busy={busy} working="Working…">{OPTIONS.find((o) => o.id === choice)!.action}</BusyLabel></button>
     </section>
   )
 }

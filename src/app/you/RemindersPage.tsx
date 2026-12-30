@@ -1,3 +1,4 @@
+import { BusyLabel, useBusy } from '../../components/Busy'
 import { useCallback, useEffect, useState } from 'react'
 import { SettingsGroup, SettingsRow } from '../../components/settings'
 import { TimeSheet } from '../../components/TimeSheet'
@@ -25,7 +26,8 @@ function ToggleRow({ label, hint, checked, onChange }: { label: string; hint?: s
 }
 
 /** What the browser has said about notifications, in plain words, with the one thing to do next. */
-export function StatusCard({ permission, onAsk }: { permission: Permission; onAsk: () => void }) {
+export function StatusCard({ permission, onAsk }: { permission: Permission; onAsk: () => unknown }) {
+  const [asking, runAsk] = useBusy()
   const copy = {
     unsupported: { title: 'Notifications are not available here', body: isIosBrowserTab() ? 'On iPhone, add Telos to your Home Screen first, then open it from there.' : 'This browser cannot show notifications.' },
     default: { title: 'Not asked yet', body: 'Telos will ask for permission. You can change your mind at any time.' },
@@ -37,7 +39,7 @@ export function StatusCard({ permission, onAsk }: { permission: Permission; onAs
       <p className="font-semibold">{copy.title}</p>
       <p className="mt-1 text-sm leading-6 text-muted">{copy.body}</p>
       {!deliveryLive() && <p className="mt-2 text-sm leading-6 text-muted">Reminders aren’t being sent from here yet. Your choices are saved.</p>}
-      {permission === 'default' && <button type="button" onClick={onAsk} className="mt-3 h-12 w-full btn btn-primary">Allow notifications</button>}
+      {permission === 'default' && <button type="button" disabled={asking} aria-busy={asking} onClick={() => void runAsk(onAsk)} className="mt-3 h-12 w-full btn btn-primary"><BusyLabel busy={asking} working="Asking…">Allow notifications</BusyLabel></button>}
     </div>
   )
 }
@@ -50,15 +52,15 @@ const ago = (at: number, now = Date.now()) => {
 /** Plain facts about this phone's notification setup, and a button that sends one real test through the whole pipeline. */
 export function Troubleshooting({ store, permission }: { store: Store; permission: Permission }) {
   const [status, setStatus] = useState<PushStatus | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [busy, run] = useBusy()
   const [result, setResult] = useState<TestResult | null>(null)
   const load = useCallback(() => { void readPushStatus().then(setStatus) }, [])
   useEffect(load, [load, permission])
 
-  const test = async () => {
-    setBusy(true); setResult(null)
-    try { setResult(await sendTestNotification(store)) } finally { setBusy(false); load() }
-  }
+  const test = () => run(async () => {
+    setResult(null)
+    try { setResult(await sendTestNotification(store)) } finally { load() }
+  })
   const yesNo = (v: boolean | null) => v === null ? 'Unknown' : v ? 'Yes' : 'No'
   const last = status?.last
   return (
@@ -68,7 +70,7 @@ export function Troubleshooting({ store, permission }: { store: Store; permissio
       <SettingsRow label="This phone registered" value={status ? yesNo(status.subscribed) : '…'} />
       <SettingsRow label="Last sync" value={last ? `${last.ok ? 'OK' : 'Failed'} · ${ago(last.at)}` : 'Not yet'} />
       <div className="px-4 py-3">
-        <button type="button" onClick={test} disabled={busy} className="h-12 w-full btn btn-primary">{busy ? 'Sending…' : 'Send test notification'}</button>
+        <button type="button" onClick={test} disabled={busy} aria-busy={busy} className="h-12 w-full btn btn-primary"><BusyLabel busy={busy} working="Sending…">Send test notification</BusyLabel></button>
         <div role="status" aria-live="polite" className="mt-2 text-sm leading-6 text-muted">
           {result?.ok && 'Sent. It should arrive in a few seconds. If it does not, check Android’s notification settings for Telos.'}
           {result && !result.ok && <>{failureCopy[result.reason]}{result.detail ? <span className="block text-xs">{result.detail}</span> : null}</>}
@@ -88,6 +90,7 @@ export function RemindersPage({ store }: { store: Store }) {
     else setPermission(permissionState())
   }, [])
   const [sound, setSound] = useState(readSound)
+  const [testing, runTest] = useBusy()
   useEffect(() => {
     refresh()
     // The person may change the browser setting in another tab or screen and come back.
@@ -166,7 +169,7 @@ export function RemindersPage({ store }: { store: Store }) {
       {isNative() ? (
         <SettingsGroup title="Sound" footer="Tap a sound to use it, then send a test to hear it.">
           {SOUNDS.map((x) => <SettingsRow key={x.id} label={x.label} value={sound === x.id ? '✓' : ''} onClick={() => { writeSound(x.id); setSound(x.id) }} />)}
-          <div className="px-4 py-3"><button type="button" className="h-12 w-full btn btn-primary" onClick={() => void import('../../lib/nativeReminders').then((n) => n.sendNativeTest()).then((ok) => { if (!ok) void ask() })}>Send test notification</button></div>
+          <div className="px-4 py-3"><button type="button" disabled={testing} aria-busy={testing} className="h-12 w-full btn btn-primary" onClick={() => void runTest(async () => { if (!(await (await import('../../lib/nativeReminders')).sendNativeTest())) await ask() })}><BusyLabel busy={testing} working="Sending…">Send test notification</BusyLabel></button></div>
         </SettingsGroup>
       ) : <Troubleshooting store={store} permission={permission} />}
 

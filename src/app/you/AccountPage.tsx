@@ -1,3 +1,4 @@
+import { BusyLabel } from '../../components/Busy'
 import { GoogleButton } from '../../components/GoogleButton'
 import pines from '../../assets/pines.webp'
 import { Icon } from '../../icons'
@@ -35,7 +36,7 @@ export function AccountPage({ store, phoneData }: { store: Store; phoneData: () 
         <p role="status" className="mt-4 px-1 text-sm leading-5 text-muted">{SYNC_TEXT[sync]}</p>
         {conflict && <MergeChoice conflict={conflict} phoneData={phoneData} />}
         {problem && <p role="alert" className="mt-3 px-1 text-sm text-danger">{problem}</p>}
-        <button type="button" disabled={busy} onClick={() => void leave()} className="mt-4 h-14 w-full btn btn-secondary">Sign out</button>
+        <button type="button" disabled={busy} aria-busy={busy} onClick={() => void leave()} className="mt-4 h-14 w-full btn btn-secondary"><BusyLabel busy={busy} working="Signing out…">Sign out</BusyLabel></button>
         <p className="mt-4 px-1 text-sm leading-5 text-muted">To take your data with you, use Backup (everything) or CSV (spreadsheets) under Data on the You tab. Those files are your account export.</p>
         <DeleteAccount store={store} />
       </div>
