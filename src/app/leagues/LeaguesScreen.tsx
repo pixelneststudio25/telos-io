@@ -13,6 +13,8 @@ import { BusyLabel, useBusy } from '../../components/Busy'
 import { GoogleButton } from '../../components/GoogleButton'
 import { ConfirmSheet, SegmentedControl, SettingsGroup, SettingsRow } from '../../components/settings'
 import { Picker } from '../../components/Picker'
+import { myProfile, profilesOf } from '../../lib/profile'
+import { Avatar, ProfileEditor } from './ProfileEditor'
 import { useAccount } from '../../lib/account'
 import { clearInvite, inviteLink, isCode, readInvite } from '../../lib/invite'
 import * as api from '../../lib/leagues'
@@ -90,6 +92,11 @@ export function LeaguesScreen() {
   const [choosing, setChoosing] = useState(false)
   const [created, setCreated] = useState(false)
   const [armed, setArmed] = useState(true)
+  const [mine, setMine] = useState<Awaited<ReturnType<typeof myProfile>> | undefined>(undefined) // undefined while loading
+  const [faces, setFaces] = useState<Awaited<ReturnType<typeof profilesOf>>>({})
+  const [editing, setEditing] = useState(false)
+  const loadMine = useCallback(async () => { try { setMine(await myProfile()) } catch { setMine(undefined) } }, [])
+  useEffect(() => { if (account) void loadMine() }, [account, loadMine])
   const [current, setCurrent] = useState<api.League | null>(null)
   const [people, setPeople] = useState<api.Member[]>([])
   const [uid, setUid] = useState('')
@@ -102,6 +109,9 @@ export function LeaguesScreen() {
   const [note, setNote] = useState('')
   const [busy, run] = useBusy()
 
+  // Pictures and handles are extras: the list still works if they can't be fetched.
+  const ids = people.map((p) => p.user_id).join()
+  useEffect(() => { if (ids) void profilesOf(ids.split(',')).then(setFaces).catch(() => {}) }, [ids, mine])
   const attempt = (action: () => Promise<unknown>) => void run(async () => {
     setNote('')
     try { await action() } catch { setNote(FAILED) }
@@ -182,6 +192,12 @@ export function LeaguesScreen() {
         </> : view === 'list' ? <>
           <Hero eyebrow="Private · 2 to 30 friends" title="Lock in together" line="Same weeks, your own habits, one leaderboard." />
           {leagues === null && !failed && <Waiting />}
+          {mine !== undefined && <button type="button" onClick={() => setEditing(true)} className="flex min-h-16 items-center gap-3 rounded-card bg-surface px-4 text-left">
+            <Avatar name={account.name} src={mine?.photo} />
+            <span className="min-w-0 flex-1"><span className="block truncate font-medium">{account.name}</span><span className="block truncate text-sm text-muted">{mine ? `@${mine.handle}` : 'Choose your handle'}</span></span>
+            <Icon name="chevronRight" size={17} />
+          </button>}
+          <Sheet open={editing} onClose={() => setEditing(false)} title="League profile" size="auto"><div className="pb-4">{editing && <ProfileEditor name={account.name} mine={mine ?? null} onSaved={loadMine} />}</div></Sheet>
           {failed && <div role="alert" className="grid gap-2 rounded-card bg-surface p-4 text-center"><p>{navigator.onLine === false ? 'You’re offline.' : 'Couldn’t load your leagues.'}</p><button type="button" className="h-12 btn btn-secondary" onClick={() => void load()}>Try again</button></div>}
           {!!leagues?.length && <div className="-mt-4"><SettingsGroup title="Your leagues">{leagues.map((l) => <SettingsRow key={l.id} icon="star" label={l.name} hint={`${length(l.weeks)} · ${l.ended_on ? 'ended' : `from ${day(l.starts_on)}`}`} onClick={() => show(l)} />)}</SettingsGroup></div>}
           {leagues?.length === 0 && <>
@@ -195,7 +211,7 @@ export function LeaguesScreen() {
               <button type="button" className="h-14 w-full btn btn-secondary" onClick={() => { setChoosing(false); go('join') }}>Join with a code</button>
             </div>
           </Sheet>
-        </> : view === 'create' ? <>
+        </> : (view === 'create' || view === 'join') && mine === null ? <ProfileEditor name={account.name} mine={null} onSaved={loadMine} /> : view === 'create' ? <>
           <label className="grid gap-2 text-[13px] font-semibold text-muted">League name<input className={`${field} text-base font-normal text-ink`} placeholder="Morning crew" maxLength={40} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
           <p className="text-[13px] font-semibold text-muted">Length</p>
           <SegmentedControl name="league-length" label="Length" value={form.weeks} onChange={(weeks) => setForm({ ...form, weeks })} options={[1, 2, 4].map((n) => ({ value: n, label: length(n) }))} />
@@ -232,8 +248,8 @@ export function LeaguesScreen() {
           </div>
           {owner && <Picker label="Most members" value={current.max_members} options={LIMITS.filter((n) => n >= people.length)} disabled={busy} onChange={(top) => attempt(async () => { await api.setLimit(current.id, top); setCurrent({ ...current, max_members: top }) })} />}
           <div className="-mt-4"><SettingsGroup title="Members">{loadingPeople && [0, 1].map((i) => <div key={i} className="flex min-h-16 items-center gap-3 px-4"><Bone className="size-9 !rounded-full" /><Bone className="h-4 w-32" /></div>)}{people.map((m) => <div key={m.user_id} className="flex min-h-16 items-center gap-3 px-4">
-            <span aria-hidden="true" className="serif grid size-9 shrink-0 place-items-center rounded-full bg-tint text-accent-text">{m.display_name.slice(0, 1).toUpperCase()}</span>
-            <span className="min-w-0 flex-1 truncate font-medium">{m.display_name}{m.user_id === uid ? ' (you)' : ''}</span>
+            <Avatar name={m.display_name} src={faces[m.user_id]?.photo ?? m.avatar_url} />
+            <span className="min-w-0 flex-1"><span className="block truncate font-medium">{m.display_name}{m.user_id === uid ? ' (you)' : ''}</span>{faces[m.user_id] && <span className="block truncate text-sm text-muted">@{faces[m.user_id].handle}</span>}</span>
             {owner && m.user_id !== uid && <button type="button" disabled={busy} className="min-h-12 text-sm font-semibold text-danger" onClick={() => setAsk({ kind: 'remove', member: m })}>Remove</button>}
           </div>)}</SettingsGroup></div>
           <button type="button" className={`${link} text-danger`} disabled={busy || (owner && !!current.ended_on)} onClick={() => setAsk({ kind: owner ? 'end' : 'leave' })}>{owner ? 'End league' : 'Leave league'}</button>

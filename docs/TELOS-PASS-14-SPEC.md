@@ -121,3 +121,6 @@ Where this differs from WS11 and Pass 14 in the older plan files, this spec wins
 
 ### Order
 14.3a tab, copy link, member limit, themes and previews, flash fix. 14.3b picture and handle. 14.3c scoring, standings, Today card. 14.3d results, awards, share cards.
+
+### Status (31 Dec 2026)
+Approved but not built yet, to go into 14.3c: inviter's name on the join screen, rename league, hand over the creator role (and pass it on when an account is deleted), 5 active leagues per person, default start Monday, countdown before the start. A picture shortcut on the join screen for people who already have a handle.
