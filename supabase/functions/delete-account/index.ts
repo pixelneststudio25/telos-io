@@ -20,6 +20,7 @@ Deno.serve(async (req) => {
   const out = await deleteOwnAccount(req.headers, {
     getUser: async (token) => (await db.auth.getUser(token)).data.user,
     deleteUser: async (id) => {
+      await db.storage.from('avatars').remove([`${id}/avatar.jpg`])
       const { error } = await db.auth.admin.deleteUser(id)
       if (error) console.error('delete-account: failed', error.status, error.message)
       return !error

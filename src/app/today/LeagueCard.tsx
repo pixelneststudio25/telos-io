@@ -27,7 +27,7 @@ async function fetchCard(uid: string): Promise<Card | null> {
   if (!league) return null
   const [people, weeks] = await Promise.all([members(league.id), supabase().from('league_weeks').select('*').eq('league_id', league.id)])
   if (weeks.error) throw weeks.error
-  const mine = standings(people.map((p) => p.user_id), weeks.data as WeekRow[]).find((r) => r.user_id === uid)
+  const mine = standings(people.map((p) => p.user_id), weeks.data as WeekRow[], { ...league, today, joined: Object.fromEntries(people.map((p) => [p.user_id, p.joined_on])) }).find((r) => r.user_id === uid)
   // No ranking until there are two members.
   return { uid, name: league.name, end: league.end, rank: people.length > 1 && mine ? mine.rank : null, score: mine?.score ?? 0, more: running.length - 1 }
 }

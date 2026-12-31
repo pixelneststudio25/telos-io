@@ -1,61 +1,101 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Sheet } from '../../components/Sheet'
-import { percent, standings, type WeekRow } from '../../domain/leagueScore'
+import { SegmentedControl } from '../../components/settings'
+import { percent, standings, type Standing, type WeekRow } from '../../domain/leagueScore'
 import { supabase } from '../../lib/authClient'
 import { SCORES_SENT } from '../../lib/leagueSync'
-import type { Member } from '../../lib/leagues'
+import { lastDay, localDay, type League, type Member } from '../../lib/leagues'
 import { Avatar } from './ProfileEditor'
 
 type Face = { handle: string; photo: string | null }
-const ago = (iso: string) => {
-  const mins = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000))
-  return mins < 2 ? 'just now' : mins < 60 ? `${mins}m ago` : mins < 1440 ? `${Math.round(mins / 60)}h ago` : `${Math.round(mins / 1440)}d ago`
-}
 const PLACE = ['var(--gold)', '#aeb8c8', '#b9835a']
+const Line = ({ score, color }: { score: number; color: string }) => <span aria-hidden="true" className="block h-[3px] w-full overflow-hidden rounded-full bg-tint"><span className="block h-full origin-left rounded-full transition-[width] duration-700 motion-reduce:transition-none" style={{ width: `${score}%`, background: color }} /></span>
 
-export function Standings({ league, people, faces, uid }: { league: string; people: Member[]; faces: Record<string, Face>; uid: string }) {
+export function Standings({ league, art, people, faces, uid }: { league: League; art: string; people: Member[]; faces: Record<string, Face>; uid: string }) {
   const [weeks, setWeeks] = useState<WeekRow[] | null>(null)
   const [failed, setFailed] = useState(false)
-  const [why, setWhy] = useState(false)
+  const [tab, setTab] = useState(0)
+  const [all, setAll] = useState(false)
+  const [detail, setDetail] = useState<string | null>(null)
+  const [drawn, setDrawn] = useState(false)
   const load = useCallback(async () => {
-    const { data, error } = await supabase().from('league_weeks').select('*').eq('league_id', league)
+    const { data, error } = await supabase().from('league_weeks').select('*').eq('league_id', league.id)
     setFailed(!!error)
     if (!error) setWeeks(data as WeekRow[])
-  }, [league])
+  }, [league.id])
   useEffect(() => {
     void load()
     window.addEventListener(SCORES_SENT, load)
     return () => window.removeEventListener(SCORES_SENT, load)
   }, [load])
+  useEffect(() => { if (weeks) requestAnimationFrame(() => setDrawn(true)) }, [weeks])
 
-  if (failed) return <div role="alert" className="grid gap-2 rounded-card bg-surface p-4 text-center"><p>Couldn’t load the standings.</p><button type="button" className="h-12 btn btn-secondary" onClick={() => void load()}>Try again</button></div>
-  if (!weeks || !people.length) return <div role="status" aria-label="Loading standings" className="grid gap-2">{[0, 1, 2].map((i) => <div key={i} className="h-16 animate-pulse rounded-card bg-tint motion-reduce:animate-none" />)}</div>
-  if (people.length < 2) return <p className="rounded-card bg-surface p-4 text-center text-sm text-muted">Ranking starts when a second person joins.</p>
-  if (!weeks.length) return <p className="rounded-card bg-surface p-4 text-center text-sm text-muted">No scores yet. They appear once the league starts and members open Telos.</p>
+  if (failed) return <div role="alert" className="grid grid-cols-1 gap-2 rounded-card bg-surface p-4 text-center"><p>Couldn’t load the standings.</p><button type="button" className="h-12 btn btn-secondary" onClick={() => void load()}>Try again</button></div>
+  if (!weeks || !people.length) return <div role="status" aria-label="Loading standings" className="grid grid-cols-1 gap-2">{[0, 1, 2].map((i) => <div key={i} className="h-16 animate-pulse rounded-card bg-tint motion-reduce:animate-none" />)}</div>
 
-  const all = standings(people.map((p) => p.user_id), weeks)
-  const shown = all.filter((r, i) => i < 3 || r.user_id === uid)
-  const mine = all.find((r) => r.user_id === uid)
+  const today = localDay()
+  const end = league.ended_on ?? lastDay(league)
+  const season = { ...league, today, joined: Object.fromEntries(people.map((p) => [p.user_id, p.joined_on])) }
+  const ids = people.map((p) => p.user_id)
+  const overall = standings(ids, weeks, season)
+  const rows = tab ? standings(ids, overall.flatMap((r) => r.rounds).filter((w) => w.round === tab)) : overall
+  const started = Math.min(league.weeks, Math.max(0, Math.floor((Date.parse(today) - Date.parse(league.starts_on)) / 6048e5) + 1))
+  const left = Math.round((Date.parse(end) - Date.parse(today)) / 864e5) + 1
+  const person = (id: string) => people.find((p) => p.user_id === id)!
+  const photo = (id: string) => faces[id]?.photo ?? person(id).avatar_url
+  const handle = (id: string) => (faces[id] ? `@${faces[id].handle}` : 'No handle yet')
+  // No crown on 0% or with nobody to beat.
+  const leaders = people.length > 1 ? rows.filter((r) => r.rank === 1 && r.score > 0) : []
+  const meta = (r: Standing) => {
+    const streak = person(r.user_id).streak
+    return `${streak ? `${streak}-day streak` : 'No streak yet'}${!tab && r.change !== null ? ` · ${r.change >= 0 ? '▲' : '▼'} ${Math.abs(r.change)}` : ''}`
+  }
+  const hint = (r: Standing) => {
+    if (r.user_id !== uid) return null
+    if (!r.completed) return left > 0 && today >= league.starts_on ? 'Complete a habit to get moving' : null
+    const above = rows.filter((o) => o.rank < r.rank).at(-1)
+    const gap = above ? above.score - r.score : 0
+    return gap ? `${gap} point${gap > 1 ? 's' : ''} behind ${person(above!.user_id).display_name}` : null
+  }
+  const row = (r: Standing) => (
+    <li key={r.user_id}><button type="button" onClick={() => { setAll(false); setDetail(r.user_id) }} className={`grid w-full grid-cols-[1.5rem_2.5rem_minmax(0,1fr)_auto] items-center gap-x-2.5 rounded-card border bg-surface p-3 text-left ${r.user_id === uid ? 'border-[var(--gold)]' : 'border-transparent'}`}>
+      <span className="serif text-center text-xl" style={{ color: r.score ? PLACE[r.rank - 1] : undefined }}>{r.rank}</span>
+      <Avatar name={person(r.user_id).display_name} src={photo(r.user_id)} />
+      <span className="min-w-0"><span className="block truncate font-medium">{person(r.user_id).display_name}</span><span className="block truncate text-xs text-muted">{handle(r.user_id)}</span></span>
+      <span className="serif text-2xl">{r.score}%</span>
+      <span className="col-start-3 col-end-5 mt-2"><Line score={drawn ? r.score : 0} color={(r.score && PLACE[r.rank - 1]) || 'var(--muted)'} /></span>
+      <span className="col-start-3 col-end-5 mt-1 text-xs text-muted">{hint(r) ?? meta(r)}</span>
+    </button></li>
+  )
+  const top = rows.filter((r, i) => !leaders.includes(r) && (i < 3 || r.user_id === uid))
+  const open = overall.find((r) => r.user_id === detail)
   return (
-    <section aria-label="Standings">
-      <h2 className="mb-2 px-1 text-[13px] font-semibold text-muted">Standings</h2>
-      <ol className="grid gap-2">{shown.map((r) => {
-        const person = people.find((p) => p.user_id === r.user_id)!
-        const face = faces[r.user_id]
-        const you = r.user_id === uid
-        return <li key={r.user_id}><button type="button" disabled={!you} onClick={() => setWhy(true)} className={`flex min-h-16 w-full items-center gap-3 rounded-card bg-surface px-3 text-left ${you ? 'ring-1 ring-[var(--gold)]' : ''}`}>
-          <span className="serif w-6 text-center text-xl" style={{ color: PLACE[r.rank - 1] }}>{r.rank}</span>
-          <Avatar name={person.display_name} src={face?.photo ?? person.avatar_url} />
-          <span className="min-w-0 flex-1"><span className="block truncate font-medium">{person.display_name}</span><span className="block truncate text-xs text-muted">{face ? `@${face.handle} · ` : ''}{r.updated ? `updated ${ago(r.updated)}` : 'no score yet'}{you ? ' · why this score?' : ''}</span></span>
-          <span className="text-right"><span className="serif block text-2xl">{r.score}%</span>{r.change !== null && <span className="text-xs text-muted">{r.change >= 0 ? '▲' : '▼'} {Math.abs(r.change)}</span>}</span>
-        </button></li>
-      })}</ol>
-      <Sheet open={why} onClose={() => setWhy(false)} title="Why this score" size="auto">
-        <div className="grid gap-3 pb-4">
-          <p>You’ve completed <strong>{mine?.completed ?? 0}</strong> of <strong>{mine?.counted ?? 0}</strong> habits counted.</p>
-          {mine?.rounds.map((w) => <p key={w.round} className="flex justify-between rounded-card bg-tint px-4 py-3 text-sm"><span>Week {w.round} · {w.active_days} active days</span><strong>{percent(w.completed, w.counted)}%</strong></p>)}
-          <p className="text-xs leading-5 text-muted">Each scheduled day counts at least 10 habits. An active day you can no longer make up counts as 0 of 10. Paused and Shielded days are left out.</p>
-        </div>
+    <section aria-label="Standings" className="grid grid-cols-1 gap-2">
+      {started > 1 && <SegmentedControl name="standings-week" label="Week" value={tab} onChange={setTab} options={[{ value: 0, label: 'Overall' }, ...Array.from({ length: started }, (_, i) => ({ value: i + 1, label: `Week ${i + 1}` }))]} />}
+      {today >= league.starts_on && left > 0 && <p className="px-1 text-xs text-muted">{left === 1 ? 'Last day' : `${left} days left`}</p>}
+      {leaders.length > 0 && <div className="grid grid-cols-1 gap-3 rounded-card border border-[color-mix(in_srgb,var(--gold)_45%,transparent)] bg-cover bg-center p-4 text-center text-white" style={{ backgroundImage: `linear-gradient(rgb(10 16 32 / .45), rgb(10 16 32 / .94) 75%), url(${art})` }}>
+        {leaders.map((r) => <button key={r.user_id} type="button" onClick={() => setDetail(r.user_id)} className="grid grid-cols-1 justify-items-center">
+          <span aria-hidden="true" className="text-2xl leading-none text-[var(--gold)]">♛</span>
+          <span className="rounded-full ring-2 ring-[var(--gold)]"><Avatar name={person(r.user_id).display_name} src={photo(r.user_id)} size="size-20 text-2xl" /></span>
+          <span className="serif mt-2 w-full truncate text-xl">{person(r.user_id).display_name}</span>
+          <span className="text-xs text-white/70">{handle(r.user_id)}</span>
+          <span className="serif text-5xl">{r.score}%</span>
+          <Line score={drawn ? r.score : 0} color="var(--gold)" />
+          <span className="mt-2 text-xs text-white/70">{meta(r)}</span>
+        </button>)}
+      </div>}
+      <ol className="grid grid-cols-1 gap-2">{top.map(row)}</ol>
+      {rows.length > 3 && <button type="button" className="h-12 w-full btn btn-secondary" onClick={() => setAll(true)}>See all {rows.length} standings</button>}
+      <Sheet open={all} onClose={() => setAll(false)} title="All standings" size="auto"><ol className="grid grid-cols-1 gap-2 pb-4">{rows.map(row)}</ol></Sheet>
+      <Sheet open={!!open} onClose={() => setDetail(null)} title={open ? person(open.user_id).display_name : ''} size="auto">
+        {open && <div className="grid grid-cols-1 gap-3 pb-4">
+          <p><strong>{open.completed}</strong> of <strong>{open.counted}</strong> habits counted.</p>
+          {open.rounds.map((w) => {
+            const missed = today > lastDay({ starts_on: league.starts_on, weeks: w.round }) ? Math.max(0, (w.needed ?? league.min_active) - w.active_days) : 0
+            return <p key={w.round} className="flex justify-between gap-3 rounded-card bg-tint px-4 py-3 text-sm"><span>Week {w.round} · {w.updated_at ? `${w.active_days} active days${missed ? `, ${missed} missed` : ''}` : 'never sent'}</span><strong>{percent(w.completed, w.counted)}%</strong></p>
+          })}
+          <p className="text-xs leading-5 text-muted">Each scheduled day counts at least 10 habits. Missed active days and weeks never sent count as zero.{open.updated ? ` Updated ${new Date(open.updated).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}.` : ''}</p>
+        </div>}
       </Sheet>
     </section>
   )

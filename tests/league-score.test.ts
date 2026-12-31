@@ -9,7 +9,7 @@ describe('league scoring', () => {
   const h = habit({ id: 'a', createdAt: '2027-01-01' })
   it('counts each active day as at least 10', () => {
     const data = dataWith({ habits: [h], logs: doneLogs('a', ...week) })
-    expect(leagueRounds(data, league, '2027-01-04', '2027-01-10')).toEqual([{ round: 1, completed: 7, counted: 70, active_days: 7 }])
+    expect(leagueRounds(data, league, '2027-01-04', '2027-01-10')).toEqual([{ round: 1, completed: 7, counted: 70, active_days: 7, needed: 4 }])
   })
   it('does not charge for days still ahead', () => {
     const data = dataWith({ habits: [h], logs: doneLogs('a', ...week.slice(0, 1)) })

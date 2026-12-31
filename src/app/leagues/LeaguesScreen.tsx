@@ -37,7 +37,7 @@ const inDays = (n: number) => api.localDay(new Date(Date.now() + n * 864e5))
 const THEMES = [['Summit', peak], ['Trail', artTrail], ['Night', artNight], ['Dawn', artToday], ['Ascent', artProgress]] as const
 const art = (theme = 1) => THEMES[theme - 1]?.[1] ?? peak
 const LIMITS = [2, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25, 30]
-const Waiting = () => <div role="status" aria-label="Loading" className="grid gap-3"><div className="h-40 animate-pulse rounded-card bg-tint" /><div className="h-16 animate-pulse rounded-card bg-tint" /></div>
+const Waiting = () => <div role="status" aria-label="Loading" className="grid grid-cols-1 gap-3"><div className="h-40 animate-pulse rounded-card bg-tint" /><div className="h-16 animate-pulse rounded-card bg-tint" /></div>
 
 function Hero({ eyebrow, title, line, theme }: { eyebrow: string; title: string; line?: string; theme?: number }) {
   return (
@@ -78,7 +78,7 @@ function Page({ title, onBack, children }: { title: string; onBack: () => void; 
         <button type="button" onClick={onBack} aria-label="Back" className="grid size-12 shrink-0 place-items-center"><Icon name="chevronLeft" /></button>
         <h1 className="serif truncate text-2xl">{title}</h1>
       </header>
-      <div className="grid gap-3">{children}</div>
+      <div className="grid grid-cols-1 gap-3">{children}</div>
     </div>
   )
 }
@@ -108,6 +108,7 @@ export function LeaguesScreen() {
   const [form, setForm] = useState({ name: '', weeks: 2, minActive: 4, startsOn: inDays((8 - new Date().getDay()) % 7), theme: 1, maxMembers: 10 })
   const [looking, setLooking] = useState(() => !!readInvite())
   type Ask = { kind: 'leave' } | { kind: 'end' } | { kind: 'discard' } | { kind: 'remove'; member: api.Member } | { kind: 'handover'; member: api.Member }
+  const [manage, setManage] = useState(false)
   const [newName, setNewName] = useState<string | null>(null)
   const [ask, setAsk] = useState<Ask | null>(null)
   const [note, setNote] = useState('')
@@ -211,7 +212,7 @@ export function LeaguesScreen() {
             <Icon name="chevronRight" size={17} />
           </button>}
           <Sheet open={editing} onClose={() => setEditing(false)} title="League profile" size="auto"><div className="pb-4">{editing && <ProfileEditor name={account.name} mine={mine ?? null} onSaved={loadMine} />}</div></Sheet>
-          {failed && <div role="alert" className="grid gap-2 rounded-card bg-surface p-4 text-center"><p>{navigator.onLine === false ? 'You’re offline.' : 'Couldn’t load your leagues.'}</p><button type="button" className="h-12 btn btn-secondary" onClick={() => void load()}>Try again</button></div>}
+          {failed && <div role="alert" className="grid grid-cols-1 gap-2 rounded-card bg-surface p-4 text-center"><p>{navigator.onLine === false ? 'You’re offline.' : 'Couldn’t load your leagues.'}</p><button type="button" className="h-12 btn btn-secondary" onClick={() => void load()}>Try again</button></div>}
           {!!leagues?.length && <div className="-mt-4"><SettingsGroup title="Your leagues">{leagues.map((l) => <SettingsRow key={l.id} icon="star" label={l.name} hint={`${length(l.weeks)} · ${l.ended_on ? 'ended' : `from ${day(l.starts_on)}`}`} onClick={() => show(l)} />)}</SettingsGroup></div>}
           {leagues?.length === 0 && <>
             <button type="button" className={gold} style={goldBg} onClick={() => go('create')}>Create a league</button>
@@ -220,13 +221,13 @@ export function LeaguesScreen() {
           <TrophyShelf results={results.filter((r) => r.user_id === account.id)} onOpen={(id) => { const l = leagues?.find((x) => x.id === id); if (l) show(l) }} />
           {!!leagues?.length && <button type="button" aria-label="Create or join a league" onClick={() => setChoosing(true)} className="fixed bottom-[calc(var(--bottom-space)+20px)] right-[max(20px,calc(50%-220px))] z-20 grid size-14 place-items-center rounded-full bg-ink text-on-ink shadow-lg"><Icon name="plus" size={24} /></button>}
           <Sheet open={choosing} onClose={() => setChoosing(false)} title="Add a league" size="auto">
-            <div className="grid gap-3 pb-4">
+            <div className="grid grid-cols-1 gap-3 pb-4">
               <button type="button" className={gold} style={goldBg} onClick={() => { setChoosing(false); go('create') }}>Create a league</button>
               <button type="button" className="h-14 w-full btn btn-secondary" onClick={() => { setChoosing(false); go('join') }}>Join with a code</button>
             </div>
           </Sheet>
         </> : (view === 'create' || view === 'join') && mine === null ? <ProfileEditor name={account.name} mine={null} onSaved={loadMine} /> : view === 'create' ? <>
-          <label className="grid gap-2 text-[13px] font-semibold text-muted">League name<input className={`${field} text-base font-normal text-ink`} placeholder="Morning crew" maxLength={40} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
+          <label className="grid grid-cols-1 gap-2 text-[13px] font-semibold text-muted">League name<input className={`${field} text-base font-normal text-ink`} placeholder="Morning crew" maxLength={40} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
           <p className="text-[13px] font-semibold text-muted">Length</p>
           <SegmentedControl name="league-length" label="Length" value={form.weeks} onChange={(weeks) => setForm({ ...form, weeks })} options={[1, 2, 4].map((n) => ({ value: n, label: length(n) }))} />
           <p className="text-[13px] font-semibold text-muted">Active days needed each week</p>
@@ -234,7 +235,7 @@ export function LeaguesScreen() {
           <p className="text-[13px] font-semibold text-muted">Starts</p>
           <SegmentedControl name="league-start" label="Starts" value={form.startsOn} onChange={(startsOn) => setForm({ ...form, startsOn })} options={[{ value: inDays(0), label: 'Today' }, { value: inDays(1), label: 'Tomorrow' }, { value: inDays((8 - new Date().getDay()) % 7 || 7), label: 'Monday' }].filter((o, i, all) => all.findIndex((x) => x.value === o.value) === i)} />
           <p className="text-[13px] font-semibold text-muted">Theme</p>
-          <div role="radiogroup" aria-label="Theme" className="grid grid-cols-5 gap-2">{THEMES.map(([name, src], i) => <button key={name} type="button" role="radio" aria-checked={form.theme === i + 1} onClick={() => setForm({ ...form, theme: i + 1 })} className="grid gap-1 text-[11px] text-muted"><img src={src} alt="" className={`h-16 w-full rounded-[12px] object-cover ${form.theme === i + 1 ? 'ring-2 ring-[var(--gold)]' : 'opacity-70'}`} />{name}</button>)}</div>
+          <div role="radiogroup" aria-label="Theme" className="grid grid-cols-5 gap-2">{THEMES.map(([name, src], i) => <button key={name} type="button" role="radio" aria-checked={form.theme === i + 1} onClick={() => setForm({ ...form, theme: i + 1 })} className="grid grid-cols-1 gap-1 text-[11px] text-muted"><img src={src} alt="" className={`h-16 w-full rounded-[12px] object-cover ${form.theme === i + 1 ? 'ring-2 ring-[var(--gold)]' : 'opacity-70'}`} />{name}</button>)}</div>
           <Picker label="Most members" value={form.maxMembers} options={LIMITS} onChange={(maxMembers) => setForm({ ...form, maxMembers })} />
           <p className="rounded-card bg-tint p-3 text-xs leading-5 text-muted">Each scheduled day counts at least 10 habits. {PRIVACY}</p>
           <Pinned><button type="button" className={gold} style={goldBg} disabled={busy || !form.name.trim()} onClick={() => attempt(async () => { await enter(await api.createLeague({ ...form, displayName: account.name })); setForm((v) => ({ ...v, name: '' })); setCreated(true) })}><BusyLabel busy={busy} working="Creating…">Create league</BusyLabel></button></Pinned>
@@ -254,11 +255,11 @@ export function LeaguesScreen() {
             <Pinned><button type="button" className={gold} style={goldBg} disabled={busy || !isCode(code)} onClick={() => attempt(() => look(code))}><BusyLabel busy={busy} working="Looking…">Find league</BusyLabel></button></Pinned>
           </>}
         </> : current && <>
-          <Hero theme={current.theme} eyebrow={created ? 'League created' : current.ended_on ? 'Ended' : `Starts ${day(current.starts_on)}`} title={current.name} line={created ? 'Now invite your friends.' : current.starts_on > api.localDay() ? `Starts in ${Math.round((Date.parse(current.starts_on) - Date.parse(api.localDay())) / 864e5)} day(s). Invite your friends now.` : undefined} />
+          <Hero theme={current.theme} eyebrow={created ? 'League created' : current.ended_on || api.localDay() > api.lastDay(current) ? 'Ended' : `${current.starts_on > api.localDay() ? 'Starts' : 'Started'} ${day(current.starts_on)}`} title={current.name} line={created ? 'Now invite your friends.' : current.starts_on > api.localDay() ? `Starts in ${Math.round((Date.parse(current.starts_on) - Date.parse(api.localDay())) / 864e5)} day(s). Invite your friends now.` : undefined} />
           <Stats items={[[length(current.weeks), 'length'], [String(current.min_active), 'days a week'], [loadingPeople ? '' : `${people.length}/${current.max_members}`, 'members']]} />
           {mine === null && <button type="button" onClick={() => setEditing(true)} className="h-14 w-full btn btn-secondary">Choose your handle</button>}
           <Sheet open={editing} onClose={() => setEditing(false)} title="League profile" size="auto"><div className="pb-4">{editing && <ProfileEditor name={account.name} mine={mine ?? null} onSaved={loadMine} />}</div></Sheet>
-          {final.length > 0 ? <Results results={final} faces={faces} uid={uid || account.id} onAgain={() => rerun(current)} /> : current.starts_on <= api.localDay() && <Standings league={current.id} people={people} faces={faces} uid={uid || account.id} />}
+          {final.length > 0 ? <Results results={final} faces={faces} uid={uid || account.id} onAgain={() => rerun(current)} /> : <Standings league={current} art={art(current.theme)} people={people} faces={faces} uid={uid || account.id} />}
           {!final.length && !current.ended_on && <div className="rounded-card border border-[color-mix(in_srgb,var(--gold)_45%,transparent)] bg-surface p-4 text-center">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Invite code</p>
             <p className="serif my-2 text-3xl tracking-[0.22em]">{current.code}</p>
@@ -267,7 +268,7 @@ export function LeaguesScreen() {
           </div>}
           {owner && <button type="button" className="h-12 w-full btn btn-secondary" onClick={() => setNewName(current.name)}>Rename league</button>}
           <Sheet open={newName !== null} onClose={() => setNewName(null)} title="Rename league" size="auto">
-            <div className="grid gap-3 pb-4">
+            <div className="grid grid-cols-1 gap-3 pb-4">
               <input aria-label="League name" className={field} maxLength={40} value={newName ?? ''} onChange={(e) => setNewName(e.target.value)} />
               <button type="button" className="h-12 w-full btn btn-primary" disabled={busy || !newName?.trim()} onClick={() => attempt(async () => {
                 const name = newName!.trim()
@@ -275,19 +276,22 @@ export function LeaguesScreen() {
               })}><BusyLabel busy={busy} working="Saving…">Save name</BusyLabel></button>
             </div>
           </Sheet>
+          {owner && <button type="button" className="h-12 w-full btn btn-secondary" onClick={() => setManage(true)}>Manage members</button>}
+          <Sheet open={manage} onClose={() => setManage(false)} title="Manage members" size="auto"><div className="grid grid-cols-1 gap-3 pb-4">
           {owner && <Picker label="Most members" value={current.max_members} options={LIMITS.filter((n) => n >= people.length)} disabled={busy} onChange={(top) => attempt(async () => { await api.setLimit(current.id, top); setCurrent({ ...current, max_members: top }) })} />}
-          <div className="-mt-4"><SettingsGroup title="Members">{loadingPeople && [0, 1].map((i) => <div key={i} className="flex min-h-16 items-center gap-3 px-4"><Bone className="size-9 !rounded-full" /><Bone className="h-4 w-32" /></div>)}{people.map((m) => <div key={m.user_id} className="flex min-h-16 items-center gap-3 px-4">
+          <div ><SettingsGroup title="Members">{loadingPeople && [0, 1].map((i) => <div key={i} className="flex min-h-16 items-center gap-3 px-4"><Bone className="size-9 !rounded-full" /><Bone className="h-4 w-32" /></div>)}{people.map((m) => <div key={m.user_id} className="flex min-h-16 flex-wrap items-center gap-x-3 px-4 py-2">
             <Avatar name={m.display_name} src={faces[m.user_id]?.photo ?? m.avatar_url} />
             <span className="min-w-0 flex-1"><span className="block truncate font-medium">{m.display_name}{m.user_id === uid ? ' (you)' : ''}</span><span className="block truncate text-sm text-muted">{faces[m.user_id] ? `@${faces[m.user_id].handle}` : 'No handle yet'}</span></span>
-            {owner && m.user_id !== uid && <button type="button" disabled={busy} className="min-h-12 text-sm font-semibold text-muted" aria-label={`Make ${m.display_name} the creator`} onClick={() => setAsk({ kind: 'handover', member: m })}>Make creator</button>}
-            {owner && m.user_id !== uid && <button type="button" disabled={busy} className="min-h-12 text-sm font-semibold text-danger" onClick={() => setAsk({ kind: 'remove', member: m })}>Remove</button>}
+            {owner && m.user_id !== uid && <button type="button" disabled={busy} className="min-h-12 text-sm font-semibold text-muted" aria-label={`Make ${m.display_name} the creator`} onClick={() => { setManage(false); setAsk({ kind: 'handover', member: m }) }}>Make creator</button>}
+            {owner && m.user_id !== uid && <button type="button" disabled={busy} className="min-h-12 text-sm font-semibold text-danger" onClick={() => { setManage(false); setAsk({ kind: 'remove', member: m }) }}>Remove</button>}
           </div>)}</SettingsGroup></div>
+          </div></Sheet>
           <button type="button" className={`${link} text-danger`} disabled={busy || (owner && !!current.ended_on)} onClick={() => setAsk({ kind: owner ? 'end' : 'leave' })}>{owner ? 'End league' : 'Leave league'}</button>
         </>}
         <ConfirmSheet open={!!ask} onClose={() => setAsk(null)} title={copy?.title ?? ''} body={copy?.body ?? ''} confirmLabel={copy?.label ?? ''} danger busy={busy} onConfirm={confirmed} />
         <p role="status" className="text-sm text-muted">{note}</p>
   </>)
-  if (view === 'list' || !account) return <div className="grid gap-3 pb-28 pt-4"><h1 className="serif text-[32px] leading-10">Leagues</h1>{content}</div>
+  if (view === 'list' || !account) return <div className="grid grid-cols-1 gap-3 pb-28 pt-4"><h1 className="serif text-[32px] leading-10">Leagues</h1>{content}</div>
   const title = view === 'create' ? 'New league' : view === 'join' ? 'Join a league' : current?.name ?? 'League'
   return <Page key={view} title={title} onBack={back}>{content}</Page>
 }

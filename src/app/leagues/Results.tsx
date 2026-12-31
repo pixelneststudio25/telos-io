@@ -26,12 +26,12 @@ export function Results({ results, faces, uid, onAgain }: { results: Result[]; f
     setOpen(true)
   }
   return (
-    <section aria-label="Final results" className="grid gap-3">
+    <section aria-label="Final results" className="grid grid-cols-1 gap-3">
       <div className="rounded-card border border-[var(--gold)] bg-surface p-4 text-center">
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Final results</p>
         <p className="serif break-words text-2xl">{winners.length ? `${winners.map((w) => w.display_name).join(' and ')} ${winners.length > 1 ? 'share the win' : 'wins'}` : 'No winner this time'}</p>
       </div>
-      <ol className="grid gap-2">{results.map((r) => (
+      <ol className="grid grid-cols-1 gap-2">{results.map((r) => (
         <li key={r.user_id} className={`flex min-h-16 items-center gap-3 rounded-card bg-surface px-3 ${r.user_id === uid ? 'ring-1 ring-[var(--gold)]' : ''}`}>
           <span className="serif w-6 text-center text-xl">{r.rank}</span>
           <Avatar name={r.display_name} src={faces[r.user_id]?.photo} />

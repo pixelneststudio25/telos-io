@@ -1,9 +1,10 @@
 import { supabase as getClient } from './authClient'
 
 export interface League { id: string; owner_id: string | null; name: string; code: string; weeks: number; min_active: number; starts_on: string; ended_on: string | null; theme: number; max_members: number }
-export interface Member { user_id: string; display_name: string; avatar_url?: string | null }
+export interface Member { user_id: string; display_name: string; avatar_url?: string | null; joined_on?: string; streak?: number }
 export interface Preview { id: string; name: string; weeks: number; min_active: number; starts_on: string; members: number; status: 'open' | 'member' | 'ended' | 'closed' | 'full'; theme: number; max_members: number; inviter?: string | null }
 
+export const lastDay = (l: { starts_on: string; weeks: number }) => new Date(Date.parse(`${l.starts_on}T12:00Z`) + (l.weeks * 7 - 1) * 864e5).toISOString().slice(0, 10)
 export const localDay = (d = new Date()) => d.toLocaleDateString('en-CA')
 
 function ok<T>({ data, error }: { data: T; error: unknown }): T {
@@ -19,7 +20,7 @@ async function me() {
 }
 
 export const myLeagues = async () => ok(await getClient().from('leagues').select('*').order('created_at', { ascending: false })) as League[]
-export const members = async (league: string) => ok(await getClient().from('league_members').select('user_id, display_name, avatar_url').eq('league_id', league)) as Member[]
+export const members = async (league: string) => ok(await getClient().from('league_members').select('user_id, display_name, avatar_url, joined_on, streak').eq('league_id', league)) as Member[]
 export const myId = async () => (await me()).id
 
 export async function createLeague(v: { name: string; weeks: number; minActive: number; startsOn: string; displayName: string; theme: number; maxMembers: number }) {
