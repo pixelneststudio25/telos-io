@@ -31,7 +31,7 @@ import { toKey } from '../domain/dates'
 import { isOnboarded } from '../domain/onboarding'
 import { buildDay, makeCtx } from '../domain/today'
 import { doneLabel, headerProgress } from './dayProgress'
-const TAB_ORDER: TabId[] = ['today', 'habits', 'progress', 'you']
+const TAB_ORDER: TabId[] = ['today', 'habits', 'progress', 'leagues', 'you']
 
 export const HabitsScreen = lazyScreen(() => import('./habits/HabitsScreen').then((m) => m.HabitsScreen))
 const YouScreen = lazyScreen(() => import('./you/YouScreen').then((m) => m.YouScreen))
@@ -72,7 +72,7 @@ const AddHabitSheet = lazy(() => import('./add/AddHabitSheet').then((module) => 
 const SPLASH_MIN_MS = 200
 
 captureInvite()
-const LeaguesSheet = lazy(() => import('./leagues/LeaguesSheet').then((m) => ({ default: m.LeaguesSheet })))
+const LeaguesScreen = lazy(() => import('./leagues/LeaguesScreen').then((m) => ({ default: m.LeaguesScreen })))
 const WhatsNewSheet = lazy(() => import('./WhatsNewSheet').then((m) => ({ default: m.WhatsNewSheet })))
 const NOTICE = 'pointer-events-auto flex w-full max-w-[440px] items-center gap-3 rounded-card border border-[var(--line)] bg-surface py-3 pl-4 pr-3 text-sm font-medium text-ink shadow-[var(--shadow-float)]'
 
@@ -216,7 +216,7 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
     el.addEventListener('scroll', remember, { passive: true })
     return () => el.removeEventListener('scroll', remember)
   }, [tab])
-  const bgCtx = useMemo<BackgroundContext>(() => ({ tab, hour, habitsView, activeSeasonTheme: seasonTheme ? seasonTheme : live.seasons.some((s) => seasonStatus(s, todayKey) === 'active') ? 'fresh' : null }), [tab, hour, habitsView, seasonTheme, live.seasons, todayKey])
+  const bgCtx = useMemo<BackgroundContext>(() => ({ tab: tab === 'leagues' ? 'progress' : tab, hour, habitsView, activeSeasonTheme: seasonTheme ? seasonTheme : live.seasons.some((s) => seasonStatus(s, todayKey) === 'active') ? 'fresh' : null }), [tab, hour, habitsView, seasonTheme, live.seasons, todayKey])
   const todayView = useMemo(() => buildDay(live, todayKey, todayKey, makeCtx(live)), [live, todayKey])
   const progress = headerProgress(todayView)
   const todayLabel = doneLabel(todayView, false, ' today')
@@ -303,8 +303,7 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
   const closeoutPending = live.challenges.some((c) => c.completedAt && !c.closeoutSeenAt)
   const reflect = useReflect(store, live.reflections)
   const [news, setNews] = useState<{ entry: WhatsNewEntry; open: boolean } | null>(null)
-  const [leagues, setLeagues] = useState<boolean | null>(null) // null until first opened
-  const rewardBlocked = !!leagues || !!news?.open || closeoutPending || reflect.open || adding || replaying || tourShowing || installOpen || notifyOpen || milestoneOpen || celebrating
+  const rewardBlocked = !!news?.open || closeoutPending || reflect.open || adding || replaying || tourShowing || installOpen || notifyOpen || milestoneOpen || celebrating
   const blockedNow = useRef(false)
   blockedNow.current = rewardBlocked
   /** Opens the ceremony when a badge is pending and nothing else is up. Returns true when one is open now (so a prompt can yield). */
@@ -335,12 +334,12 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
     return false
   }, [store])
   useEffect(() => {
-    const show = () => setLeagues(true)
+    const show = () => setTab('leagues')
     window.addEventListener(OPEN_LEAGUES, show)
     return () => window.removeEventListener(OPEN_LEAGUES, show)
   }, [])
   // A waiting invite opens once setup and the splash are behind us.
-  useEffect(() => { if (onboarded && revealed && signInConfigured() && readInvite()) setLeagues(true) }, [onboarded, revealed])
+  useEffect(() => { if (onboarded && revealed && signInConfigured() && readInvite()) setTab('leagues') }, [onboarded, revealed])
   // Someone new has nothing to catch up on.
   useEffect(() => { if (!onboarded) markNewsSeen() }, [onboarded])
   // What's new: on Today, after the splash, only when nothing else is on screen. It takes the session's one prompt.
@@ -429,6 +428,7 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
               {id === 'today' && <TodayScreen onOpenPaused={() => { setPausedFirst(true); setTab('habits') }} store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} showTestTools={import.meta.env.DEV} onTestTools={() => setTestToolsOpen(true)} onOpenChallenge={openChallenge} onCompletion={offerPrompt} completionDelayMs={INSTALL_OFFER_DELAY_MS} />}
               {id === 'habits' && <HabitsScreen startOnPaused={pausedFirst} onOpenedPaused={() => setPausedFirst(false)} onSegment={setHabitsView} store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} onSubpage={setHabitsSub} resetSignal={habitsReset} openHabitId={habitToOpen} onOpenedHabit={() => setHabitToOpen(null)} startOnArchived={archivedFirst} onOpenedArchived={() => setArchivedFirst(false)} startOnSeasons={seasonsFirst} onOpenedSeasons={() => setSeasonsFirst(false)} onCelebrating={setMilestoneOpen} />}
               {id === 'progress' && <ProgressScreen goTo={setTab} progress={progress} todayLabel={todayLabel} data={live} today={todayKey} onOpenHabit={(id) => { setHabitToOpen(id); setTab('habits') }} store={store} openChallengeId={challengeToOpen} onOpenedChallenge={() => setChallengeToOpen(null)} />}
+              {id === 'leagues' && <Suspense fallback={null}><LeaguesScreen /></Suspense>}
               {id === 'you' && <YouScreen openAccount={openAccount} onOpenedAccount={() => setOpenAccount(false)} store={store} progress={progress} onOpenSeasons={() => { setSeasonsFirst(true); setTab('habits') }} onOpenArchived={() => { setArchivedFirst(true); setTab('habits') }} onReplaySetup={() => setReplaying(true)} onReplayTour={() => { startTour({ replay: true }); setTourRun((n) => n + 1); setTourOn(true); setTab('today') }} />}
             </div>
           </Activity>
@@ -436,12 +436,11 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
         </InnerScreens.Provider>
       </div>
       </m.div>
-      {!inner && <Nav active={tab} onChange={(t) => { if (t === 'habits' && tab === 'habits') setHabitsReset((n) => n + 1); else setTab(t) }} />}
+      {!inner && <Nav leagues={signInConfigured() && settings.reward !== 'quiet'} active={tab} onChange={(t) => { if (t === 'habits' && tab === 'habits') setHabitsReset((n) => n + 1); else setTab(t) }} />}
       <ChallengeCloseout data={live} store={store} today={todayKey} onView={openChallenge} onReflect={(c) => reflect.ask(c.completedAt!, CHALLENGE_PROMPT_ID)} />
       {reflect.sheet}
       <InstallPrompt open={installOpen} onClose={() => setInstallOpen(false)} reward={settings.reward} haptics={settings.haptics} store={store} />
       {askSetup && !asking && !tourOn && <UpdateNotice />}
-      {leagues !== null && <Suspense fallback={null}><LeaguesSheet open={leagues} onClose={() => setLeagues(false)} /></Suspense>}
       {news && <Suspense fallback={null}><WhatsNewSheet entry={news.entry} open={news.open} onClose={closeNews} onSeeAll={seeAllNews} /></Suspense>}
       <NotifyAsk open={notifyOpen} onClose={() => setNotifyOpen(false)} store={store} />
       {levelUp && settings.reward !== 'quiet' && <Suspense fallback={null}><Moment testId="level-up" kind="level" level="full" particles={settings.reward === 'full' ? 12 : 8} sound={settings.reward === 'full' && settings.sound}
@@ -449,8 +448,8 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
       {settings.reward !== 'quiet' && <Suspense fallback={null}><QuoteMomentHost data={live} today={todayKey} perfect={todayView.total > 0 && todayView.done >= todayView.total} blocked={rewardBlocked || !!ceremony?.open || !!levelUp} rewardFirst={maybeCelebrate} ready={rewardsReady} /></Suspense>}
       {ceremony && settings.reward !== 'quiet' && <Suspense fallback={null}><BadgeCeremony open={ceremony.open} plan={ceremony.plan} reward={settings.reward} haptics={settings.haptics} sound={settings.sound} userName={settings.name.trim() || undefined} onClose={closeCeremony} onSeeAll={() => { closeCeremony(); setTab('progress') }} /></Suspense>}
       {(asking || pickingFaith) && <Suspense fallback={null}><SetupQuestions store={store} onlyHabits={!asking} onDone={() => setPickingFaith(false)} /></Suspense>}
-      {tourOn && !asking && <Suspense fallback={null}><Tour key={tourRun} screen={tab} doneToday={todayView.done} adding={adding} reward={settings.reward} blocked={replaying} onVisible={setTourShowing} onEnd={() => { setTourOn(false); setTourShowing(false) }} /></Suspense>}
-      <Fab hidden={inner || dir === 'down' || tab === 'progress' || tab === 'you' || (tab === 'habits' && habitsSub)} open={adding} side={settings.addSide} onClick={adding ? closeAdd : openAdd} />
+      {tourOn && !asking && <Suspense fallback={null}><Tour key={tourRun} screen={tab === 'leagues' ? 'progress' : tab} doneToday={todayView.done} adding={adding} reward={settings.reward} blocked={replaying} onVisible={setTourShowing} onEnd={() => { setTourOn(false); setTourShowing(false) }} /></Suspense>}
+      <Fab hidden={inner || dir === 'down' || tab === 'progress' || tab === 'leagues' || tab === 'you' || (tab === 'habits' && habitsSub)} open={adding} side={settings.addSide} onClick={adding ? closeAdd : openAdd} />
       {import.meta.env.DEV && <Sheet open={testToolsOpen} onClose={() => setTestToolsOpen(false)} title="Test data" footer={<button type="button" onClick={() => setTestToolsOpen(false)} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink">Close</button>}><TestTools store={store} onDone={() => setTestToolsOpen(false)} /></Sheet>}
       {replaying && <Suspense fallback={null}><OnboardingFlow store={store} mode="replay" onClose={() => setReplaying(false)} /></Suspense>}
       {hasOpenedAdd && <Suspense fallback={null}><AddHabitSheet open={adding} onClose={closeAdd} store={store} habit={editing ? live.habits.find((h) => h.id === editing) ?? null : null} onViewHabits={() => setTab('habits')} initialSeasonId={temporarySeasonId} /></Suspense>}

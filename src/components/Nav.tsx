@@ -3,21 +3,23 @@ import { useAccount } from '../lib/account'
 import { Icon, type IconName } from '../icons'
 import { spring } from '../motion/tokens'
 
-export type TabId = 'today' | 'habits' | 'progress' | 'you'
+export type TabId = 'today' | 'habits' | 'progress' | 'leagues' | 'you'
 export const tabs: { id: TabId; label: string; icon: IconName }[] = [
   { id: 'today', label: 'Today', icon: 'today' },
   { id: 'habits', label: 'Habits', icon: 'habits' },
   { id: 'progress', label: 'Progress', icon: 'progress' },
+  { id: 'leagues', label: 'Leagues', icon: 'star' },
   { id: 'you', label: 'You', icon: 'you' },
 ]
 
-/** Docked bar, four labeled tabs. The indicator is one shared element that slides between tabs. */
-export function Nav({ active, onChange }: { active: TabId; onChange: (t: TabId) => void }) {
+/** Docked bar, labeled tabs. The indicator is one shared element that slides between tabs. */
+export function Nav({ active, onChange, leagues = false }: { active: TabId; onChange: (t: TabId) => void; leagues?: boolean }) {
+  const shown = tabs.filter((t) => t.id !== 'leagues' || leagues || active === 'leagues')
   const photo = useAccount()?.photo
   return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 transform-gpu bg-surface pb-[var(--safe-b)] shadow-[0_-10px_30px_-18px_rgb(15_27_51/0.3)]">
-      <ul className="relative mx-auto grid h-16 max-w-[480px] grid-cols-4">
-        {tabs.map((t) => {
+      <ul className="relative mx-auto grid h-16 max-w-[480px] auto-cols-fr grid-flow-col">
+        {shown.map((t) => {
           const on = t.id === active
           return (
             <li key={t.id} className="relative">

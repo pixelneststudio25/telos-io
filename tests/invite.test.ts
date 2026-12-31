@@ -16,7 +16,10 @@ describe('league invite links', () => {
     expect(readInvite()).toBeNull()
   })
   it('builds links on the Telos address', () => {
-    expect(inviteLink('ABCDEFGH')).toBe('https://telos.pixelnestdev.com/?join=ABCDEFGH')
+    expect(inviteLink('ABCDEFGH', 3)).toBe('https://telos.pixelnestdev.com/join/ABCDEFGH/3')
+    history.replaceState(null, '', '/join/abcdefgh/3')
+    captureInvite()
+    expect([readInvite(), location.pathname]).toEqual(['ABCDEFGH', '/'])
     expect(isCode('ABCDEFG1')).toBe(false)
   })
 })
