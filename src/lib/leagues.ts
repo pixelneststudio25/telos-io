@@ -48,3 +48,7 @@ export async function results(): Promise<Result[]> {
   return ok(await getClient().from('league_results').select('*').order('finalized_at', { ascending: false }).order('rank')) as Result[]
 }
 export const awardsOf = (r: Result) => [r.place === 1 ? 'Champion' : r.place === 2 ? 'Second place' : r.place === 3 ? 'Third place' : null, r.improved ? 'Most improved' : null, r.iron ? 'Iron streak' : null].filter((a): a is string => !!a)
+
+export interface Rematch { code: string; name: string; by_name: string }
+export const rematches = async () => ((await getClient().rpc('my_rematches', { today: localDay() })).data ?? []) as Rematch[]
+export const linkRematch = async (previous: string, league: string) => { await getClient().rpc('link_rematch', { previous, league }) }

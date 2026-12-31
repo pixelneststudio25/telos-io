@@ -113,11 +113,14 @@ export function LeaguesScreen() {
   const [ask, setAsk] = useState<Ask | null>(null)
   const [note, setNote] = useState('')
   const [busy, run] = useBusy()
+  const [from, setFrom] = useState<string | null>(null) // the league a rematch continues
+  const [offers, setOffers] = useState<api.Rematch[]>([])
+  useEffect(() => { if (account && view === 'list') void api.rematches().then(setOffers).catch(() => {}) }, [account, view])
   const [results, setResults] = useState<api.Result[]>([])
   // Extras: if this fails (or the database isn't updated yet) the leagues still work.
   useEffect(() => { if (account) void api.results().then(setResults).catch(() => {}) }, [account])
   const final = current ? results.filter((r) => r.league_id === current.id) : []
-  const rerun = (l: api.League) => { setForm({ name: l.name, weeks: l.weeks, minActive: l.min_active, startsOn: inDays((8 - new Date().getDay()) % 7), theme: l.theme, maxMembers: l.max_members }); go('create') }
+  const rerun = (l: api.League) => { setForm({ name: l.name, weeks: l.weeks, minActive: l.min_active, startsOn: inDays((8 - new Date().getDay()) % 7), theme: l.theme, maxMembers: l.max_members }); go('create'); setFrom(l.id) }
 
   // Pictures and handles are extras: the list still works if they can't be fetched.
   const ids = people.map((p) => p.user_id).join()
@@ -143,7 +146,7 @@ export function LeaguesScreen() {
   // An invite link opens straight on its preview.
   useEffect(() => { if (account && view === 'join' && readInvite()) void look(code).catch(() => setNote(FAILED)).finally(() => setLooking(false)) }, [account]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const go = (next: typeof view) => { setView(next); setNote(''); setAsk(null); setArmed(true); setCreated(false) }
+  const go = (next: typeof view) => { setView(next); setNote(''); setAsk(null); setArmed(true); setCreated(false); setFrom(null) }
   // Leaving the tab goes back to the list, unless an invite is still waiting.
   useEffect(() => () => { if (!readInvite()) { setView('list'); setAsk(null); setChoosing(false); setNote('') } }, [])
   const show = (l: api.League) => {
@@ -218,6 +221,10 @@ export function LeaguesScreen() {
             <button type="button" className={gold} style={goldBg} onClick={() => go('create')}>Create a league</button>
             <button type="button" className="h-14 w-full btn btn-secondary" onClick={() => go('join')}>Join with a code</button>
           </>}
+          {offers.map((o) => <div key={o.code} className="grid grid-cols-1 gap-3 rounded-card border border-[color-mix(in_srgb,var(--gold)_45%,transparent)] bg-surface p-4">
+            <p className="min-w-0 break-words"><strong>{o.by_name}</strong> started a rematch: {o.name}</p>
+            <button type="button" className={gold} style={goldBg} disabled={busy} onClick={() => { go('join'); setCode(o.code); attempt(() => look(o.code)) }}>View and join</button>
+          </div>)}
           <TrophyShelf results={results.filter((r) => r.user_id === account.id)} onOpen={(id) => { const l = leagues?.find((x) => x.id === id); if (l) show(l) }} />
           {!!leagues?.length && <button type="button" aria-label="Create or join a league" onClick={() => setChoosing(true)} className="fixed bottom-[calc(var(--bottom-space)+20px)] right-[max(20px,calc(50%-220px))] z-20 grid size-14 place-items-center rounded-full bg-ink text-on-ink shadow-lg"><Icon name="plus" size={24} /></button>}
           <Sheet open={choosing} onClose={() => setChoosing(false)} title="Add a league" size="auto">
@@ -238,7 +245,7 @@ export function LeaguesScreen() {
           <div role="radiogroup" aria-label="Theme" className="grid grid-cols-5 gap-2">{THEMES.map(([name, src], i) => <button key={name} type="button" role="radio" aria-checked={form.theme === i + 1} onClick={() => setForm({ ...form, theme: i + 1 })} className="grid grid-cols-1 gap-1 text-[11px] text-muted"><img src={src} alt="" className={`h-16 w-full rounded-[12px] object-cover ${form.theme === i + 1 ? 'ring-2 ring-[var(--gold)]' : 'opacity-70'}`} />{name}</button>)}</div>
           <Picker label="Most members" value={form.maxMembers} options={LIMITS} onChange={(maxMembers) => setForm({ ...form, maxMembers })} />
           <p className="rounded-card bg-tint p-3 text-xs leading-5 text-muted">Each scheduled day counts at least 10 habits. {PRIVACY}</p>
-          <Pinned><button type="button" className={gold} style={goldBg} disabled={busy || !form.name.trim()} onClick={() => attempt(async () => { await enter(await api.createLeague({ ...form, displayName: account.name })); setForm((v) => ({ ...v, name: '' })); setCreated(true) })}><BusyLabel busy={busy} working="Creating…">Create league</BusyLabel></button></Pinned>
+          <Pinned><button type="button" className={gold} style={goldBg} disabled={busy || !form.name.trim()} onClick={() => attempt(async () => { const made = await api.createLeague({ ...form, displayName: account.name }); if (from) await api.linkRematch(from, made).catch(() => {}); await enter(made); setForm((v) => ({ ...v, name: '' })); setCreated(true) })}><BusyLabel busy={busy} working="Creating…">Create league</BusyLabel></button></Pinned>
         </> : view === 'join' && looking ? <Waiting /> : view === 'join' ? <>
           {found ? <>
             <Hero theme={found.theme} eyebrow={found.inviter ? `${found.inviter} invited you` : 'You’re invited'} title={found.name} line={`${length(found.weeks)} · starts ${day(found.starts_on)}`} />
