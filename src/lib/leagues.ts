@@ -39,3 +39,11 @@ export const removeMember = async (league: string, user: string) => { ok(await g
 export const setLimit = async (league: string, top: number) => { ok(await getClient().rpc('set_member_limit', { league, top })) }
 export const rename = async (league: string, name: string) => { ok(await getClient().rpc('rename_league', { league, new_name: name })) }
 export const handOver = async (league: string, user: string) => { ok(await getClient().rpc('hand_over_league', { league, new_owner: user })) }
+
+export interface Result { league_id: string; user_id: string; league_name: string; theme: number; display_name: string; rank: number; score: number; completed: number; players: number; place: number | null; improved: boolean; iron: boolean; finalized_at: string }
+/** Freezes any of my leagues that are over, then returns every result I may see. */
+export async function results(): Promise<Result[]> {
+  ok(await getClient().rpc('finalize_my_leagues'))
+  return ok(await getClient().from('league_results').select('*').order('finalized_at', { ascending: false }).order('rank')) as Result[]
+}
+export const awardsOf = (r: Result) => [r.place === 1 ? 'Champion' : r.place === 2 ? 'Second place' : r.place === 3 ? 'Third place' : null, r.improved ? 'Most improved' : null, r.iron ? 'Iron streak' : null].filter((a): a is string => !!a)

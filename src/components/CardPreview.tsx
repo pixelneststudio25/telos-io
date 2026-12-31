@@ -14,7 +14,7 @@ export const CARD_FAILED = 'Couldn’t make the card here.'
  * See the card before it leaves the phone: pick a size, choose what is on it, then share or save.
  * Names start switched off every time. The picture is drawn before Share is tapped, so the share sheet opens at once.
  */
-export function CardPreview({ open, onClose, title, kind, draw, hasName = false, habitLabel, filename, message, alt }: {
+export function CardPreview({ open, onClose, title, kind, draw, hasName = false, habitLabel, filename, message, alt, art }: {
   open: boolean; onClose: () => void; title: string; kind: CardKind
   draw: (ctx: CanvasRenderingContext2D, o: Required<CardOptions>, choices: CardChoices) => void
   /** Offer the person's own name (only when they have given one). */
@@ -22,6 +22,8 @@ export function CardPreview({ open, onClose, title, kind, draw, hasName = false,
   /** Offer a habit name, with this wording. */
   habitLabel?: string
   filename: string; message: string; alt: string
+  /** A picture other than the kind's own. */
+  art?: string
 }) {
   const [format, setFormat] = useState<CardFormat>('story')
   const [showName, setShowName] = useState(false)
@@ -39,7 +41,7 @@ export function CardPreview({ open, onClose, title, kind, draw, hasName = false,
     let url: string | null = null
     // Drop the old picture first, so a name that was just switched off can never be shared.
     setCard(null); setFailed(false); setNote('')
-    void renderCardBlob(kind, (ctx, o) => drawRef.current(ctx, o, { showName, showHabit }), format).then((blob) => {
+    void renderCardBlob(kind, (ctx, o) => drawRef.current(ctx, o, { showName, showHabit }), format, art).then((blob) => {
       if (!alive) return
       if (!blob) { setFailed(true); return }
       url = URL.createObjectURL(blob)

@@ -13,6 +13,15 @@ const banned: [string, RegExp][] = [
 ]
 
 describe('UI rules', () => {
+  it('keeps the focus ring rules that stop rectangles on fields', () => {
+    const css = readFileSync('src/styles/app.css', 'utf8')
+    expect(css).toContain('textarea:focus-visible { outline: none; }')
+    expect(css).toContain('[class*="rounded"]:has(> input')
+  })
+  it('no per-field focus outline or ring classes', () => {
+    const hits = files('src').filter((f) => /<(input|textarea)\b[^\n]*focus(-visible)?:(outline|ring)-(?!none)/.test(readFileSync(f, 'utf8')))
+    expect(hits).toEqual([])
+  })
   it.each(banned)('no %s', (_name, pattern) => {
     const hits = files('src').filter((f) => pattern.test(readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '')))
     expect(hits).toEqual([])

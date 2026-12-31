@@ -14,6 +14,7 @@ import { GoogleButton } from '../../components/GoogleButton'
 import { ConfirmSheet, SegmentedControl, SettingsGroup, SettingsRow } from '../../components/settings'
 import { Picker } from '../../components/Picker'
 import { Standings } from './Standings'
+import { Results, TrophyShelf } from './Results'
 import { myProfile, profilesOf } from '../../lib/profile'
 import { Avatar, ProfileEditor } from './ProfileEditor'
 import { useAccount } from '../../lib/account'
@@ -111,6 +112,11 @@ export function LeaguesScreen() {
   const [ask, setAsk] = useState<Ask | null>(null)
   const [note, setNote] = useState('')
   const [busy, run] = useBusy()
+  const [results, setResults] = useState<api.Result[]>([])
+  // Extras: if this fails (or the database isn't updated yet) the leagues still work.
+  useEffect(() => { if (account) void api.results().then(setResults).catch(() => {}) }, [account])
+  const final = current ? results.filter((r) => r.league_id === current.id) : []
+  const rerun = (l: api.League) => { setForm({ name: l.name, weeks: l.weeks, minActive: l.min_active, startsOn: inDays((8 - new Date().getDay()) % 7), theme: l.theme, maxMembers: l.max_members }); go('create') }
 
   // Pictures and handles are extras: the list still works if they can't be fetched.
   const ids = people.map((p) => p.user_id).join()
@@ -211,6 +217,7 @@ export function LeaguesScreen() {
             <button type="button" className={gold} style={goldBg} onClick={() => go('create')}>Create a league</button>
             <button type="button" className="h-14 w-full btn btn-secondary" onClick={() => go('join')}>Join with a code</button>
           </>}
+          <TrophyShelf results={results.filter((r) => r.user_id === account.id)} onOpen={(id) => { const l = leagues?.find((x) => x.id === id); if (l) show(l) }} />
           {!!leagues?.length && <button type="button" aria-label="Create or join a league" onClick={() => setChoosing(true)} className="fixed bottom-[calc(var(--bottom-space)+20px)] right-[max(20px,calc(50%-220px))] z-20 grid size-14 place-items-center rounded-full bg-ink text-on-ink shadow-lg"><Icon name="plus" size={24} /></button>}
           <Sheet open={choosing} onClose={() => setChoosing(false)} title="Add a league" size="auto">
             <div className="grid gap-3 pb-4">
@@ -251,13 +258,13 @@ export function LeaguesScreen() {
           <Stats items={[[length(current.weeks), 'length'], [String(current.min_active), 'days a week'], [loadingPeople ? '' : `${people.length}/${current.max_members}`, 'members']]} />
           {mine === null && <button type="button" onClick={() => setEditing(true)} className="h-14 w-full btn btn-secondary">Choose your handle</button>}
           <Sheet open={editing} onClose={() => setEditing(false)} title="League profile" size="auto"><div className="pb-4">{editing && <ProfileEditor name={account.name} mine={mine ?? null} onSaved={loadMine} />}</div></Sheet>
-          {current.starts_on <= api.localDay() && <Standings league={current.id} people={people} faces={faces} uid={uid || account.id} />}
-          <div className="rounded-card border border-[color-mix(in_srgb,var(--gold)_45%,transparent)] bg-surface p-4 text-center">
+          {final.length > 0 ? <Results results={final} faces={faces} uid={uid || account.id} onAgain={() => rerun(current)} /> : current.starts_on <= api.localDay() && <Standings league={current.id} people={people} faces={faces} uid={uid || account.id} />}
+          {!final.length && !current.ended_on && <div className="rounded-card border border-[color-mix(in_srgb,var(--gold)_45%,transparent)] bg-surface p-4 text-center">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Invite code</p>
             <p className="serif my-2 text-3xl tracking-[0.22em]">{current.code}</p>
             <button type="button" className={gold} style={goldBg} onClick={() => void share(current)}>Share invite link</button>
             <button type="button" className="mt-2 h-12 w-full btn btn-secondary" onClick={() => void navigator.clipboard.writeText(inviteLink(current.code, current.theme)).then(() => void toast({ message: 'Invite link copied' }), () => void toast({ message: 'Couldn’t copy. Share the code instead.' }))}>Copy invite link</button>
-          </div>
+          </div>}
           {owner && <button type="button" className="h-12 w-full btn btn-secondary" onClick={() => setNewName(current.name)}>Rename league</button>}
           <Sheet open={newName !== null} onClose={() => setNewName(null)} title="Rename league" size="auto">
             <div className="grid gap-3 pb-4">

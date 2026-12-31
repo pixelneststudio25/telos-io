@@ -70,8 +70,18 @@ html[data-bg="on"][data-past-day] body { background: linear-gradient(var(--wash)
 @media (forced-colors: active) { .bg { display: none; } }
 .serif { font-family: var(--font-serif); font-weight: 500; font-variant-numeric: lining-nums; font-optical-sizing: auto; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-/* The search pill shows focus on its own border. Unlayered, so a utility class cannot do this. */
-input[type="search"]:focus-visible { outline: none; }
+/* Focus follows the shape of what you see, never a bare rectangle (CLAUDE.md, "Focus rings").
+   Unlayered, so no utility class can bring the rectangle back. */
+input:not([type="checkbox"], [type="radio"]):focus-visible, textarea:focus-visible { outline: none; }
+/* A rounded field rings itself. */
+:is(input:not([type="checkbox"], [type="radio"], [type="search"]), textarea)[class*="rounded"]:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+/* A bare field inside a rounded frame rings the frame. The search pill has its own border. */
+[class*="rounded"]:has(> input:not([type="checkbox"], [type="radio"], [type="search"], [class*="rounded"]):focus-visible) { box-shadow: 0 0 0 2px var(--accent); }
+/* Things focused only by script (dialogs, messages) show nothing. */
+[tabindex="-1"]:focus-visible { outline: none; }
+html { -webkit-tap-highlight-color: transparent; }
+/* Buttons, links and logos get soft corners for their ring; a rounded-* class still wins. */
+@layer base { :where(button, a, summary, [role="button"], [tabindex]):focus-visible { border-radius: 12px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
 
 /* Loading, sheet depth */
