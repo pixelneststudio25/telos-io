@@ -342,6 +342,15 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
   useEffect(() => { if (onboarded && revealed && signInConfigured() && readInvite()) setTab('leagues') }, [onboarded, revealed])
   // Someone new has nothing to catch up on.
   useEffect(() => { if (!onboarded) markNewsSeen() }, [onboarded])
+  // League scores follow the device's data, a few seconds after it settles.
+  useEffect(() => {
+    if (!signInConfigured() || !navigator.onLine) return
+    let signedIn = false
+    try { signedIn = !!localStorage.getItem('telos.account') } catch { /* storage unavailable */ }
+    if (!signedIn) return
+    const t = setTimeout(() => { void import('../lib/leagueSync').then((m) => m.sendScores(live)).catch(() => {}) }, tab === 'leagues' ? 200 : 5000)
+    return () => clearTimeout(t)
+  }, [live, todayKey, tab])
   // What's new: on Today, after the splash, only when nothing else is on screen. It takes the session's one prompt.
   const newsBlocked = !revealed || !rewardsReady || !onboarded || tab !== 'today' || !!news || rewardBlocked || asking || pickingFaith || tourOn || !!ceremony?.open || !!levelUp
   useEffect(() => {
