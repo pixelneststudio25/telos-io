@@ -13,6 +13,19 @@ export interface WhatsNewEntry {
 /** Newest first. Plain statements of what changed for the person. */
 export const WHATS_NEW: WhatsNewEntry[] = [
   {
+    id: '2026-12-31', date: '31 December 2026', title: 'Friend leagues',
+    points: [
+      'A new Leagues tab: compete privately with friends.',
+      'A leaderboard with streaks and weekly momentum.',
+      'Win a league and share your award.',
+    ],
+    popup: [
+      { icon: 'star', text: 'A new Leagues tab: compete privately with friends.' },
+      { icon: 'sparkles', text: 'A leaderboard with streaks and weekly momentum.' },
+      { icon: 'check', text: 'Win a league and share your award.' },
+    ],
+  },
+  {
     id: '2026-12-30', date: '30 December 2026', title: 'Smoother settings',
     points: [
       'The back arrow on settings pages works again.',

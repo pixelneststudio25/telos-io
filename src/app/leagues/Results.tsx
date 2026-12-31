@@ -17,9 +17,11 @@ type Faces = Record<string, { handle: string; photo: string | null }>
 export function Results({ results, faces, uid, onAgain }: { results: Result[]; faces: Faces; uid: string; onAgain: () => void }) {
   const [card, setCard] = useState<{ photo: HTMLImageElement | null } | null>(null)
   const [open, setOpen] = useState(false)
+  const [withOthers, setWithOthers] = useState(false)
   const mine = results.find((r) => r.user_id === uid)
   const awards = mine ? awardsOf(mine) : []
   const winners = results.filter((r) => r.place === 1)
+  const podium = results.filter((r) => r.user_id !== uid && (r.place ?? 9) <= 3 && awardsOf(r).length).slice(0, 3)
   const share = async () => {
     const src = faces[uid]?.photo
     setCard({ photo: src ? await loadArt('challenge', 4000, src) : null })
@@ -40,10 +42,11 @@ export function Results({ results, faces, uid, onAgain }: { results: Result[]; f
         </li>
       ))}</ol>
       {!!awards.length && <button type="button" className="h-14 w-full btn btn-primary" onClick={() => void share()}>Share my award</button>}
+      {!!awards.length && !!podium.length && <label className="flex min-h-12 items-center gap-3 px-1 text-sm"><input type="checkbox" className="size-5" checked={withOthers} onChange={(e) => setWithOthers(e.target.checked)} />Add friends’ names to my card</label>}
       <button type="button" className="h-14 w-full btn btn-secondary" onClick={onAgain}>Run it again</button>
       {mine && card && <CardPreview open={open} onClose={() => setOpen(false)} title="Your award" kind="challenge" art={ART[mine.theme - 1] ?? peak}
         habitLabel="Show league name" filename="telos-league.png" message="My Telos league result" alt={`${awards[0]} card for ${mine.display_name}`}
-        draw={(ctx, o, c) => drawWinnerCard(ctx, { title: awards.join(' · '), name: mine.display_name, score: `${mine.score}% · ${mine.completed} habits done`, league: c.showHabit ? mine.league_name : undefined }, card.photo, o)} />}
+        draw={(ctx, o, c) => drawWinnerCard(ctx, { title: awards.join(' · '), name: mine.display_name, place: mine.place ?? undefined, others: withOthers ? `With ${podium.map((r) => r.display_name.split(' ')[0]).join(', ')}` : undefined, score: `${mine.score}% · ${mine.completed} habits done`, league: c.showHabit ? mine.league_name : undefined }, card.photo, o)} />}
     </section>
   )
 }

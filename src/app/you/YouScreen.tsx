@@ -19,7 +19,6 @@ import { backupNudge } from './dataActions'
 import { PausePage } from './PausePage'
 import { NamePage } from './NamePage'
 import { AccountPage } from './AccountPage'
-import { openLeagues } from '../../lib/invite'
 import { signInConfigured, useAccount } from '../../lib/account'
 import { ReflectionsPage } from './ReflectionsPage'
 import { RemindersPage } from './RemindersPage'
@@ -132,7 +131,7 @@ export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onRe
           </section>
         )}
         <InstallCard />
-        <SettingsGroup title={signInConfigured() ? 'Account' : 'Profile'}>{row('name')}{signInConfigured() && <SettingsRow icon="cloud" hint="Keep your devices in step" label={PAGE_TITLES.account} value={account ? 'Signed in' : 'Sign in'} onClick={() => setPage('account')} />}{signInConfigured() && store.getSnapshot().data.settings.reward !== 'quiet' && <SettingsRow icon="star" hint="Compete with friends" label="Friend leagues" onClick={openLeagues} />}{row('reflections')}</SettingsGroup>
+        <SettingsGroup title={signInConfigured() ? 'Account' : 'Profile'}>{row('name')}{signInConfigured() && <SettingsRow icon="cloud" hint="Keep your devices in step" label={PAGE_TITLES.account} value={account ? 'Signed in' : 'Sign in'} onClick={() => setPage('account')} />}{row('reflections')}</SettingsGroup>
         <SettingsGroup title="Reminders">{row('reminders')}</SettingsGroup>
         <SettingsGroup title="Look and feel">{(['appearance', 'backgrounds', 'reward', 'sound', 'haptics', 'weekstart', 'addside'] as const).map(row)}</SettingsGroup>
         <SettingsGroup title="Your data">{(['backup', 'restore', 'csv', 'archived', 'storage', 'freshstart'] as const).map(row)}</SettingsGroup>

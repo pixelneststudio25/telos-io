@@ -56,7 +56,8 @@ export function Standings({ league, art, people, faces, uid }: { league: League;
   const leaders = people.length > 1 ? rows.filter((r) => r.rank === 1 && r.score > 0) : []
   const meta = (r: Standing) => {
     const streak = person(r.user_id).streak
-    return `${streak ? `${streak}-day streak` : 'No streak yet'}${!tab && r.change !== null ? ` · ${r.change >= 0 ? '▲' : '▼'} ${Math.abs(r.change)}` : ''}`
+    const change = !tab ? r.change : null
+    return <>{streak ? `${streak}-day streak` : 'No streak yet'}{change !== null && <> · <span style={{ color: change > 0 ? '#2fa86a' : change < 0 ? '#b8863b' : undefined }}>{change === 0 ? 'Steady' : `${change > 0 ? '▲' : '▼'} ${Math.abs(change)}`}</span></>}</>
   }
   const hint = (r: Standing) => {
     if (r.user_id !== uid) return null

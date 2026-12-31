@@ -272,21 +272,17 @@ export async function renderCardBlob(kind: CardKind, draw: (ctx: CanvasRendering
   return new Promise((resolve) => canvas.toBlob((b) => resolve(b), 'image/png'))
 }
 
-export interface WinnerWords { title: string; name: string; score: string; league?: string }
+export interface WinnerWords { place?: number; others?: string; title: string; name: string; score: string; league?: string }
 
-/** The league winner card: navy and gold, theme art, crown, laurel around the portrait. */
+/** The league winner card: navy and gold, theme art, laurel around the portrait. */
 export function drawWinnerCard(ctx: CanvasRenderingContext2D, words: WinnerWords, photo: CanvasImageSource & { width: number; height: number } | null, o: CardOptions = {}) {
   const format = o.format ?? 'story'
   const story = format === 'story'
   backdrop(ctx, format, GOLD, o.image, 0.45)
   const cy = story ? 780 : 420
   const r = story ? 210 : 160
-  // Crown
-  const top = cy - r - 150
-  ctx.fillStyle = GOLD_LIGHT
-  ctx.beginPath()
-  ;[[-90, 90], [-105, 0], [-48, 42], [0, -20], [48, 42], [105, 0], [90, 90]].forEach(([x, y], i) => (i ? ctx.lineTo(540 + x, top + y) : ctx.moveTo(540 + x, top + y)))
-  ctx.fill()
+  const metal = words.place === 2 ? '#c3ccda' : words.place === 3 ? '#c78d5c' : GOLD_LIGHT
+  ctx.fillStyle = metal
   // Laurel: leaves up both sides, open at the top
   for (const side of [-1, 1]) for (let i = 0; i < 9; i++) {
     const a = Math.PI / 2 + side * (0.25 + i * 0.27)
@@ -310,10 +306,16 @@ export function drawWinnerCard(ctx: CanvasRenderingContext2D, words: WinnerWords
     ctx.drawImage(photo, (photo.width - side) / 2, (photo.height - side) / 2, side, side, 540 - r, cy - r, r * 2, r * 2)
   } else text(ctx, words.name.slice(0, 1).toUpperCase(), 540, cy + r * 0.35, r, GOLD_LIGHT, { serif: true })
   ctx.restore()
+  ctx.strokeStyle = metal
+  ctx.lineWidth = 8
+  ctx.beginPath()
+  ctx.arc(540, cy, r, 0, Math.PI * 2)
+  ctx.stroke()
   const y = cy + r + (story ? 200 : 130)
-  text(ctx, words.title.toUpperCase(), 540, y, 40, GOLD_LIGHT, { weight: 700 })
+  text(ctx, words.title.toUpperCase(), 540, y, 40, metal, { weight: 700 })
   text(ctx, words.name, 540, y + 100, story ? 96 : 76, CREAM, { serif: true })
   text(ctx, words.score, 540, y + 170, 40, MUTED, { weight: 400 })
   if (words.league) text(ctx, words.league, 540, story ? y + 245 : 80, 40, CREAM, { weight: 600 })
+  if (words.others) text(ctx, words.others, 540, y + (story ? 320 : 225), 34, MUTED, { weight: 400 })
   brand(ctx, format)
 }
