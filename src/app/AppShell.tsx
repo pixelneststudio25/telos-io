@@ -56,6 +56,7 @@ import { NotifyAsk } from './NotifyAsk'
 import { wantsWelcome } from '../lib/welcome'
 import { isNative } from '../lib/native'
 import { UpdateNotice } from './UpdateNotice'
+import { captureInvite, OPEN_LEAGUES, readInvite } from '../lib/invite'
 import { markNewsSeen, pendingNews } from '../lib/whatsNewSeen'
 import type { WhatsNewEntry } from './you/whatsNew'
 import { runLaunchShortcut } from './shortcuts'
@@ -70,6 +71,8 @@ const AddHabitSheet = lazy(() => import('./add/AddHabitSheet').then((module) => 
 /** A designed brand beat on a cold start. Longer loads keep the splash until data and fonts are ready. */
 const SPLASH_MIN_MS = 200
 
+captureInvite()
+const LeaguesSheet = lazy(() => import('./leagues/LeaguesSheet').then((m) => ({ default: m.LeaguesSheet })))
 const WhatsNewSheet = lazy(() => import('./WhatsNewSheet').then((m) => ({ default: m.WhatsNewSheet })))
 const NOTICE = 'pointer-events-auto flex w-full max-w-[440px] items-center gap-3 rounded-card border border-[var(--line)] bg-surface py-3 pl-4 pr-3 text-sm font-medium text-ink shadow-[var(--shadow-float)]'
 
@@ -300,7 +303,8 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
   const closeoutPending = live.challenges.some((c) => c.completedAt && !c.closeoutSeenAt)
   const reflect = useReflect(store, live.reflections)
   const [news, setNews] = useState<{ entry: WhatsNewEntry; open: boolean } | null>(null)
-  const rewardBlocked = !!news?.open || closeoutPending || reflect.open || adding || replaying || tourShowing || installOpen || notifyOpen || milestoneOpen || celebrating
+  const [leagues, setLeagues] = useState<boolean | null>(null) // null until first opened
+  const rewardBlocked = !!leagues || !!news?.open || closeoutPending || reflect.open || adding || replaying || tourShowing || installOpen || notifyOpen || milestoneOpen || celebrating
   const blockedNow = useRef(false)
   blockedNow.current = rewardBlocked
   /** Opens the ceremony when a badge is pending and nothing else is up. Returns true when one is open now (so a prompt can yield). */
@@ -330,6 +334,13 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
     }
     return false
   }, [store])
+  useEffect(() => {
+    const show = () => setLeagues(true)
+    window.addEventListener(OPEN_LEAGUES, show)
+    return () => window.removeEventListener(OPEN_LEAGUES, show)
+  }, [])
+  // A waiting invite opens once setup and the splash are behind us.
+  useEffect(() => { if (onboarded && revealed && signInConfigured() && readInvite()) setLeagues(true) }, [onboarded, revealed])
   // Someone new has nothing to catch up on.
   useEffect(() => { if (!onboarded) markNewsSeen() }, [onboarded])
   // What's new: on Today, after the splash, only when nothing else is on screen. It takes the session's one prompt.
@@ -430,6 +441,7 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
       {reflect.sheet}
       <InstallPrompt open={installOpen} onClose={() => setInstallOpen(false)} reward={settings.reward} haptics={settings.haptics} store={store} />
       {askSetup && !asking && !tourOn && <UpdateNotice />}
+      {leagues !== null && <Suspense fallback={null}><LeaguesSheet open={leagues} onClose={() => setLeagues(false)} /></Suspense>}
       {news && <Suspense fallback={null}><WhatsNewSheet entry={news.entry} open={news.open} onClose={closeNews} onSeeAll={seeAllNews} /></Suspense>}
       <NotifyAsk open={notifyOpen} onClose={() => setNotifyOpen(false)} store={store} />
       {levelUp && settings.reward !== 'quiet' && <Suspense fallback={null}><Moment testId="level-up" kind="level" level="full" particles={settings.reward === 'full' ? 12 : 8} sound={settings.reward === 'full' && settings.sound}
