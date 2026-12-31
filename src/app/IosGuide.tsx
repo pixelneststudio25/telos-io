@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useToast } from '../components/Toast'
 import type { IosKind } from '../lib/install'
 
 const icon = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, className: 'size-6 shrink-0' } as const
@@ -29,9 +30,10 @@ function Illustration() {
  */
 export function IosGuide({ kind }: { kind: IosKind }) {
   const [note, setNote] = useState('')
+  const toast = useToast()
   const url = typeof window === 'undefined' ? '' : window.location.origin
   const copy = async () => {
-    try { await navigator.clipboard.writeText(url); setNote('Link copied') } catch { setNote('Press and hold the link to copy it.') }
+    try { await navigator.clipboard.writeText(url); toast({ message: 'Link copied' }) } catch { setNote('Press and hold the link to copy it.') }
   }
 
   if (kind === 'safari') {

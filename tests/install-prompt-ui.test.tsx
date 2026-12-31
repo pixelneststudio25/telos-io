@@ -202,7 +202,7 @@ describe('The iPhone guide', () => {
     as(CHROME_IOS)
     const writeText = vi.fn(async () => {})
     vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { clipboard: { writeText } }))
-    render(<InstallPrompt open onClose={() => {}} />)
+    render(<ToastProvider><InstallPrompt open onClose={() => {}} /></ToastProvider>)
     expect(screen.getByTestId('install-guide-other')).toBeTruthy()
     expect(screen.getByText(/works best from Safari/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Copy link' }))

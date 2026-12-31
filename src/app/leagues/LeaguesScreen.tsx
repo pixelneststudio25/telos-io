@@ -3,7 +3,12 @@ import artNight from '../../assets/bg-night.webp'
 import artToday from '../../assets/bg-today.webp'
 import artProgress from '../../assets/bg-progress.webp'
 import peak from '../../assets/bg-peak.webp'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useInnerScreen } from '../../components/inner'
+import { Sheet } from '../../components/Sheet'
+import { useToast } from '../../components/Toast'
+import { useBackLayer } from '../../lib/backstack'
+import { Icon } from '../../icons'
 import { BusyLabel, useBusy } from '../../components/Busy'
 import { GoogleButton } from '../../components/GoogleButton'
 import { ConfirmSheet, SegmentedControl, SettingsGroup, SettingsRow } from '../../components/settings'
@@ -43,16 +48,48 @@ function Stats({ items }: { items: [string, string][] }) {
   return (
     <dl className="grid grid-cols-3 gap-2">
       {items.map(([value, label]) => <div key={label} className="flex flex-col-reverse rounded-card bg-surface px-2 py-3 text-center shadow-[0_1px_0_var(--line)]">
-        <dt className="text-xs text-muted">{label}</dt><dd className="serif text-xl">{value}</dd>
+        <dt className="text-xs text-muted">{label}</dt><dd className="serif text-xl">{value || <Bone className="mx-auto my-1 h-5 w-10" />}</dd>
       </div>)}
     </dl>
   )
 }
 
+const Bone = ({ className }: { className: string }) => <span aria-hidden="true" className={`block animate-pulse rounded-card bg-tint motion-reduce:animate-none ${className}`} />
+const CACHE = 'telos.leagues.cache'
+type Saved = { uid: string; leagues: api.League[]; members: Record<string, api.Member[]> }
+/** The last good answer, shown at once while a fresh one loads. Only ever for the same account. */
+const readSaved = (uid?: string): Saved | null => {
+  try { const c = JSON.parse(localStorage.getItem(CACHE) ?? 'null') as Saved | null; return c && c.uid === uid ? c : null } catch { return null }
+}
+const save = (next: Saved) => { try { localStorage.setItem(CACHE, JSON.stringify(next)) } catch { /* storage unavailable */ } }
+
+/** A pushed page: the way back stays at the top and the main button at the bottom. */
+function Page({ title, onBack, children }: { title: string; onBack: () => void; children: ReactNode }) {
+  useInnerScreen()
+  useEffect(() => { document.getElementById('scroller')?.scrollTo(0, 0) }, [])
+  return (
+    <div className="pb-40">
+      <header className="sticky top-0 z-20 -mx-5 mb-3 flex items-center gap-1 bg-[var(--bg)] px-2 py-2">
+        <button type="button" onClick={onBack} aria-label="Back" className="grid size-12 shrink-0 place-items-center"><Icon name="chevronLeft" /></button>
+        <h1 className="serif truncate text-2xl">{title}</h1>
+      </header>
+      <div className="grid gap-3">{children}</div>
+    </div>
+  )
+}
+
+const Pinned = ({ children }: { children: ReactNode }) => <><div className="h-4" /><div className="fixed inset-x-0 bottom-0 z-20 bg-[var(--bg)] px-5 pb-[calc(var(--safe-b)+12px)] pt-3"><div className="mx-auto max-w-[440px]">{children}</div></div></>
+
 export function LeaguesScreen() {
   const account = useAccount()
   const [view, setView] = useState<'list' | 'create' | 'join' | 'league'>(() => (readInvite() ? 'join' : 'list'))
-  const [leagues, setLeagues] = useState<api.League[] | null>(null)
+  const toast = useToast()
+  const [leagues, setLeagues] = useState<api.League[] | null>(() => readSaved(account?.id)?.leagues ?? null)
+  const [failed, setFailed] = useState(false)
+  const [loadingPeople, setLoadingPeople] = useState(false)
+  const [choosing, setChoosing] = useState(false)
+  const [created, setCreated] = useState(false)
+  const [armed, setArmed] = useState(true)
   const [current, setCurrent] = useState<api.League | null>(null)
   const [people, setPeople] = useState<api.Member[]>([])
   const [uid, setUid] = useState('')
@@ -60,7 +97,7 @@ export function LeaguesScreen() {
   const [found, setFound] = useState<api.Preview | null>(null)
   const [form, setForm] = useState({ name: '', weeks: 2, minActive: 4, startsOn: api.localDay(), theme: 1, maxMembers: 10 })
   const [looking, setLooking] = useState(() => !!readInvite())
-  type Ask = { kind: 'leave' } | { kind: 'end' } | { kind: 'remove'; member: api.Member }
+  type Ask = { kind: 'leave' } | { kind: 'end' } | { kind: 'discard' } | { kind: 'remove'; member: api.Member }
   const [ask, setAsk] = useState<Ask | null>(null)
   const [note, setNote] = useState('')
   const [busy, run] = useBusy()
@@ -70,7 +107,11 @@ export function LeaguesScreen() {
     try { await action() } catch { setNote(FAILED) }
   })
   const load = useCallback(async () => {
-    try { setUid(await api.myId()); setLeagues(await api.myLeagues()) } catch { setLeagues([]); setNote(FAILED) }
+    setFailed(false)
+    try {
+      const id = await api.myId(); const all = await api.myLeagues()
+      setUid(id); setLeagues(all); save({ uid: id, leagues: all, members: readSaved(id)?.members ?? {} })
+    } catch { setFailed(true) }
   }, [])
   useEffect(() => { if (account) void load() }, [account, load])
 
@@ -82,52 +123,78 @@ export function LeaguesScreen() {
   // An invite link opens straight on its preview.
   useEffect(() => { if (account && view === 'join' && readInvite()) void look(code).catch(() => setNote(FAILED)).finally(() => setLooking(false)) }, [account]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const go = (next: typeof view) => { setView(next); setNote(''); setAsk(null) }
-  const show = (l: api.League) => { setCurrent(l); setPeople([]); go('league'); void api.members(l.id).then(setPeople).catch(() => setNote(FAILED)) }
-  const done = async () => { await load(); clearInvite(); setFound(null); setCode(''); setLooking(false); go('list') }
+  const go = (next: typeof view) => { setView(next); setNote(''); setAsk(null); setArmed(true); setCreated(false) }
+  // Leaving the tab goes back to the list, unless an invite is still waiting.
+  useEffect(() => () => { if (!readInvite()) { setView('list'); setAsk(null); setChoosing(false); setNote('') } }, [])
+  const show = (l: api.League) => {
+    const saved = readSaved(uid || account?.id)?.members[l.id]
+    setCurrent(l); setPeople(saved ?? []); setLoadingPeople(!saved); go('league')
+    void api.members(l.id).then((who) => {
+      setPeople(who)
+      const c = readSaved(account?.id); if (c) save({ ...c, members: { ...c.members, [l.id]: who } })
+    }).catch(() => setNote(FAILED)).finally(() => setLoadingPeople(false))
+  }
+  const done = async () => { void load(); clearInvite(); setFound(null); setCode(''); setLooking(false); go('list') }
   // Everything is fetched before the screen changes, so the old form never shows again in between.
   const enter = async (id: string) => {
     const [all, who] = await Promise.all([api.myLeagues(), api.members(id)])
-    setLeagues(all); setCurrent(all.find((l) => l.id === id) ?? null); setPeople(who)
+    setLoadingPeople(false); setLeagues(all); setCurrent(all.find((l) => l.id === id) ?? null); setPeople(who)
     clearInvite(); setFound(null); setCode(''); go('league')
   }
   const share = async (l: api.League) => {
     const url = inviteLink(l.code, l.theme)
     try {
       if (navigator.share) await navigator.share({ title: l.name, text: `Join my Telos league “${l.name}”`, url })
-      else { await navigator.clipboard.writeText(url); setNote('Link copied') }
-    } catch { setNote(`Share this link: ${url}`) }
+      else { await navigator.clipboard.writeText(url); void toast({ message: 'Invite link copied' }) }
+    } catch { toast({ message: 'Couldn’t share. Use Copy invite link or the code.' }) }
   }
-  const owner = !!current && current.owner_id === uid
+  const owner = !!current && current.owner_id === (uid || account?.id)
+  const dirty = view === 'create' && !!form.name.trim()
+  const back = () => {
+    if (dirty) return setAsk({ kind: 'discard' })
+    void done().catch(() => go('list'))
+  }
+  useBackLayer(view !== 'list' && armed, () => { setArmed(false); back() })
 
-  const copy = !ask ? null : ask.kind === 'leave' ? { title: 'Leave this league?', body: 'Your scores in it are removed. You can only rejoin with an invite, before halfway.', label: 'Leave league' }
+  const copy = !ask ? null : ask.kind === 'discard' ? { title: 'Discard this league?', body: 'What you’ve filled in will be lost.', label: 'Discard' }
+    : ask.kind === 'leave' ? { title: 'Leave this league?', body: 'Your scores in it are removed. You can only rejoin with an invite, before halfway.', label: 'Leave league' }
     : ask.kind === 'end' ? { title: 'End this league?', body: 'It ends for everyone today. This can’t be undone.', label: 'End league' }
     : { title: `Remove ${ask.member.display_name}?`, body: 'Their scores are removed and the invite code changes, so the old link stops working.', label: 'Remove' }
   const confirmed = () => attempt(async () => {
+    if (ask?.kind === 'discard') { setForm((v) => ({ ...v, name: '' })); go('list'); return }
     if (!current || !ask) return
     try {
       if (ask.kind === 'remove') {
         await api.removeMember(current.id, ask.member.user_id)
         setPeople((all) => all.filter((p) => p.user_id !== ask.member.user_id))
-        const code = await api.newCode(current.id); setCurrent({ ...current, code }); setNote('Removed. The invite code has changed.')
+        const code = await api.newCode(current.id); setCurrent({ ...current, code }); toast({ message: 'Removed. The invite code has changed.' })
       } else {
         await (ask.kind === 'end' ? api.endLeague(current.id) : api.removeMember(current.id, uid)); await done()
+        toast({ message: ask.kind === 'end' ? 'League ended' : 'You left the league' })
       }
     } finally { setAsk(null) }
   })
 
-  return (
-    <div className="grid gap-3 pb-28 pt-4">
-        <h1 className="serif text-[32px] leading-10">Leagues</h1>
+  const content = (<>
         {!account ? <>
           <Hero eyebrow={code ? 'You’re invited' : 'Friend leagues'} title="Lock in together" line={`Sign in to ${code ? 'see your invite' : 'create or join a league'}.`} />
           <GoogleButton from="account" onProblem={setNote} />
         </> : view === 'list' ? <>
           <Hero eyebrow="Private · 2 to 30 friends" title="Lock in together" line="Same weeks, your own habits, one leaderboard." />
-          {leagues === null && <Waiting />}
+          {leagues === null && !failed && <Waiting />}
+          {failed && <div role="alert" className="grid gap-2 rounded-card bg-surface p-4 text-center"><p>{navigator.onLine === false ? 'You’re offline.' : 'Couldn’t load your leagues.'}</p><button type="button" className="h-12 btn btn-secondary" onClick={() => void load()}>Try again</button></div>}
           {!!leagues?.length && <div className="-mt-4"><SettingsGroup title="Your leagues">{leagues.map((l) => <SettingsRow key={l.id} icon="star" label={l.name} hint={`${length(l.weeks)} · ${l.ended_on ? 'ended' : `from ${day(l.starts_on)}`}`} onClick={() => show(l)} />)}</SettingsGroup></div>}
-          <button type="button" className={gold} style={goldBg} onClick={() => go('create')}>Create a league</button>
-          <button type="button" className="h-12 w-full btn btn-secondary" onClick={() => go('join')}>Join with a code</button>
+          {leagues?.length === 0 && <>
+            <button type="button" className={gold} style={goldBg} onClick={() => go('create')}>Create a league</button>
+            <button type="button" className="h-14 w-full btn btn-secondary" onClick={() => go('join')}>Join with a code</button>
+          </>}
+          {!!leagues?.length && <button type="button" aria-label="Create or join a league" onClick={() => setChoosing(true)} className="fixed bottom-[calc(var(--bottom-space)+20px)] right-[max(20px,calc(50%-220px))] z-20 grid size-14 place-items-center rounded-full bg-ink text-on-ink shadow-lg"><Icon name="plus" size={24} /></button>}
+          <Sheet open={choosing} onClose={() => setChoosing(false)} title="Add a league" size="auto">
+            <div className="grid gap-3 pb-4">
+              <button type="button" className={gold} style={goldBg} onClick={() => { setChoosing(false); go('create') }}>Create a league</button>
+              <button type="button" className="h-14 w-full btn btn-secondary" onClick={() => { setChoosing(false); go('join') }}>Join with a code</button>
+            </div>
+          </Sheet>
         </> : view === 'create' ? <>
           <label className="grid gap-2 text-[13px] font-semibold text-muted">League name<input className={`${field} text-base font-normal text-ink`} placeholder="Morning crew" maxLength={40} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></label>
           <p className="text-[13px] font-semibold text-muted">Length</p>
@@ -140,42 +207,41 @@ export function LeaguesScreen() {
           <div role="radiogroup" aria-label="Theme" className="grid grid-cols-5 gap-2">{THEMES.map(([name, src], i) => <button key={name} type="button" role="radio" aria-checked={form.theme === i + 1} onClick={() => setForm({ ...form, theme: i + 1 })} className="grid gap-1 text-[11px] text-muted"><img src={src} alt="" className={`h-16 w-full rounded-[12px] object-cover ${form.theme === i + 1 ? 'ring-2 ring-[var(--gold)]' : 'opacity-70'}`} />{name}</button>)}</div>
           <Picker label="Most members" value={form.maxMembers} options={LIMITS} onChange={(maxMembers) => setForm({ ...form, maxMembers })} />
           <p className="rounded-card bg-tint p-3 text-xs leading-5 text-muted">Each scheduled day counts at least 10 habits. {PRIVACY}</p>
-          <button type="button" className={gold} style={goldBg} disabled={busy || !form.name.trim()} onClick={() => attempt(async () => { await enter(await api.createLeague({ ...form, displayName: account.name })) })}><BusyLabel busy={busy} working="Creating…">Create league</BusyLabel></button>
-          <button type="button" className={link} onClick={() => go('list')}>Back</button>
+          <Pinned><button type="button" className={gold} style={goldBg} disabled={busy || !form.name.trim()} onClick={() => attempt(async () => { await enter(await api.createLeague({ ...form, displayName: account.name })); setForm((v) => ({ ...v, name: '' })); setCreated(true) })}><BusyLabel busy={busy} working="Creating…">Create league</BusyLabel></button></Pinned>
         </> : view === 'join' && looking ? <Waiting /> : view === 'join' ? <>
           {found ? <>
             <Hero theme={found.theme} eyebrow="You’re invited" title={found.name} line={`${length(found.weeks)} · starts ${day(found.starts_on)}`} />
             <Stats items={[[`${found.members}/${found.max_members}`, 'members'], [String(found.min_active), 'days a week'], ['10', 'daily minimum']]} />
             {found.status === 'open' ? <>
               <p className="px-1 text-xs leading-5 text-muted">{PRIVACY}</p>
-              <button type="button" className={gold} style={goldBg} disabled={busy} onClick={() => attempt(async () => { await enter(await api.join(code, account.name)) })}><BusyLabel busy={busy} working="Joining…">Join league</BusyLabel></button>
+              <Pinned><button type="button" className={gold} style={goldBg} disabled={busy} onClick={() => attempt(async () => { await enter(await api.join(code, account.name)); toast({ message: 'You’ve joined the league' }) })}><BusyLabel busy={busy} working="Joining…">Join league</BusyLabel></button></Pinned>
             </> : <p className="text-center">{found.status === 'member' ? 'You’re already in this league.' : CLOSED[found.status]}</p>}
           </> : <>
             <Hero eyebrow="Join a league" title="Enter your code" line="Eight letters and numbers from your friend." />
             <input aria-label="Invite code" className={`${field} h-16 text-center text-2xl font-semibold tracking-[0.3em]`} maxLength={8} autoCapitalize="characters" autoComplete="off" value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} />
-            <button type="button" className={gold} style={goldBg} disabled={busy || !isCode(code)} onClick={() => attempt(() => look(code))}><BusyLabel busy={busy} working="Looking…">Find league</BusyLabel></button>
+            <Pinned><button type="button" className={gold} style={goldBg} disabled={busy || !isCode(code)} onClick={() => attempt(() => look(code))}><BusyLabel busy={busy} working="Looking…">Find league</BusyLabel></button></Pinned>
           </>}
-          <button type="button" className={link} onClick={() => void done()}>Back</button>
         </> : current && <>
-          <Hero theme={current.theme} eyebrow={current.ended_on ? 'Ended' : `Starts ${day(current.starts_on)}`} title={current.name} line="Standings arrive in the next update." />
-          <Stats items={[[length(current.weeks), 'length'], [String(current.min_active), 'days a week'], [people.length ? `${people.length}/${current.max_members}` : '…', 'members']]} />
+          <Hero theme={current.theme} eyebrow={created ? 'League created' : current.ended_on ? 'Ended' : `Starts ${day(current.starts_on)}`} title={current.name} line={created ? 'Now invite your friends.' : 'Standings arrive in the next update.'} />
+          <Stats items={[[length(current.weeks), 'length'], [String(current.min_active), 'days a week'], [loadingPeople ? '' : `${people.length}/${current.max_members}`, 'members']]} />
           <div className="rounded-card border border-[color-mix(in_srgb,var(--gold)_45%,transparent)] bg-surface p-4 text-center">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">Invite code</p>
             <p className="serif my-2 text-3xl tracking-[0.22em]">{current.code}</p>
             <button type="button" className={gold} style={goldBg} onClick={() => void share(current)}>Share invite link</button>
-            <button type="button" className="mt-2 h-12 w-full btn btn-secondary" onClick={() => void navigator.clipboard.writeText(inviteLink(current.code, current.theme)).then(() => setNote('Invite link copied'), () => setNote(inviteLink(current.code, current.theme)))}>Copy invite link</button>
+            <button type="button" className="mt-2 h-12 w-full btn btn-secondary" onClick={() => void navigator.clipboard.writeText(inviteLink(current.code, current.theme)).then(() => void toast({ message: 'Invite link copied' }), () => void toast({ message: 'Couldn’t copy. Share the code instead.' }))}>Copy invite link</button>
           </div>
           {owner && <Picker label="Most members" value={current.max_members} options={LIMITS.filter((n) => n >= people.length)} disabled={busy} onChange={(top) => attempt(async () => { await api.setLimit(current.id, top); setCurrent({ ...current, max_members: top }) })} />}
-          <div className="-mt-4"><SettingsGroup title="Members">{people.map((m) => <div key={m.user_id} className="flex min-h-16 items-center gap-3 px-4">
+          <div className="-mt-4"><SettingsGroup title="Members">{loadingPeople && [0, 1].map((i) => <div key={i} className="flex min-h-16 items-center gap-3 px-4"><Bone className="size-9 !rounded-full" /><Bone className="h-4 w-32" /></div>)}{people.map((m) => <div key={m.user_id} className="flex min-h-16 items-center gap-3 px-4">
             <span aria-hidden="true" className="serif grid size-9 shrink-0 place-items-center rounded-full bg-tint text-accent-text">{m.display_name.slice(0, 1).toUpperCase()}</span>
             <span className="min-w-0 flex-1 truncate font-medium">{m.display_name}{m.user_id === uid ? ' (you)' : ''}</span>
             {owner && m.user_id !== uid && <button type="button" disabled={busy} className="min-h-12 text-sm font-semibold text-danger" onClick={() => setAsk({ kind: 'remove', member: m })}>Remove</button>}
           </div>)}</SettingsGroup></div>
           <button type="button" className={`${link} text-danger`} disabled={busy || (owner && !!current.ended_on)} onClick={() => setAsk({ kind: owner ? 'end' : 'leave' })}>{owner ? 'End league' : 'Leave league'}</button>
-          <button type="button" className={link} onClick={() => go('list')}>Back to leagues</button>
         </>}
         <ConfirmSheet open={!!ask} onClose={() => setAsk(null)} title={copy?.title ?? ''} body={copy?.body ?? ''} confirmLabel={copy?.label ?? ''} danger busy={busy} onConfirm={confirmed} />
         <p role="status" className="text-sm text-muted">{note}</p>
-    </div>
-  )
+  </>)
+  if (view === 'list' || !account) return <div className="grid gap-3 pb-28 pt-4"><h1 className="serif text-[32px] leading-10">Leagues</h1>{content}</div>
+  const title = view === 'create' ? 'New league' : view === 'join' ? 'Join a league' : current?.name ?? 'League'
+  return <Page key={view} title={title} onBack={back}>{content}</Page>
 }

@@ -9,6 +9,7 @@ const banned: [string, RegExp][] = [
   ['native date or time input', /type=["'](date|time|datetime-local|month|week)["']/],
   ['browser dialog', /window\.(confirm|alert|prompt)\(|(^|[^.\w])(confirm|alert)\(\s*['"`]/m],
   ['tap again to confirm', /tap again/i],
+  ['copy confirmed by inline text instead of a toast', /set\w+\(['"`][^'"`]*copied/i],
 ]
 
 describe('UI rules', () => {

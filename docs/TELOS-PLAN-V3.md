@@ -95,3 +95,14 @@ First load to 150 KB gzip (main chunk is about 220 KB now). 11.1 Measure. 11.2 S
 ## Pass 15: Habit plans
 **Decide first:** which plans ship first, and whether a plan can become a Season.
 15.1 Data. 15.2 Browse and preview. 15.3 Entry points in onboarding and Add.
+
+## Later: scheduled tasks and important reminders (plan in detail after Leagues)
+
+Today tasks can be added for today and tomorrow only.
+
+- Schedule a task for a chosen date, up to a year ahead, with an optional time.
+- Three importance levels: Normal, Important, Urgent. They set how the reminder behaves.
+- Normal: one notification. Important: also the day before. Urgent: alarm-style sound, repeats until acknowledged.
+- An Upcoming view grouped by week and month, and a premium in-app reminder card on the day.
+- Overdue tasks are carried forward, never silently lost.
+- To settle first: what Android allows for alarm-style alerts, web limits, sync and backup, recurrence.
