@@ -2,7 +2,7 @@ import { supabase as getClient } from './authClient'
 
 export interface League { id: string; owner_id: string | null; name: string; code: string; weeks: number; min_active: number; starts_on: string; ended_on: string | null; theme: number; max_members: number }
 export interface Member { user_id: string; display_name: string; avatar_url?: string | null }
-export interface Preview { id: string; name: string; weeks: number; min_active: number; starts_on: string; members: number; status: 'open' | 'member' | 'ended' | 'closed' | 'full'; theme: number; max_members: number }
+export interface Preview { id: string; name: string; weeks: number; min_active: number; starts_on: string; members: number; status: 'open' | 'member' | 'ended' | 'closed' | 'full'; theme: number; max_members: number; inviter?: string | null }
 
 export const localDay = (d = new Date()) => d.toLocaleDateString('en-CA')
 
@@ -37,3 +37,5 @@ export const endLeague = async (league: string) => { ok(await getClient().rpc('e
 /** Leave, or (for the creator) remove someone. */
 export const removeMember = async (league: string, user: string) => { ok(await getClient().from('league_members').delete().eq('league_id', league).eq('user_id', user)) }
 export const setLimit = async (league: string, top: number) => { ok(await getClient().rpc('set_member_limit', { league, top })) }
+export const rename = async (league: string, name: string) => { ok(await getClient().rpc('rename_league', { league, new_name: name })) }
+export const handOver = async (league: string, user: string) => { ok(await getClient().rpc('hand_over_league', { league, new_owner: user })) }

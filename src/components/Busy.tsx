@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 /** Shortest time a spinner stays up, so a quick job does not just flicker. */
 const MIN_MS = 500
@@ -10,6 +10,12 @@ const MIN_MS = 500
 export function useBusy(minMs = MIN_MS) {
   const [busy, setBusy] = useState(false)
   const running = useRef(false)
+  // The minimum-time wait can outlive the page that started it, so check before updating.
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
   const run = useCallback(async (action: () => unknown) => {
     if (running.current) return
     running.current = true
@@ -19,7 +25,7 @@ export function useBusy(minMs = MIN_MS) {
       const left = minMs - (Date.now() - started)
       if (left > 0) await new Promise((done) => setTimeout(done, left))
       running.current = false
-      setBusy(false)
+      if (mounted.current) setBusy(false)
     }
   }, [minMs])
   return [busy, run] as const

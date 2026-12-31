@@ -47,6 +47,7 @@ import { hourLabel } from './HabitRow'
 const relative = (key: string, today: string) =>
   key === today ? 'Today' : key === addDays(today, -1) ? 'Yesterday' : key === addDays(today, 1) ? 'Tomorrow' : fromKey(key).toLocaleDateString('en-US', { weekday: 'long' })
 
+const LeagueCard = lazy(() => import('./LeagueCard').then((m) => ({ default: m.LeagueCard })))
 const PlanCard = lazy(() => import('./PlanCard').then((m) => ({ default: m.PlanCard })))
 const RitualSheet = lazy(() => import('../christian/RitualSheet'))
 
@@ -278,6 +279,7 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
       {forceSkeleton() ? <TodaySkeleton /> : !hasHabits ? (
         <>
           <EmptyState title="Start with one habit" body="Habits you add appear here, grouped by time of day." action="Create habit" onAction={onCreate} />
+          {isToday && data.settings.reward !== 'quiet' && <Suspense fallback={null}><LeagueCard /></Suspense>}
           {isToday && <Suspense fallback={null}><PlanCard store={store} today={today} /></Suspense>}
         </>
       ) : (
@@ -319,6 +321,7 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
               </m.div>
             </AnimatePresence>
           </div>
+          {isToday && data.settings.reward !== 'quiet' && <Suspense fallback={null}><LeagueCard /></Suspense>}
           {isToday && <Suspense fallback={null}><PlanCard store={store} today={today} /></Suspense>}
           {/* Room for the floating Add button, so it never covers the last row. */}
           <div aria-hidden="true" className="h-28" />
