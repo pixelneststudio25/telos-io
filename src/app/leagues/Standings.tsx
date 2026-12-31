@@ -11,6 +11,14 @@ type Face = { handle: string; photo: string | null }
 const PLACE = ['var(--gold)', '#aeb8c8', '#b9835a']
 const Line = ({ score, color }: { score: number; color: string }) => <span aria-hidden="true" className="block h-[3px] w-full overflow-hidden rounded-full bg-tint"><span className="block h-full origin-left rounded-full transition-[width] duration-700 motion-reduce:transition-none" style={{ width: `${score}%`, background: color }} /></span>
 
+/** Two fine laurel branches that cradle the leader's portrait. */
+const Laurel = () => <svg aria-hidden="true" viewBox="0 0 120 120" className="pointer-events-none absolute inset-0 size-full text-[var(--gold)]" fill="currentColor">
+  {[1, -1].map((side) => <g key={side} transform={side < 0 ? 'matrix(-1 0 0 1 120 0)' : undefined}>
+    <path d="M57 111C30 109 11 88 11 61c0-13 4-23 11-31" fill="none" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
+    {[105, 128, 151, 174, 197, 220].map((a) => <g key={a} transform={`rotate(${a - 90} 60 60)`}><path d="M60 110c3-4 8-5 12-3-3 4-8 5-12 3Z" /><path d="M60 110c2 4 7 7 11 6-1-4-6-7-11-6Z" opacity=".75" /></g>)}
+  </g>)}
+</svg>
+
 export function Standings({ league, art, people, faces, uid }: { league: League; art: string; people: Member[]; faces: Record<string, Face>; uid: string }) {
   const [weeks, setWeeks] = useState<WeekRow[] | null>(null)
   const [failed, setFailed] = useState(false)
@@ -55,7 +63,7 @@ export function Standings({ league, art, people, faces, uid }: { league: League;
     if (!r.completed) return left > 0 && today >= league.starts_on ? 'Complete a habit to get moving' : null
     const above = rows.filter((o) => o.rank < r.rank).at(-1)
     const gap = above ? above.score - r.score : 0
-    return gap ? `${gap} point${gap > 1 ? 's' : ''} behind ${person(above!.user_id).display_name}` : null
+    return gap ? `${gap} point${gap > 1 ? 's' : ''} behind ${person(above!.user_id).display_name.split(' ')[0]}` : null
   }
   const row = (r: Standing) => (
     <li key={r.user_id}><button type="button" onClick={() => { setAll(false); setDetail(r.user_id) }} className={`grid w-full grid-cols-[1.5rem_2.5rem_minmax(0,1fr)_auto] items-center gap-x-2.5 rounded-card border bg-surface p-3 text-left ${r.user_id === uid ? 'border-[var(--gold)]' : 'border-transparent'}`}>
@@ -73,15 +81,14 @@ export function Standings({ league, art, people, faces, uid }: { league: League;
     <section aria-label="Standings" className="grid grid-cols-1 gap-2">
       {started > 1 && <SegmentedControl name="standings-week" label="Week" value={tab} onChange={setTab} options={[{ value: 0, label: 'Overall' }, ...Array.from({ length: started }, (_, i) => ({ value: i + 1, label: `Week ${i + 1}` }))]} />}
       {today >= league.starts_on && left > 0 && <p className="px-1 text-xs text-muted">{left === 1 ? 'Last day' : `${left} days left`}</p>}
-      {leaders.length > 0 && <div className="grid grid-cols-1 gap-3 rounded-card border border-[color-mix(in_srgb,var(--gold)_45%,transparent)] bg-cover bg-center p-4 text-center text-white" style={{ backgroundImage: `linear-gradient(rgb(10 16 32 / .45), rgb(10 16 32 / .94) 75%), url(${art})` }}>
-        {leaders.map((r) => <button key={r.user_id} type="button" onClick={() => setDetail(r.user_id)} className="grid grid-cols-1 justify-items-center">
-          <span aria-hidden="true" className="text-2xl leading-none text-[var(--gold)]">♛</span>
-          <span className="rounded-full ring-2 ring-[var(--gold)]"><Avatar name={person(r.user_id).display_name} src={photo(r.user_id)} size="size-20 text-2xl" /></span>
-          <span className="serif mt-2 w-full truncate text-xl">{person(r.user_id).display_name}</span>
-          <span className="text-xs text-white/70">{handle(r.user_id)}</span>
-          <span className="serif text-5xl">{r.score}%</span>
+      {leaders.length > 0 && <div className="grid grid-cols-1 gap-3 rounded-card border border-[color-mix(in_srgb,var(--gold)_45%,transparent)] bg-[#0a1020] bg-cover bg-center p-4 text-center text-white" style={{ backgroundImage: `linear-gradient(rgb(10 16 32 / .45), rgb(10 16 32 / .94) 75%), url(${art})` }}>
+        {leaders.map((r) => <button key={r.user_id} type="button" onClick={() => setDetail(r.user_id)} className="grid grid-cols-1 justify-items-center py-1">
+          <span className="relative grid size-32 place-items-center"><Laurel /><span className="rounded-full ring-2 ring-[var(--gold)]"><Avatar name={person(r.user_id).display_name} src={photo(r.user_id)} size="size-20 text-2xl" /></span></span>
+          <span className="serif mt-3 w-full truncate text-xl">{person(r.user_id).display_name}</span>
+          <span className="mt-1 text-xs text-white/70">{handle(r.user_id)}</span>
+          <span className="serif mt-4 mb-3 text-5xl leading-none">{r.score}%</span>
           <Line score={drawn ? r.score : 0} color="var(--gold)" />
-          <span className="mt-2 text-xs text-white/70">{meta(r)}</span>
+          <span className="mt-3 text-xs text-white/70">{meta(r)}</span>
         </button>)}
       </div>}
       <ol className="grid grid-cols-1 gap-2">{top.map(row)}</ol>
