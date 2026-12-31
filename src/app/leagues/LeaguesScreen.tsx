@@ -6,7 +6,8 @@ import peak from '../../assets/bg-peak.webp'
 import { useCallback, useEffect, useState } from 'react'
 import { BusyLabel, useBusy } from '../../components/Busy'
 import { GoogleButton } from '../../components/GoogleButton'
-import { SegmentedControl, SettingsGroup, SettingsRow } from '../../components/settings'
+import { ConfirmSheet, SegmentedControl, SettingsGroup, SettingsRow } from '../../components/settings'
+import { Picker } from '../../components/Picker'
 import { useAccount } from '../../lib/account'
 import { clearInvite, inviteLink, isCode, readInvite } from '../../lib/invite'
 import * as api from '../../lib/leagues'
@@ -59,7 +60,8 @@ export function LeaguesScreen() {
   const [found, setFound] = useState<api.Preview | null>(null)
   const [form, setForm] = useState({ name: '', weeks: 2, minActive: 4, startsOn: api.localDay(), theme: 1, maxMembers: 10 })
   const [looking, setLooking] = useState(() => !!readInvite())
-  const [confirm, setConfirm] = useState('')
+  type Ask = { kind: 'leave' } | { kind: 'end' } | { kind: 'remove'; member: api.Member }
+  const [ask, setAsk] = useState<Ask | null>(null)
   const [note, setNote] = useState('')
   const [busy, run] = useBusy()
 
@@ -80,7 +82,7 @@ export function LeaguesScreen() {
   // An invite link opens straight on its preview.
   useEffect(() => { if (account && view === 'join' && readInvite()) void look(code).catch(() => setNote(FAILED)).finally(() => setLooking(false)) }, [account]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const go = (next: typeof view) => { setView(next); setNote(''); setConfirm('') }
+  const go = (next: typeof view) => { setView(next); setNote(''); setAsk(null) }
   const show = (l: api.League) => { setCurrent(l); setPeople([]); go('league'); void api.members(l.id).then(setPeople).catch(() => setNote(FAILED)) }
   const done = async () => { await load(); clearInvite(); setFound(null); setCode(''); setLooking(false); go('list') }
   // Everything is fetched before the screen changes, so the old form never shows again in between.
@@ -97,6 +99,22 @@ export function LeaguesScreen() {
     } catch { setNote(`Share this link: ${url}`) }
   }
   const owner = !!current && current.owner_id === uid
+
+  const copy = !ask ? null : ask.kind === 'leave' ? { title: 'Leave this league?', body: 'Your scores in it are removed. You can only rejoin with an invite, before halfway.', label: 'Leave league' }
+    : ask.kind === 'end' ? { title: 'End this league?', body: 'It ends for everyone today. This can’t be undone.', label: 'End league' }
+    : { title: `Remove ${ask.member.display_name}?`, body: 'Their scores are removed and the invite code changes, so the old link stops working.', label: 'Remove' }
+  const confirmed = () => attempt(async () => {
+    if (!current || !ask) return
+    try {
+      if (ask.kind === 'remove') {
+        await api.removeMember(current.id, ask.member.user_id)
+        setPeople((all) => all.filter((p) => p.user_id !== ask.member.user_id))
+        const code = await api.newCode(current.id); setCurrent({ ...current, code }); setNote('Removed. The invite code has changed.')
+      } else {
+        await (ask.kind === 'end' ? api.endLeague(current.id) : api.removeMember(current.id, uid)); await done()
+      }
+    } finally { setAsk(null) }
+  })
 
   return (
     <div className="grid gap-3 pb-28 pt-4">
@@ -120,7 +138,7 @@ export function LeaguesScreen() {
           <SegmentedControl name="league-start" label="Starts" value={form.startsOn} onChange={(startsOn) => setForm({ ...form, startsOn })} options={[{ value: inDays(0), label: 'Today' }, { value: inDays(1), label: 'Tomorrow' }, { value: inDays((8 - new Date().getDay()) % 7 || 7), label: 'Monday' }].filter((o, i, all) => all.findIndex((x) => x.value === o.value) === i)} />
           <p className="text-[13px] font-semibold text-muted">Theme</p>
           <div role="radiogroup" aria-label="Theme" className="grid grid-cols-5 gap-2">{THEMES.map(([name, src], i) => <button key={name} type="button" role="radio" aria-checked={form.theme === i + 1} onClick={() => setForm({ ...form, theme: i + 1 })} className="grid gap-1 text-[11px] text-muted"><img src={src} alt="" className={`h-16 w-full rounded-[12px] object-cover ${form.theme === i + 1 ? 'ring-2 ring-[var(--gold)]' : 'opacity-70'}`} />{name}</button>)}</div>
-          <label className="grid gap-2 text-[13px] font-semibold text-muted">Most members<select className={`${field} text-base text-ink`} value={form.maxMembers} onChange={(e) => setForm({ ...form, maxMembers: +e.target.value })}>{LIMITS.map((n) => <option key={n} value={n}>{n}</option>)}</select></label>
+          <Picker label="Most members" value={form.maxMembers} options={LIMITS} onChange={(maxMembers) => setForm({ ...form, maxMembers })} />
           <p className="rounded-card bg-tint p-3 text-xs leading-5 text-muted">Each scheduled day counts at least 10 habits. {PRIVACY}</p>
           <button type="button" className={gold} style={goldBg} disabled={busy || !form.name.trim()} onClick={() => attempt(async () => { await enter(await api.createLeague({ ...form, displayName: account.name })) })}><BusyLabel busy={busy} working="Creating…">Create league</BusyLabel></button>
           <button type="button" className={link} onClick={() => go('list')}>Back</button>
@@ -147,21 +165,16 @@ export function LeaguesScreen() {
             <button type="button" className={gold} style={goldBg} onClick={() => void share(current)}>Share invite link</button>
             <button type="button" className="mt-2 h-12 w-full btn btn-secondary" onClick={() => void navigator.clipboard.writeText(inviteLink(current.code, current.theme)).then(() => setNote('Invite link copied'), () => setNote(inviteLink(current.code, current.theme)))}>Copy invite link</button>
           </div>
-          {owner && <label className="flex items-center justify-between gap-3 text-sm">Most members<select className="h-12 rounded-control bg-surface px-3" value={current.max_members} disabled={busy} onChange={(e) => { const top = +e.target.value; attempt(async () => { await api.setLimit(current.id, top); setCurrent({ ...current, max_members: top }) }) }}>{LIMITS.filter((n) => n >= people.length).map((n) => <option key={n} value={n}>{n}</option>)}</select></label>}
+          {owner && <Picker label="Most members" value={current.max_members} options={LIMITS.filter((n) => n >= people.length)} disabled={busy} onChange={(top) => attempt(async () => { await api.setLimit(current.id, top); setCurrent({ ...current, max_members: top }) })} />}
           <div className="-mt-4"><SettingsGroup title="Members">{people.map((m) => <div key={m.user_id} className="flex min-h-16 items-center gap-3 px-4">
             <span aria-hidden="true" className="serif grid size-9 shrink-0 place-items-center rounded-full bg-tint text-accent-text">{m.display_name.slice(0, 1).toUpperCase()}</span>
             <span className="min-w-0 flex-1 truncate font-medium">{m.display_name}{m.user_id === uid ? ' (you)' : ''}</span>
-            {owner && m.user_id !== uid && <button type="button" disabled={busy} className="min-h-12 text-sm font-semibold text-danger" onClick={() => confirm !== m.user_id ? setConfirm(m.user_id) : attempt(async () => {
-              await api.removeMember(current.id, m.user_id)
-              setPeople((all) => all.filter((p) => p.user_id !== m.user_id)); setConfirm('')
-              const code = await api.newCode(current.id); setCurrent({ ...current, code }); setNote('Removed. The invite code has changed.')
-            })}>{confirm === m.user_id ? 'Tap again to remove' : 'Remove'}</button>}
+            {owner && m.user_id !== uid && <button type="button" disabled={busy} className="min-h-12 text-sm font-semibold text-danger" onClick={() => setAsk({ kind: 'remove', member: m })}>Remove</button>}
           </div>)}</SettingsGroup></div>
-          <button type="button" className={`${link} text-danger`} disabled={busy || (owner && !!current.ended_on)} onClick={() => confirm !== 'exit' ? setConfirm('exit') : attempt(async () => { await (owner ? api.endLeague(current.id) : api.removeMember(current.id, uid)); await done() })}>
-            <BusyLabel busy={busy} working="Working…">{confirm === 'exit' ? 'Tap again to confirm' : owner ? 'End league' : 'Leave league'}</BusyLabel>
-          </button>
+          <button type="button" className={`${link} text-danger`} disabled={busy || (owner && !!current.ended_on)} onClick={() => setAsk({ kind: owner ? 'end' : 'leave' })}>{owner ? 'End league' : 'Leave league'}</button>
           <button type="button" className={link} onClick={() => go('list')}>Back to leagues</button>
         </>}
+        <ConfirmSheet open={!!ask} onClose={() => setAsk(null)} title={copy?.title ?? ''} body={copy?.body ?? ''} confirmLabel={copy?.label ?? ''} danger busy={busy} onConfirm={confirmed} />
         <p role="status" className="text-sm text-muted">{note}</p>
     </div>
   )
