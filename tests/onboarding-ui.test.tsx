@@ -28,6 +28,7 @@ const btn = (name: string | RegExp) => screen.getByRole('button', { name })
 const click = (name: string | RegExp) => fireEvent.click(btn(name))
 const off = (name: string | RegExp) => (btn(name) as HTMLButtonElement).disabled
 const heading = (name: string | RegExp) => screen.getByRole('heading', { level: 1, name })
+const begin = () => { click('Get started'); click('Skip for now'); click('No') }
 const area = (name: RegExp) => fireEvent.click(screen.getByRole('checkbox', { name }))
 const starter = (name: string) => fireEvent.click(screen.getByRole('checkbox', { name }))
 const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
@@ -37,7 +38,7 @@ describe('Welcome', () => {
     await mount()
     expect(heading('What are you working toward?')).toBeTruthy()
     expect(btn('I have a backup')).toBeTruthy()
-    click('Get started')
+    begin()
     expect(heading('What do you want to work on?')).toBeTruthy()
   })
 })
@@ -45,14 +46,14 @@ describe('Welcome', () => {
 describe('Areas and Starters', () => {
   it('keeps Continue off until an area is picked', async () => {
     await mount()
-    click('Get started')
+    begin()
     expect(off('Continue')).toBe(true)
     area(/^Body/)
     expect(off('Continue')).toBe(false)
   })
   it('shows only the starters of the chosen areas and stops at five', async () => {
     await mount()
-    click('Get started')
+    begin()
     area(/^Body/); area(/^Mind/)
     click('Continue')
     expect(heading('Pick a few to begin')).toBeTruthy()
@@ -70,24 +71,23 @@ describe('Areas and Starters', () => {
   })
   it('keeps picks when you go Back and forward again', async () => {
     await mount()
-    click('Get started'); area(/^Body/); click('Continue'); starter('Drink a glass of water')
+    begin(); area(/^Body/); click('Continue'); starter('Drink a glass of water')
     click('Back')
     expect(screen.getByRole('checkbox', { name: /^Body/ }).getAttribute('aria-checked')).toBe('true')
     click('Continue')
     expect(screen.getByRole('checkbox', { name: 'Drink a glass of water' }).getAttribute('aria-checked')).toBe('true')
   })
-  it('Start blank goes straight to Name and numbers the steps', async () => {
+  it('Start blank goes straight to the last step', async () => {
     await mount()
-    click('Get started'); click('Start blank')
-    expect(heading('What should we call you?')).toBeTruthy()
-    expect(screen.getByText('Step 2 of 3')).toBeTruthy()
+    begin(); click('Start blank')
+    expect(heading(/^You’re set/)).toBeTruthy()
   })
 })
 
 describe('Name', () => {
   it('encourages a name: Continue is off until one is typed, and the avatar follows it', async () => {
     await mount()
-    click('Get started'); click('Start blank')
+    click('Get started')
     expect(off('Continue')).toBe(true)
     expect(screen.getByTestId('avatar-preview').textContent).toBe('T')
     type('Your name', 'ada obi')
@@ -98,30 +98,30 @@ describe('Name', () => {
 })
 
 describe('Finishing', () => {
-  it('saves the habits with their times, the name and the intention, and clears the draft', async () => {
+  it('saves the habits with their times, the name, and clears the draft', async () => {
     const { store, db } = await mount()
-    click('Get started'); area(/^Body/); click('Continue')
+    click('Get started'); type('Your name', 'Ada'); click('Continue'); click('No'); area(/^Body/); click('Continue')
     starter('Drink a glass of water')
     click('Continue')
-    type('Your name', 'Ada'); click('Continue')
-    expect(heading('Put it in one line')).toBeTruthy()
+
+    expect(heading('You’re set, Ada')).toBeTruthy()
     expect(sessionStorage.getItem(DRAFT_KEY)).not.toBeNull()
-    type('Your intention', 'Be steady'); click('Continue')
+
     click('When? Drink a glass of water: Anytime')
     fireEvent.click(screen.getByRole('radio', { name: 'Morning' }))
     expect(btn('When? Drink a glass of water: Morning')).toBeTruthy()
-    click('Continue')
+    click('Continue'); click('No reminders'); click('Start Telos')
     await waitFor(() => expect(isOnboarded(store.getSnapshot().data)).toBe(true))
     const d = store.getSnapshot().data
     expect(d.habits).toHaveLength(1)
     expect(d.habits[0]).toMatchObject({ name: 'Drink a glass of water', timeOfDay: 'morning', createdAt: '2026-12-06' })
-    expect(d.settings).toMatchObject({ name: 'Ada', intention: 'Be steady', onboarded: true })
+    expect(d.settings).toMatchObject({ name: 'Ada', onboarded: true })
     expect((await loadAll(db)).habits).toHaveLength(1)
     expect(sessionStorage.getItem(DRAFT_KEY)).toBeNull()
   })
   it('lets you skip everything and still finish setup', async () => {
     const { store } = await mount()
-    click('Get started'); click('Start blank'); click('Skip for now'); click('Skip for now'); click('Continue')
+    begin(); click('Start blank'); click('Continue'); click('No reminders'); click('Start Telos')
     await waitFor(() => expect(store.getSnapshot().data.settings.onboarded).toBe(true))
     const d = store.getSnapshot().data
     expect(d.habits).toEqual([])
@@ -130,10 +130,9 @@ describe('Finishing', () => {
   })
   it('says what happened when the save fails, changes nothing, and works on Try again', async () => {
     const { store, db } = await mount()
-    click('Get started'); area(/^Body/); click('Continue'); starter('Drink a glass of water'); click('Continue')
-    click('Skip for now'); click('Skip for now')
+    begin(); area(/^Body/); click('Continue'); starter('Drink a glass of water'); click('Continue')
     const spy = vi.spyOn(db.habits, 'bulkPut').mockRejectedValue(new Error('disk full'))
-    click('Continue')
+    click('Continue'); click('No reminders'); click('Start Telos')
     const alert = await screen.findByRole('alert')
     expect(within(alert).getByText('Couldn’t save your setup')).toBeTruthy()
     expect(store.getSnapshot().data.settings.onboarded).toBeUndefined()

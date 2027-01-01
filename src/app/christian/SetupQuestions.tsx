@@ -31,10 +31,13 @@ function Choice({ icon, title, note, onClick, disabled, selected }: { icon: Icon
 }
 
 /** Three short questions after setup. With `onlyHabits` it is just the Christian habit list, for switching the mode on later. */
-export function SetupQuestions({ store, onDone, onlyHabits = false }: { store: Store; onDone: () => void; onlyHabits?: boolean }) {
-  const [step, setStep] = useState<Step>(onlyHabits ? 'habits' : 'faith')
-  const [christian, setChristian] = useState(onlyHabits)
-  const [picked, setPicked] = useState<string[]>(() => FAITH_HABITS.filter((h) => h.on).map((h) => h.id))
+export interface FaithAnswer { christian: boolean; picked: string[] }
+
+/** Inside setup it runs in two parts: `onFaith` asks about faith only; `faith` then asks the rest. */
+export function SetupQuestions({ store, onDone, onlyHabits = false, onFaith, faith, onBack }: { store: Store; onDone: () => void | Promise<void>; onlyHabits?: boolean; onFaith?: (a: FaithAnswer) => void; faith?: FaithAnswer; onBack?: () => void }) {
+  const [step, setStep] = useState<Step>(onlyHabits ? 'habits' : faith ? 'reminders' : 'faith')
+  const [christian, setChristian] = useState(faith?.christian ?? onlyHabits)
+  const [picked, setPicked] = useState<string[]>(() => faith?.picked ?? FAITH_HABITS.filter((h) => h.on).map((h) => h.id))
   const [time, setTime] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [hours, setHours] = useState(false)
@@ -49,14 +52,16 @@ export function SetupQuestions({ store, onDone, onlyHabits = false }: { store: S
 
   const finish = async (theme: Settings['theme']) => {
     setBusy(true)
-    if (christian) addHabits()
+    if (christian && !faith) addHabits()
     await store.updateSettings({
       christian, faithQuotes: christian, theme,
       sound: true, haptics: true, reward: 'full',
       quiet: store.getSnapshot().data.settings.quiet ?? { from: '22:00', to: '06:00' },
       ...(time ? { summaryTime: time } : {}),
     })
-    onDone()
+    await onDone()
+    // Inside setup, faith habits go in after the starter habits are saved.
+    if (christian && faith) addHabits()
   }
 
   /** Asked from the tap itself: browsers only show the permission box after one. */
@@ -76,7 +81,7 @@ export function SetupQuestions({ store, onDone, onlyHabits = false }: { store: S
     theme: 'Sound, vibration and full rewards are on. Change any of it in You.',
   }
   const back: Partial<Record<Step, Step>> = onlyHabits ? {} : { why: 'faith', habits: 'why', reminders: christian ? 'habits' : 'faith', theme: 'reminders' }
-  const answer = (yes: boolean) => { setChristian(yes); go(yes ? 'why' : 'reminders') }
+  const answer = (yes: boolean) => { setChristian(yes); if (!yes && onFaith) onFaith({ christian: false, picked: [] }); else go(yes ? 'why' : 'reminders') }
 
   let content: ReactNode
   if (step === 'faith') content = <>
@@ -105,6 +110,7 @@ export function SetupQuestions({ store, onDone, onlyHabits = false }: { store: S
     </div>
     <div className="sticky bottom-0 -mx-5 bg-[var(--bg)] px-5 py-3">
       <button type="button" className="btn btn-primary min-h-13 w-full" onClick={() => {
+        if (onFaith) { onFaith({ christian, picked }); return }
         if (!onlyHabits) { go('reminders'); return }
         addHabits(); void store.updateSettings({ christian: true, faithQuotes: true }); onDone()
       }}>{picked.length ? `Continue with ${picked.length}` : 'Continue without habits'}</button>
@@ -139,8 +145,8 @@ export function SetupQuestions({ store, onDone, onlyHabits = false }: { store: S
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[240px] bg-cover bg-center" style={{ backgroundImage: `linear-gradient(rgb(6 12 26 / .25), transparent 40%, var(--bg) 96%), url(${step === 'habits' ? camp : step === 'reminders' ? trailhead : step === 'theme' ? (sky === 'light' ? day : night) : dawn})` }} />
       <div className="relative mx-auto flex min-h-full max-w-[480px] flex-col px-5 pb-[calc(var(--safe-b)+12px)] pt-[calc(var(--safe-t)+8px)]">
         <div className="flex min-h-12 items-center gap-3">
-          {back[step] ? <button type="button" aria-label="Back" onClick={() => go(back[step]!)} className="-ml-3 grid size-12 place-items-center text-white"><Icon name="chevronLeft" /></button> : <span className="w-9" />}
-          {!onlyHabits && <div aria-hidden="true" className="h-1 flex-1 overflow-hidden rounded-full bg-white/35"><div className="h-full origin-left bg-[var(--gold)] transition-transform duration-500 ease-out" style={{ transform: `scaleX(${0.6 + 0.4 * progress})` }} /></div>}
+          {back[step] && !(faith && step === 'reminders') || onBack ? <button type="button" aria-label="Back" onClick={() => (back[step] && !(faith && step === 'reminders') ? go(back[step]!) : onBack!())} className="-ml-3 grid size-12 place-items-center text-white"><Icon name="chevronLeft" /></button> : <span className="w-9" />}
+          {!onlyHabits && <div aria-hidden="true" className="h-1 flex-1 overflow-hidden rounded-full bg-white/35"><div className="h-full origin-left bg-[var(--gold)] transition-transform duration-500 ease-out" style={{ transform: `scaleX(${onFaith ? 0.25 : 0.6 + 0.4 * progress})` }} /></div>}
           <span className="w-9" />
         </div>
         <div className="h-[120px] shrink-0" />

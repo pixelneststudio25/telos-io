@@ -31,6 +31,8 @@ describe('Starter tabs', () => {
     const store = new Store(new TelosDB('f8-tabs'), dataWith())
     render(<ToastProvider><OnboardingFlow store={store} mode="first" /></ToastProvider>)
     fireEvent.click(screen.getByRole('button', { name: 'Get started' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Skip for now' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'No' }))
     fireEvent.click(await screen.findByRole('checkbox', { name: /^Body/ }))
     fireEvent.click(screen.getByRole('checkbox', { name: /^Mind/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))

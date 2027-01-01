@@ -16,9 +16,10 @@ export const emptyDraft = (): Draft => ({ areas: [], picks: [], name: '', intent
 
 /** The steps in order. Starters only appear once at least one area is chosen. Replay starts at Areas. */
 export function stepsFor(draft: Draft, mode: FlowMode): StepId[] {
-  const steps: StepId[] = mode === 'first' ? ['welcome', 'areas'] : ['areas']
+  const steps: StepId[] = mode === 'first' ? ['welcome', 'name', 'areas'] : ['areas']
   if (draft.areas.length > 0) steps.push('starters')
-  steps.push('name', 'intention', 'ready')
+  if (mode === 'replay') steps.push('name', 'intention')
+  steps.push('ready')
   return steps
 }
 

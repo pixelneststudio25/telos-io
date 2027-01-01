@@ -1,3 +1,4 @@
+import { SetupQuestions, type FaithAnswer } from '../christian/SetupQuestions'
 import { Spinner } from '../../components/Spinner'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, m, useReducedMotion } from 'motion/react'
@@ -76,6 +77,9 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
   const [tab, setTab] = useState('')
   const [error, setError] = useState(false)
   const title = useRef<HTMLHeadingElement>(null)
+  // Kept with the draft, so an interrupted setup doesn't forget the answer.
+  const [faith, setFaith] = useState<FaithAnswer | null>(() => { try { return JSON.parse(sessionStorage.getItem('telos.setupFaith') ?? 'null') as FaithAnswer | null } catch { return null } })
+  const [asking, setAsking] = useState<'faith' | 'finish' | null>(null)
   const [firstWins, setFirstWins] = useState<string[]>([])
   const [timeFor, setTimeFor] = useState<string | null>(null)
   // The header is whatever height the step leaves free. The step holds an empty slot; the mountain is sized to it.
@@ -107,15 +111,23 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
   useEffect(() => { title.current?.focus() }, [step])
 
   const go = (s: StepId) => { setError(false); setTyping(false); setDir(ORDER.indexOf(s) >= ORDER.indexOf(stepRef.current.step) ? 1 : -1); setStep(s) }
-  const next = () => { const { idx: i, steps: st } = stepRef.current; if (st[i + 1]) go(st[i + 1]) }
+  const next = () => {
+    const { idx: i, steps: st } = stepRef.current
+    // Faith is asked straight after the name, before any habits are picked.
+    if (mode === 'first' && st[i] === 'name' && !faith) { setAsking('faith'); return }
+    if (st[i + 1]) go(st[i + 1])
+  }
+  const askingRef = useRef(false)
+  askingRef.current = !!asking
   const back = () => {
+    if (askingRef.current) { setAsking(null); return }
     const { idx: i, steps: st } = stepRef.current
     if (i > 0) go(st[i - 1]); else if (mode === 'replay') onClose?.()
   }
   // The phone's Back button: one step back, and keep a history entry open while there is still a step to go back to.
   const systemBack = useCallback(() => { back(); if (stepRef.current.idx > 1) setLayerKey((k) => k + 1) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const clearDraft = () => { try { sessionStorage.removeItem(DRAFT_KEY) } catch { /* storage unavailable */ } }
+  const clearDraft = () => { try { sessionStorage.removeItem(DRAFT_KEY); sessionStorage.removeItem('telos.setupFaith') } catch { /* storage unavailable */ } }
   const finish = async (withIntention: boolean, withName = true) => {
     setBusy(true); setError(false)
     // The app tour starts after a first-run setup only (not Replay setup, not a restore). Marked before saving, so the
@@ -132,6 +144,12 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
     clearDraft()
     if (mode === 'replay') { toast({ message: habits.length ? `Added ${habits.length} ${habits.length === 1 ? 'habit' : 'habits'}` : 'Nothing added' }); onClose?.() }
   }
+
+  const questions = asking && (
+    <SetupQuestions store={store} onBack={() => setAsking(null)} faith={asking === 'finish' ? faith ?? { christian: false, picked: [] } : undefined}
+      onFaith={asking === 'faith' ? (a) => { setFaith(a); try { sessionStorage.setItem('telos.setupFaith', JSON.stringify(a)) } catch { /* storage unavailable */ } setAsking(null); go('areas') } : undefined}
+      onDone={async () => { await finish(false); setAsking(null) }} />
+  )
 
   // Restore from a backup (first run only).
   const fileInput = useRef<HTMLInputElement>(null)
@@ -173,7 +191,7 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
   )
   const field = { onFocus: () => setTyping(true), onBlur: () => setTyping(false) }
   const skip: Partial<Record<StepId, { text: string; label: string; run: () => void }>> = {
-    areas: { text: C.areas.blank, label: C.areas.blank, run: () => { setDraft((d) => ({ ...d, areas: [], picks: [] })); go('name') } },
+    areas: { text: C.areas.blank, label: C.areas.blank, run: () => { setDraft((d) => ({ ...d, areas: [], picks: [] })); go(mode === 'first' ? 'ready' : 'name') } },
     starters: { text: 'Skip', label: C.starters.skip, run: () => { setDraft((d) => ({ ...d, picks: [] })); next() } },
     name: { text: 'Skip', label: C.name.skip, run: () => { setName(''); next() } },
     intention: { text: 'Skip', label: C.intention.skip, run: () => { setIntention(''); next() } },
@@ -330,7 +348,7 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
           </div>
         )}
       </>,
-      <button type="button" className={primary} disabled={busy} onClick={() => void finish(true)}>{busy ? <span role="status" className="inline-flex items-center gap-3"><Spinner size={22} />Starting…</span> : error ? C.error.retry : mode === 'first' ? C.ready.next : C.ready.finish}</button>)
+      <button type="button" className={primary} disabled={busy} onClick={() => (mode === 'first' && !error ? setAsking('finish') : void finish(true))}>{busy ? <span role="status" className="inline-flex items-center gap-3"><Spinner size={22} />Starting…</span> : error ? C.error.retry : mode === 'first' ? C.ready.next : C.ready.finish}</button>)
   }
 
   const editing = chosen.find((c) => c.starter.id === timeFor)
@@ -369,6 +387,7 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
           })}
         </div>
       </Sheet>
+      {questions}
       <ConfirmSheet raised open={!!pending} onClose={() => setPending(null)} title="Import this backup?" confirmLabel="Import" busy={restoring} onConfirm={() => void confirmRestore()}
         body={sum ? `It has ${sum.habits} ${sum.habits === 1 ? 'habit' : 'habits'} and ${sum.days} ${sum.days === 1 ? 'day' : 'days'} of history. It replaces whatever is saved on this phone.` : ''} />
     </div>

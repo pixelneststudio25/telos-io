@@ -1,32 +1,45 @@
-import { useEffect, useState } from 'react'
+import { m, useReducedMotion } from 'motion/react'
+import { useEffect, useRef, useState } from 'react'
 
 const SECTIONS = [['progress-overview', 'Overview'], ['progress-challenges', 'Challenges'], ['progress-badges', 'Badges'], ['progress-year', 'Year']] as const
 
-/** A pinned row that jumps to a section and follows the scroll. Sections that aren't on screen get no chip. */
+/** One slim tab row. Clear over the mountain at rest; frosted like the title bar once pinned under it. */
 export function SectionChips({ onHighlights }: { onHighlights?: () => void }) {
+  const row = useRef<HTMLElement>(null)
   const [shown, setShown] = useState<string[]>([])
   const [active, setActive] = useState<string>(SECTIONS[0][0])
+  const [pinned, setPinned] = useState(false)
+  const reduced = useReducedMotion()
   useEffect(() => {
     const update = () => {
+      const nav = row.current
+      if (!nav) return
       const found = SECTIONS.map(([id]) => document.getElementById(id)).filter((el): el is HTMLElement => !!el && el.childElementCount > 0)
       setShown((old) => (old.join() === found.map((el) => el.id).join() ? old : found.map((el) => el.id)))
-      setActive(found.filter((el) => el.getBoundingClientRect().top < 180).at(-1)?.id ?? SECTIONS[0][0])
+      const scroller = document.getElementById('scroller')
+      // The scroller already starts below the status bar, so 46px is the title bar alone.
+      setPinned(!!scroller && scroller.scrollTop > 0 && nav.getBoundingClientRect().top - scroller.getBoundingClientRect().top <= 47)
+      // A section counts once its top is just under the row, which is where a tap puts it.
+      const line = nav.getBoundingClientRect().bottom + 32
+      const end = !!scroller && scroller.scrollTop > 0 && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2
+      setActive((end ? found.at(-1) : found.filter((el) => el.getBoundingClientRect().top <= line).at(-1))?.id ?? SECTIONS[0][0])
     }
     update()
-    const late = setTimeout(update, 600) // sections that load after the first paint
+    const late = setTimeout(update, 600)
     document.addEventListener('scroll', update, true)
     return () => { clearTimeout(late); document.removeEventListener('scroll', update, true) }
   }, [])
-  const jump = (id: string) => {
-    const calm = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    document.getElementById(id)?.scrollIntoView?.({ behavior: calm ? 'auto' : 'smooth', block: 'start' })
-    setActive(id)
-  }
-  const chip = (on: boolean) => `min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold ${on ? 'bg-ink text-on-ink' : 'bg-tint'}`
+  const jump = (id: string) => document.getElementById(id)?.scrollIntoView?.({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
+  const tab = 'relative min-h-11 whitespace-nowrap px-0.5 text-[13px] font-semibold'
   return (
-    <nav aria-label="Sections" className="sticky top-[calc(var(--safe-t)+46px)] z-10 -mx-5 flex gap-2 overflow-x-auto bg-[var(--bg)] px-5 py-2">
-      {SECTIONS.filter(([id]) => shown.includes(id)).map(([id, label]) => <button key={id} type="button" aria-current={active === id ? 'true' : undefined} className={chip(active === id)} onClick={() => jump(id)}>{label}</button>)}
-      {onHighlights && <button type="button" aria-label="Open highlights" className={chip(false)} onClick={onHighlights}>Highlights ›</button>}
+    <nav ref={row} aria-label="Sections" className={`sticky top-[46px] z-10 -mx-5 flex items-center justify-between border-b px-3 transition-colors duration-300 ${pinned ? 'border-[var(--line)] bg-[color-mix(in_srgb,var(--bg)_78%,transparent)] backdrop-blur-[14px]' : 'border-transparent'}`}>
+      {SECTIONS.filter(([id]) => shown.includes(id)).map(([id, label]) => (
+        <button key={id} type="button" aria-current={active === id ? 'true' : undefined} className={`${tab} ${active === id ? '' : 'text-muted'}`} onClick={() => jump(id)}>
+          {label}
+          {active === id && <m.span layoutId={reduced ? undefined : 'section-line'} aria-hidden="true" className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-[var(--gold)]" />}
+        </button>
+      ))}
+      {onHighlights && <button type="button" aria-label="Open highlights" className={`${tab} text-muted`} onClick={onHighlights}>Highlights ↗</button>}
     </nav>
   )
 }

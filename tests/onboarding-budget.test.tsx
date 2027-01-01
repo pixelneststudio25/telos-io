@@ -13,7 +13,7 @@ afterEach(() => { cleanup(); vi.useRealTimers() })
 
 /** The jsdom twin of the Playwright "60-second test": counts every tap from a fresh install to the first completed habit. */
 describe('Install to first completed habit', () => {
-  it('takes at most nine taps', async () => {
+  it('takes at most eleven taps', async () => {
     const db = new TelosDB('budget-1')
     await replaceAll(db, dataWith())
     const store = new Store(db, dataWith())
@@ -21,18 +21,20 @@ describe('Install to first completed habit', () => {
     const tap = (el: HTMLElement) => { taps++; fireEvent.click(el) }
     const { unmount } = render(<ToastProvider><OnboardingFlow store={store} mode="first" /></ToastProvider>)
     tap(screen.getByRole('button', { name: 'Get started' }))
+    tap(await screen.findByRole('button', { name: 'Skip for now' }))
+    tap(await screen.findByRole('button', { name: 'No' }))
     tap(await screen.findByRole('checkbox', { name: /^Body/ }))
     tap(screen.getByRole('button', { name: 'Continue' }))
     tap(await screen.findByRole('checkbox', { name: 'Drink a glass of water' }))
     tap(screen.getByRole('button', { name: 'Continue' }))
-    tap(await screen.findByRole('button', { name: 'Skip for now' }))
-    tap(await screen.findByRole('button', { name: 'Skip for now' }))
     tap(await screen.findByRole('button', { name: 'Continue' }))
+    tap(await screen.findByRole('button', { name: 'No reminders' }))
+    tap(await screen.findByRole('button', { name: 'Start Telos' }))
     await waitFor(() => expect(store.getSnapshot().data.habits).toHaveLength(1))
     unmount()
     render(<ToastProvider><TodayScreen store={store} goTo={() => {}} onCreate={() => {}} onEdit={() => {}} /></ToastProvider>)
     tap(await screen.findByRole('checkbox', { name: 'Mark Drink a glass of water done' }))
     await waitFor(() => expect(store.getSnapshot().data.logs.some((l) => l.done)).toBe(true))
-    expect(taps).toBeLessThanOrEqual(9)
+    expect(taps).toBeLessThanOrEqual(11)
   })
 })
