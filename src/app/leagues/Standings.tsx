@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { useToast } from '../../components/Toast'
 import { Sheet } from '../../components/Sheet'
 import { SegmentedControl } from '../../components/settings'
 import { percent, standings, type Standing, type WeekRow } from '../../domain/leagueScore'
@@ -7,6 +8,8 @@ import { SCORES_SENT } from '../../lib/leagueSync'
 import { lastDay, localDay, type League, type Member } from '../../lib/leagues'
 import { Avatar } from './ProfileEditor'
 
+const CHEERS = { clap: 'Well done', fire: 'On fire', strong: 'Stay strong', star: 'Brilliant' } as const
+type Cheer = { from_user: string; to_user: string; reaction: keyof typeof CHEERS; day: string }
 type Face = { handle: string; photo: string | null }
 const PLACE = ['var(--gold)', '#aeb8c8', '#b9835a']
 const Line = ({ score, color }: { score: number; color: string }) => <span aria-hidden="true" className="block h-[3px] w-full overflow-hidden rounded-full bg-tint"><span className="block h-full origin-left rounded-full transition-[width] duration-700 motion-reduce:transition-none" style={{ width: `${score}%`, background: color }} /></span>
@@ -26,6 +29,22 @@ export function Standings({ league, art, people, faces, uid }: { league: League;
   const [all, setAll] = useState(false)
   const [detail, setDetail] = useState<string | null>(null)
   const [drawn, setDrawn] = useState(false)
+  const [cheers, setCheers] = useState<Cheer[]>([])
+  const [sending, setSending] = useState(false)
+  const toast = useToast()
+  useEffect(() => {
+    void supabase().from('league_cheers').select('from_user, to_user, reaction, day').eq('league_id', league.id).gte('day', new Date(Date.now() - 2 * 864e5).toISOString().slice(0, 10))
+      .then(({ data }) => setCheers(Array.isArray(data) ? (data as Cheer[]) : []), () => {})
+  }, [league.id])
+  const cheer = async (to: string, reaction: Cheer['reaction']) => {
+    setSending(true)
+    const sent = { from_user: uid, to_user: to, reaction, day: localDay() }
+    const { error } = await supabase().from('league_cheers').insert({ ...sent, league_id: league.id })
+    setSending(false)
+    // 23505: already sent today, perhaps from another device.
+    if (!error || error.code === '23505') setCheers((all) => [...all, sent])
+    void toast({ message: !error ? 'Cheer sent' : error.code === '23505' ? 'You already cheered them today' : 'Couldn’t send the cheer. Try again.' })
+  }
   const load = useCallback(async () => {
     const { data, error } = await supabase().from('league_weeks').select('*').eq('league_id', league.id)
     setFailed(!!error)
@@ -81,6 +100,7 @@ export function Standings({ league, art, people, faces, uid }: { league: League;
   return (
     <section aria-label="Standings" className="grid grid-cols-1 gap-2">
       {started > 1 && <SegmentedControl name="standings-week" label="Week" value={tab} onChange={setTab} options={[{ value: 0, label: 'Overall' }, ...Array.from({ length: started }, (_, i) => ({ value: i + 1, label: `Week ${i + 1}` }))]} />}
+      {cheers.filter((c) => c.to_user === uid && people.some((p) => p.user_id === c.from_user)).slice(-3).map((c) => <p key={c.from_user + c.day} className="min-w-0 break-words rounded-card border border-[color-mix(in_srgb,var(--gold)_45%,transparent)] bg-surface px-4 py-3 text-sm"><strong>{person(c.from_user).display_name.split(' ')[0]}</strong> cheered you: {CHEERS[c.reaction]}</p>)}
       {today >= league.starts_on && left > 0 && <p className="px-1 text-xs text-muted">{left === 1 ? 'Last day' : `${left} days left`}</p>}
       {leaders.length > 0 && <div className="grid grid-cols-1 gap-3 rounded-card border border-[color-mix(in_srgb,var(--gold)_45%,transparent)] bg-[#0a1020] bg-cover bg-center p-4 text-center text-white" style={{ backgroundImage: `linear-gradient(rgb(10 16 32 / .45), rgb(10 16 32 / .94) 75%), url(${art})` }}>
         {leaders.map((r) => <button key={r.user_id} type="button" onClick={() => setDetail(r.user_id)} className="grid grid-cols-1 justify-items-center py-1">
@@ -97,6 +117,9 @@ export function Standings({ league, art, people, faces, uid }: { league: League;
       <Sheet open={all} onClose={() => setAll(false)} title="All standings" size="auto"><ol className="grid grid-cols-1 gap-2 pb-4">{rows.map(row)}</ol></Sheet>
       <Sheet open={!!open} onClose={() => setDetail(null)} title={open ? person(open.user_id).display_name : ''} size="auto">
         {open && <div className="grid grid-cols-1 gap-3 pb-4">
+          {open.user_id !== uid && !league.ended_on && today >= league.starts_on && left > 0 && (cheers.some((c) => c.from_user === uid && c.to_user === open.user_id && c.day === localDay())
+            ? <p className="rounded-card bg-tint px-4 py-3 text-center text-sm">You cheered today. Come back tomorrow.</p>
+            : <div role="group" aria-label="Send a cheer" className="grid grid-cols-2 gap-2">{(Object.keys(CHEERS) as Cheer['reaction'][]).map((k) => <button key={k} type="button" disabled={sending} className="h-12 btn btn-secondary" onClick={() => void cheer(open.user_id, k)}>{CHEERS[k]}</button>)}</div>)}
           <p><strong>{open.completed}</strong> of <strong>{open.counted}</strong> habits counted.</p>
           {open.rounds.map((w) => {
             const missed = today > lastDay({ starts_on: league.starts_on, weeks: w.round }) ? Math.max(0, (w.needed ?? league.min_active) - w.active_days) : 0
