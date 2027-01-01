@@ -28,6 +28,7 @@ import { RecapCard } from './RecapCard'
 import { YearCard } from './YearCard'
 import { useInsight } from './useInsight'
 import { RangeControl } from './RangeControl'
+import { SectionChips } from './SectionChips'
 
 const HighlightsPage = lazy(() => import('./HighlightsPage').then((m) => ({ default: m.HighlightsPage })))
 
@@ -139,7 +140,8 @@ export function ProgressScreen({ goTo, progress, todayLabel, data, today, onOpen
       ) : (
         <>
           {header}
-          <RangeControl value={range} onChange={setRange} />
+          <SectionChips onHighlights={store ? () => setPage({ kind: 'highlights' }) : undefined} />
+          <div id="progress-overview" className="scroll-mt-28"><RangeControl value={range} onChange={setRange} /></div>
           {store && (
             <button type="button" data-testid="highlights-row" onClick={() => setPage({ kind: 'highlights' })} className="mt-4 flex min-h-14 w-full items-center justify-between gap-3 rounded-card bg-tint px-4 py-3 text-left">
               <span className="min-w-0"><span className="block text-[16px] font-semibold">{highlightsRow.title}</span><span className="block text-sm text-muted">{highlightsRow.note}</span></span>
@@ -156,14 +158,14 @@ export function ProgressScreen({ goTo, progress, todayLabel, data, today, onOpen
               <Tile item={item} icon="target" tone="teal" label="Weekly goals" value={stats.weekly.total ? `${stats.weekly.hit}/${stats.weekly.total}` : '—'} note={stats.weekly.total ? 'full weeks hit' : 'no full weeks yet'} />
             </div>
             <m.div variants={item} className="mt-6 space-y-6">
+              <div id="progress-challenges" className="scroll-mt-28">{store && <ChallengeSection data={data} today={today} onOpen={(id) => setPage({ kind: 'challenge', id })} onStart={(prefill) => setStarting({ prefill: prefill ?? null })} onHistory={() => setPage({ kind: 'history' })} />}</div>
               <Heatmap data={data} today={today} />
               <HabitBars today={today} rows={bars} rangeLabel={rangeLong(range)} onOpen={onOpenHabit} />
               {insight && <InsightCard insight={insight} />}
               {recap.complete && recap.daysWithScore > 0 && <RecapCard week={recap} reward={data.settings.reward} />}
-              {store && <ChallengeSection data={data} today={today} onOpen={(id) => setPage({ kind: 'challenge', id })} onStart={(prefill) => setStarting({ prefill: prefill ?? null })} onHistory={() => setPage({ kind: 'history' })} />}
               <LevelCard data={data} />
-              <BadgesCard badges={badges} progress={badgeDays} userName={data.settings.name.trim() || undefined} />
-              <YearCard data={data} today={today} />
+              <div id="progress-badges" className="scroll-mt-28"><BadgesCard badges={badges} progress={badgeDays} userName={data.settings.name.trim() || undefined} /></div>
+              <div id="progress-year" className="scroll-mt-28"><YearCard data={data} today={today} /></div>
               <Suspense fallback={null}><GratitudeHistory reflections={data.reflections} /></Suspense>
             </m.div>
           </m.div>
