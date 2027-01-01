@@ -19,7 +19,7 @@ import { readBackupFile } from '../you/dataActions'
 import { greetingWord } from '../Screens'
 import { firstName } from '../you/NamePage'
 import { ONBOARDING_COPY as C } from './copy'
-import { GoogleButton, Stage, WelcomeSky } from './visuals'
+import { GoogleButton, Stage, useClimb } from './visuals'
 import { signInConfigured, useAccount } from '../../lib/account'
 import {
   DRAFT_KEY, INTENTION_MAX, NAME_MAX, TIMES, emptyDraft, parseDraft, serializeDraft, setPickTime, stepNumbers, stepsFor,
@@ -89,6 +89,7 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
   }, [])
   useEffect(() => () => observer.current?.disconnect(), [])
   const account = useAccount()
+  const climb = useClimb()
   // A Google user's first name is filled in, without overwriting anything typed.
   useEffect(() => { if (account?.name) setDraft((d) => (d.name ? d : { ...d, name: firstName(account.name).slice(0, NAME_MAX) })) }, [account?.name])
 
@@ -181,16 +182,16 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
   let screen: ReactNode
   if (step === 'welcome') {
     screen = (
-      <div className="relative flex flex-1 flex-col pb-[calc(var(--safe-b)+12px)] pt-[calc(var(--safe-t)+24px)]">
-        <WelcomeSky />
-        <main className="relative flex flex-1 flex-col items-center text-center text-[#14222b]">
-          <m.div layoutId={reduced ? undefined : 'telos-mark'} transition={reduced ? undefined : spring.soft}><Logo key={revealed ? 'drawn' : 'waiting'} height={56} drawLine /></m.div>
-          <p className="serif mt-2 text-[22px] font-semibold">Telos</p>
-          <h1 ref={title} tabIndex={-1} className="serif mt-6 text-[34px] leading-[38px]" style={{ outline: 'none' }}>{C.welcome.title}</h1>
-          <p className="mx-auto mt-3 max-w-[30ch] text-[16px] leading-6">{C.welcome.body}</p>
+      <div className="relative -mx-5 flex flex-1 flex-col bg-[#0b1120] px-5 pb-[calc(var(--safe-b)+12px)] pt-[calc(var(--safe-t)+16px)] text-white">
+        <div className="absolute inset-x-5 inset-y-0">{climb.sky}</div>
+        <main className="relative flex min-h-[260px] flex-1 flex-col items-center justify-end pb-3 text-center [text-shadow:0_2px_12px_#000a]">
+          <m.div layoutId={reduced ? undefined : 'telos-mark'} transition={reduced ? undefined : spring.soft} className="absolute top-0 grid justify-items-center"><Logo key={revealed ? 'drawn' : 'waiting'} height={56} drawLine /><p className="serif text-lg font-semibold">Telos</p></m.div>
+          <h1 ref={title} tabIndex={-1} className="serif text-[30px] leading-[34px]" style={{ outline: 'none' }}>{C.welcome.title}</h1>
+          <p className="mx-auto mt-2 max-w-[32ch] text-sm leading-5" aria-live="polite">{climb.all ? 'That’s how it starts.' : C.welcome.body}</p>
         </main>
+        <div className="relative mb-2">{climb.ticks}</div>
         <div className="relative grid gap-2 text-white">
-          <button type="button" className="h-14 w-full rounded-control bg-[#0F1B33] font-semibold text-white" onClick={next}>{C.welcome.start}</button>
+          <button type="button" className="h-14 w-full rounded-control bg-[linear-gradient(#edca70,#cf9f33)] font-bold text-[#14192a]" onClick={next}>{C.welcome.start}</button>
           {!account && <GoogleButton onProblem={setRestoreError} />}
           {!account && signInConfigured() && <p className="text-center text-sm">New or returning, one tap signs you in. No separate sign-up.</p>}
           {account && (

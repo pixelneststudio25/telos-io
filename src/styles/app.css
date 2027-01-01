@@ -272,3 +272,9 @@ html { -webkit-tap-highlight-color: transparent; }
 @keyframes draw-check { from { stroke-dashoffset: 1; } }
 .download-steps { list-style: decimal; text-align: left; max-width: 32ch; padding-left: 20px; display: grid; gap: 10px; font-size: 15px; line-height: 1.5; }
 .download-go { width: min(320px, 100%); min-height: 56px; border-radius: 9999px; background: #EAEFF7; color: #0B1220; font-weight: 700; text-shadow: none; }
+
+/* Welcome: the scene breathes slowly. */
+@media (prefers-reduced-motion: no-preference) {
+  .welcome-drift { animation: welcome-drift 18s ease-in-out infinite alternate; }
+  @keyframes welcome-drift { to { transform: scale(1.04); } }
+}

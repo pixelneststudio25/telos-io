@@ -1,6 +1,10 @@
 import { AnimatePresence, m, useReducedMotion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
-import photo from '../../assets/bg-peak.webp'
+import dawn from '../../assets/onboarding/dawn.webp'
+import trailhead from '../../assets/onboarding/trailhead.webp'
+import camp from '../../assets/onboarding/camp.webp'
+import day from '../../assets/onboarding/day.webp'
+import night from '../../assets/onboarding/night.webp'
 import { Icon, type IconName } from '../../icons'
 import { slideStep } from '../../motion/tokens'
 import { buildFaithHabits, FAITH_HABITS } from '../../domain/christian'
@@ -10,9 +14,9 @@ import { turnOnReminders } from '../../lib/notifyAsk'
 import type { Store } from '../../state/store'
 import { newId } from '../habits/ui'
 
-type Step = 'faith' | 'habits' | 'reminders' | 'theme'
+type Step = 'faith' | 'why' | 'habits' | 'reminders' | 'theme'
 
-const ORDER: Step[] = ['faith', 'habits', 'reminders', 'theme']
+const ORDER: Step[] = ['faith', 'why', 'habits', 'reminders', 'theme']
 
 /** One answer: an icon, what it is, and a line on what happens. */
 function Choice({ icon, title, note, onClick, disabled, selected }: { icon: IconName; title: string; note?: string; onClick: () => void; disabled?: boolean; selected?: boolean }) {
@@ -33,6 +37,7 @@ export function SetupQuestions({ store, onDone, onlyHabits = false }: { store: S
   const [picked, setPicked] = useState<string[]>(() => FAITH_HABITS.filter((h) => h.on).map((h) => h.id))
   const [time, setTime] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [sky, setSky] = useState<Settings['theme']>('device')
   const [dir, setDir] = useState<1 | -1>(1)
   const reduced = useReducedMotion()
   const go = (next: Step) => { setDir(ORDER.indexOf(next) > ORDER.indexOf(step) ? 1 : -1); setStep(next) }
@@ -61,21 +66,26 @@ export function SetupQuestions({ store, onDone, onlyHabits = false }: { store: S
     go('theme')
   }
 
-  const questions = { faith: 'Are you a Christian?', habits: 'Your walk, daily', reminders: 'Want reminders?', theme: 'Light or dark?' }
+  const questions = { faith: 'Are you a Christian?', why: 'Why confessions?', habits: 'Your walk, daily', reminders: 'Want reminders?', theme: 'Light or dark?' }
   const bodies = {
     faith: 'Christian mode adds daily confessions, faith habits and Bible verses. If you sign in, your choice syncs to your account.',
+    why: 'A confession is saying aloud what God’s Word says about you.',
     habits: 'Tap to add or remove. Start small; you can change these later.',
     reminders: 'Pick when Telos sends your daily summary. Nothing arrives between 10 pm and 6 am.',
     theme: 'Sound, vibration and full rewards are on. Change any of it in You.',
   }
-  const back: Partial<Record<Step, Step>> = onlyHabits ? {} : { habits: 'faith', reminders: christian ? 'habits' : 'faith', theme: 'reminders' }
-  const answer = (yes: boolean) => { setChristian(yes); go(yes ? 'habits' : 'reminders') }
+  const back: Partial<Record<Step, Step>> = onlyHabits ? {} : { why: 'faith', habits: 'why', reminders: christian ? 'habits' : 'faith', theme: 'reminders' }
+  const answer = (yes: boolean) => { setChristian(yes); go(yes ? 'why' : 'reminders') }
 
   let content: ReactNode
   if (step === 'faith') content = <>
     <Choice icon="candle" title="Yes" note="Turn on Christian mode" onClick={() => answer(true)} />
     <Choice icon="target" title="No" note="Keep Telos as it is" onClick={() => answer(false)} />
     <Choice icon="moon" title="Prefer not to say" note="You can switch it on later" onClick={() => answer(false)} />
+  </>
+  else if (step === 'why') content = <>
+    <p className="rounded-[18px] bg-surface p-4 text-[15px] leading-6">Joshua 1:8 urges us to keep the Word in our mouths and meditate on it day and night. Like any habit, it grows with daily practice. Start small, show up each day, and let it shape how you think and live.</p>
+    <button type="button" className="btn btn-primary min-h-13 w-full" onClick={() => go('habits')}>Choose my habits</button>
   </>
   else if (step === 'habits') content = <>
     <div className="grid grid-cols-2 gap-2">
@@ -105,9 +115,15 @@ export function SetupQuestions({ store, onDone, onlyHabits = false }: { store: S
     <Choice icon="moon" title="No reminders" note="Turn them on any time" onClick={() => remind(null)} />
   </>
   else content = <>
-    <Choice icon="clock" title="Follow my phone" note="Changes when your phone does" disabled={busy} onClick={() => void finish('device')} />
-    <Choice icon="sun" title="Light" disabled={busy} onClick={() => void finish('light')} />
-    <Choice icon="moon" title="Dark" disabled={busy} onClick={() => void finish('dark')} />
+    <div className="grid grid-cols-2 gap-2">
+      {([['light', 'Light', day], ['dark', 'Dark', night]] as const).map(([value, label, art]) => (
+        <button key={value} type="button" aria-label={label} aria-pressed={sky === value} onClick={() => setSky(value)} className={`relative h-36 rounded-[18px] bg-cover bg-center ring-[3px] ring-inset transition active:scale-[.97] ${sky === value ? 'ring-[var(--gold)]' : 'ring-transparent'}`} style={{ backgroundImage: `url(${art})` }}>
+          <span className="absolute bottom-2 left-2 rounded-full bg-black/65 px-3 py-1 text-sm font-semibold text-white">{label}</span>
+        </button>
+      ))}
+    </div>
+    <button type="button" aria-pressed={sky === 'device'} onClick={() => setSky('device')} className={`min-h-12 w-full rounded-[16px] bg-surface font-semibold ring-2 ring-inset ${sky === 'device' ? 'ring-[var(--accent)]' : 'ring-transparent'}`}>Follow my phone</button>
+    <button type="button" disabled={busy} className="btn btn-primary min-h-13 w-full" onClick={() => void finish(sky)}>Start Telos</button>
   </>
 
   const steps: Step[] = ['faith', 'reminders', 'theme']
@@ -115,7 +131,7 @@ export function SetupQuestions({ store, onDone, onlyHabits = false }: { store: S
 
   return (
     <div role="dialog" aria-modal="true" aria-label={questions[step]} className="fixed inset-0 z-[70] overflow-y-auto overflow-x-hidden bg-[var(--bg)]">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[240px] bg-cover bg-center" style={{ backgroundImage: `linear-gradient(rgb(6 12 26 / .25), transparent 40%, var(--bg) 96%), url(${photo})` }} />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[240px] bg-cover bg-center" style={{ backgroundImage: `linear-gradient(rgb(6 12 26 / .25), transparent 40%, var(--bg) 96%), url(${step === 'habits' ? camp : step === 'reminders' ? trailhead : step === 'theme' ? (sky === 'light' ? day : night) : dawn})` }} />
       <div className="relative mx-auto flex min-h-full max-w-[480px] flex-col px-5 pb-[calc(var(--safe-b)+12px)] pt-[calc(var(--safe-t)+8px)]">
         <div className="flex min-h-12 items-center gap-3">
           {back[step] ? <button type="button" aria-label="Back" onClick={() => go(back[step]!)} className="-ml-3 grid size-12 place-items-center text-white"><Icon name="chevronLeft" /></button> : <span className="w-9" />}

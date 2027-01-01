@@ -16,6 +16,7 @@ describe('setup questions', () => {
   it('moves from the faith question to the habits', async () => {
     render(<LazyMotion features={domAnimation}><SetupQuestions store={make()} onDone={() => {}} /></LazyMotion>)
     fireEvent.click(screen.getByRole('button', { name: 'Yes' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Choose my habits' }))
     expect(await screen.findByRole('checkbox', { name: 'Morning prayer' })).toBeTruthy()
   })
 })
