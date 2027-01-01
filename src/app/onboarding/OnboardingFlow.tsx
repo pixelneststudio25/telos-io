@@ -76,6 +76,7 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
   const [tab, setTab] = useState('')
   const [error, setError] = useState(false)
   const title = useRef<HTMLHeadingElement>(null)
+  const [firstWins, setFirstWins] = useState<string[]>([])
   const [timeFor, setTimeFor] = useState<string | null>(null)
   // The header is whatever height the step leaves free. The step holds an empty slot; the mountain is sized to it.
   const [header, setHeader] = useState({ width: 360, height: 112 })
@@ -124,6 +125,8 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
     }
     const habits = buildHabits(toStarterPicks(draft), toKey(new Date()), newId)
     const ok = await store.completeOnboarding({ name: withName ? draft.name : '', intention: withIntention ? draft.intention : '', habits })
+    // A first win ticked on the last screen is already ticked on Today.
+    if (ok) for (const h of habits) if (firstWins.includes(h.name)) store.toggleDone(h, toKey(new Date()))
     setBusy(false)
     if (!ok) { if (mode === 'first') clearTour(); setError(true); return }
     clearDraft()
@@ -160,7 +163,7 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
   const shell = (h1: string, body: string, content: ReactNode, footer: ReactNode, fill = false) => (
     <div className="flex flex-1 flex-col">
       <main className={`flex flex-col ${fill || !typing ? 'flex-1' : ''}`}>
-        <div ref={slot} data-testid="header-slot" className={typing ? 'h-[calc(var(--safe-t)+60px)] shrink-0' : fill ? 'h-[calc(var(--safe-t)+96px)] shrink-0' : 'min-h-[calc(var(--safe-t)+96px)] flex-1'} />
+        <div ref={slot} data-testid="header-slot" className={typing ? 'h-[calc(var(--safe-t)+60px)] shrink-0' : fill ? 'h-[calc(var(--safe-t)+210px)] shrink-0' : 'min-h-[calc(var(--safe-t)+96px)] flex-1'} />
         <h1 ref={title} tabIndex={-1} className="serif text-[28px] leading-8" style={{ outline: 'none' }}>{h1}</h1>
         <p className="mt-1 text-sm leading-5 text-muted">{body}</p>
         <div className={`mt-3 ${fill ? 'flex flex-1 flex-col' : ''}`}>{content}</div>
@@ -213,9 +216,9 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
         {AREAS.map((a) => {
           const on = draft.areas.includes(a.id)
           return (
-            <button key={a.id} type="button" role="checkbox" aria-checked={on} onClick={() => { buzz(on); setDraft((d) => toggleArea(d, a.id)) }} className={`${tile(on)} min-h-[68px] transition-transform last:col-span-2 active:scale-[0.96]`}>
-              <span aria-hidden="true" className={`transition-colors ${on ? 'text-accent' : 'text-muted'}`}><Icon name={startersFor(a.id)[0].icon} size={26} /></span>
-              <span className="mt-1 text-[15px] font-semibold leading-5">{a.title}</span>
+            <button key={a.id} type="button" role="checkbox" aria-checked={on} onClick={() => { buzz(on); setDraft((d) => toggleArea(d, a.id)) }} className={`${tile(on)} !grid min-h-[60px] grid-cols-[auto_minmax(0,1fr)] content-center gap-x-2 transition-transform last:col-span-2 active:scale-[0.96]`}>
+              <span aria-hidden="true" className={`row-span-2 self-center transition-colors ${on ? 'text-accent' : 'text-muted'}`}><Icon name={startersFor(a.id)[0].icon} size={26} /></span>
+              <span className="pr-4 text-sm font-semibold leading-[18px]">{a.title}</span>
               <span className="text-xs leading-4 text-muted">{a.line}</span>
               {on && <Tick />}
             </button>
@@ -248,7 +251,7 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
             const on = draft.picks.some((p) => p.id === s.id)
             const blocked = full && !on
             return (
-              <button key={s.id} type="button" role="checkbox" aria-checked={on} aria-disabled={blocked || undefined} onClick={() => { if (!blocked) { buzz(on); setDraft((d) => togglePick(d, s.id)) } }} className={`${tile(on)} min-h-[72px] transition-transform active:scale-[0.96] ${blocked ? 'opacity-45' : ''}`}>
+              <button key={s.id} type="button" role="checkbox" aria-checked={on} aria-disabled={blocked || undefined} onClick={() => { if (!blocked) { buzz(on); setDraft((d) => togglePick(d, s.id)) } }} className={`${tile(on)} min-h-[92px] transition-transform active:scale-[0.96] ${blocked ? 'opacity-45' : ''}`}>
                 <span aria-hidden="true" className={`mb-1 transition-colors ${on ? 'text-accent' : 'text-muted'}`}><Icon name={s.icon} size={26} /></span>
                 <span className="text-sm font-medium leading-[18px]">{s.name}</span>
                 {on && <Tick />}
@@ -288,7 +291,7 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
       </>,
       <button type="button" className={primary} onClick={next}>{C.intention.next}</button>)
   } else {
-    screen = shell(C.ready.title(firstName(draft.name)), chosen.length ? C.ready.body : C.ready.empty,
+    screen = shell(C.ready.title(firstName(draft.name)), chosen.length ? (firstWins.length ? 'First one done. That’s how it starts.' : 'Done one already? Tick it. Tap a time to change it.') : C.ready.empty,
       <>
         {draft.intention && <p className="serif mb-2 truncate text-lg leading-6">{draft.intention}</p>}
         {chosen.length > 0 && (
@@ -305,6 +308,9 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
                   <m.li key={starter.id} data-time={time} layout={reduced ? false : 'position'} className="ml-5 flex min-h-11 items-center gap-2 rounded-[14px] bg-surface pl-3"
                     initial={reduced ? { opacity: 0 } : { opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }}
                     transition={{ ...spring.soft, delay: ROW_DELAY, layout: spring.soft }}>
+                    <button type="button" role="checkbox" aria-checked={firstWins.includes(starter.name)} aria-label={`Done today: ${starter.name}`} onClick={() => { haptic(settings.haptics); setFirstWins((w) => (w.includes(starter.name) ? w.filter((x) => x !== starter.name) : [...w, starter.name])) }} className="-ml-2 grid size-11 shrink-0 place-items-center rounded-full">
+                      <span aria-hidden="true" className={`grid size-6 place-items-center rounded-full border-2 text-sm ${firstWins.includes(starter.name) ? 'border-[var(--gold)] bg-[var(--gold)] text-[#14192a]' : 'border-[var(--muted)]'}`}>{firstWins.includes(starter.name) ? '✓' : ''}</span>
+                    </button>
                     <span aria-hidden="true" className="text-muted"><Icon name={starter.icon} size={18} /></span>
                     <span className="min-w-0 flex-1 text-[13px] font-medium leading-4">{starter.name}</span>
                     <button type="button" aria-haspopup="dialog" aria-label={`${C.starters.when} ${starter.name}: ${C.starters.times[time]}`} onClick={() => setTimeFor(starter.id)}
@@ -324,7 +330,7 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
           </div>
         )}
       </>,
-      <button type="button" className={primary} disabled={busy} onClick={() => void finish(true)}>{busy ? <span role="status" className="inline-flex items-center gap-3"><Spinner size={22} />Starting…</span> : error ? C.error.retry : C.ready.finish}</button>)
+      <button type="button" className={primary} disabled={busy} onClick={() => void finish(true)}>{busy ? <span role="status" className="inline-flex items-center gap-3"><Spinner size={22} />Starting…</span> : error ? C.error.retry : mode === 'first' ? C.ready.next : C.ready.finish}</button>)
   }
 
   const editing = chosen.find((c) => c.starter.id === timeFor)
@@ -337,9 +343,10 @@ export function OnboardingFlow({ store, mode, onClose, revealed = true }: { stor
             <Stage step={step} width={header.width} height={header.height} />
             <div className="absolute inset-x-2 top-[calc(var(--safe-t)+4px)] z-10 flex items-center gap-2">
               <button type="button" onClick={back} aria-label={idx > 0 ? 'Back' : 'Close'} className="grid size-12 place-items-center text-ink"><Icon name={idx > 0 ? 'chevronLeft' : 'close'} size={22} /></button>
-              <div aria-hidden="true" className="h-0.5 flex-1 overflow-hidden rounded-full bg-[var(--line)]"><m.div data-testid="goal-fill" className="h-full origin-left bg-[var(--gold)]" initial={{ scaleX: (ORDER.indexOf(step) - 1) / (ORDER.length - 1) }} animate={{ scaleX: ORDER.indexOf(step) / (ORDER.length - 1) }} transition={reduced ? { duration: 0 } : spring.soft} /></div>
+              <div aria-hidden="true" className="h-0.5 flex-1 overflow-hidden rounded-full bg-[var(--line)]"><m.div data-testid="goal-fill" className="h-full origin-left bg-[var(--gold)]" initial={{ scaleX: 0.6 * (ORDER.indexOf(step) - 1) / (ORDER.length - 1) }} animate={{ scaleX: 0.6 * ORDER.indexOf(step) / (ORDER.length - 1) }} transition={reduced ? { duration: 0 } : spring.soft} /></div>
               {skip[step] ? <button type="button" aria-label={skip[step]!.label} onClick={skip[step]!.run} className="min-h-11 px-2 text-sm font-semibold text-ink">{skip[step]!.text}</button> : <span className="w-2" />}
             </div>
+            {chosen.length > 0 && !typing && <p className="absolute left-16 top-[calc(var(--safe-t)+40px)] z-10 rounded-full bg-[var(--bg)]/85 px-3 py-0.5 text-xs font-semibold">{chosen.length} {chosen.length === 1 ? 'habit' : 'habits'} chosen</p>}
             <p className="sr-only" role="status" aria-live="polite">{numbers ? C.steps(numbers.n, numbers.total) : ''}</p>
           </>
         )}

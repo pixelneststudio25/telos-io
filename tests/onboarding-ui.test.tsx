@@ -110,7 +110,7 @@ describe('Finishing', () => {
     click('When? Drink a glass of water: Anytime')
     fireEvent.click(screen.getByRole('radio', { name: 'Morning' }))
     expect(btn('When? Drink a glass of water: Morning')).toBeTruthy()
-    click('Start Telos')
+    click('Continue')
     await waitFor(() => expect(isOnboarded(store.getSnapshot().data)).toBe(true))
     const d = store.getSnapshot().data
     expect(d.habits).toHaveLength(1)
@@ -121,7 +121,7 @@ describe('Finishing', () => {
   })
   it('lets you skip everything and still finish setup', async () => {
     const { store } = await mount()
-    click('Get started'); click('Start blank'); click('Skip for now'); click('Skip for now'); click('Start Telos')
+    click('Get started'); click('Start blank'); click('Skip for now'); click('Skip for now'); click('Continue')
     await waitFor(() => expect(store.getSnapshot().data.settings.onboarded).toBe(true))
     const d = store.getSnapshot().data
     expect(d.habits).toEqual([])
@@ -133,7 +133,7 @@ describe('Finishing', () => {
     click('Get started'); area(/^Body/); click('Continue'); starter('Drink a glass of water'); click('Continue')
     click('Skip for now'); click('Skip for now')
     const spy = vi.spyOn(db.habits, 'bulkPut').mockRejectedValue(new Error('disk full'))
-    click('Start Telos')
+    click('Continue')
     const alert = await screen.findByRole('alert')
     expect(within(alert).getByText('Couldn’t save your setup')).toBeTruthy()
     expect(store.getSnapshot().data.settings.onboarded).toBeUndefined()

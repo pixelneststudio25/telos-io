@@ -37,6 +37,7 @@ export function SetupQuestions({ store, onDone, onlyHabits = false }: { store: S
   const [picked, setPicked] = useState<string[]>(() => FAITH_HABITS.filter((h) => h.on).map((h) => h.id))
   const [time, setTime] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [hours, setHours] = useState(false)
   const [sky, setSky] = useState<Settings['theme']>('device')
   const [dir, setDir] = useState<1 | -1>(1)
   const reduced = useReducedMotion()
@@ -112,6 +113,10 @@ export function SetupQuestions({ store, onDone, onlyHabits = false }: { store: S
   else if (step === 'reminders') content = <>
     <Choice icon="sunrise" title="Morning" note="7:00 am" onClick={() => remind('07:00')} />
     <Choice icon="sunset" title="Evening" note="8:00 pm" onClick={() => remind('20:00')} />
+    <Choice icon="clock" title="Another time" note="Pick the hour that suits you" onClick={() => setHours((v) => !v)} />
+    {hours && <div role="group" aria-label="Reminder time" className="grid grid-cols-4 gap-2">
+      {Array.from({ length: 16 }, (_, i) => i + 6).map((h) => <button key={h} type="button" className="min-h-12 rounded-[14px] bg-surface text-sm font-semibold" onClick={() => remind(`${String(h).padStart(2, '0')}:00`)}>{h % 12 || 12} {h < 12 ? 'am' : 'pm'}</button>)}
+    </div>}
     <Choice icon="moon" title="No reminders" note="Turn them on any time" onClick={() => remind(null)} />
   </>
   else content = <>
@@ -135,7 +140,7 @@ export function SetupQuestions({ store, onDone, onlyHabits = false }: { store: S
       <div className="relative mx-auto flex min-h-full max-w-[480px] flex-col px-5 pb-[calc(var(--safe-b)+12px)] pt-[calc(var(--safe-t)+8px)]">
         <div className="flex min-h-12 items-center gap-3">
           {back[step] ? <button type="button" aria-label="Back" onClick={() => go(back[step]!)} className="-ml-3 grid size-12 place-items-center text-white"><Icon name="chevronLeft" /></button> : <span className="w-9" />}
-          {!onlyHabits && <div aria-hidden="true" className="h-1 flex-1 overflow-hidden rounded-full bg-white/35"><div className="h-full origin-left bg-[var(--gold)] transition-transform duration-500 ease-out" style={{ transform: `scaleX(${progress})` }} /></div>}
+          {!onlyHabits && <div aria-hidden="true" className="h-1 flex-1 overflow-hidden rounded-full bg-white/35"><div className="h-full origin-left bg-[var(--gold)] transition-transform duration-500 ease-out" style={{ transform: `scaleX(${0.6 + 0.4 * progress})` }} /></div>}
           <span className="w-9" />
         </div>
         <div className="h-[120px] shrink-0" />

@@ -27,7 +27,7 @@ describe('Install to first completed habit', () => {
     tap(screen.getByRole('button', { name: 'Continue' }))
     tap(await screen.findByRole('button', { name: 'Skip for now' }))
     tap(await screen.findByRole('button', { name: 'Skip for now' }))
-    tap(await screen.findByRole('button', { name: 'Start Telos' }))
+    tap(await screen.findByRole('button', { name: 'Continue' }))
     await waitFor(() => expect(store.getSnapshot().data.habits).toHaveLength(1))
     unmount()
     render(<ToastProvider><TodayScreen store={store} goTo={() => {}} onCreate={() => {}} onEdit={() => {}} /></ToastProvider>)

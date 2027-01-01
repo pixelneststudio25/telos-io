@@ -33,7 +33,7 @@ describe('Setup hands over to the app tour', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Start blank' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Skip for now' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Skip for now' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Start Telos' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
     await waitFor(() => expect(s.getSnapshot().data.settings.onboarded).toBe(true))
     expect(readTour()).toEqual({ active: true, done: [] })
   })
