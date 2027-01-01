@@ -18,7 +18,8 @@ import { Results, TrophyShelf } from './Results'
 import { myProfile, profilesOf } from '../../lib/profile'
 import { Avatar, ProfileEditor } from './ProfileEditor'
 import { useAccount } from '../../lib/account'
-import { clearInvite, inviteLink, isCode, readInvite } from '../../lib/invite'
+import { isNative } from '../../lib/native'
+import { JOIN_INVITE, clearInvite, inviteLink, isCode, readInvite } from '../../lib/invite'
 import * as api from '../../lib/leagues'
 
 const field = 'h-12 w-full rounded-control border border-[color-mix(in_srgb,currentColor_20%,transparent)] bg-transparent px-3'
@@ -143,6 +144,17 @@ export function LeaguesScreen() {
     setFound(p)
     if (!p) { setNote('No league has that code. Ask for a new link.'); clearInvite() }
   }
+  // A link tapped while this screen is already open.
+  useEffect(() => {
+    const join = () => {
+      const invite = readInvite()
+      if (!invite) return
+      setView('join'); setCode(invite); setFound(null); setNote('')
+      if (account) { setLooking(true); void look(invite).catch(() => setNote(FAILED)).finally(() => setLooking(false)) }
+    }
+    window.addEventListener(JOIN_INVITE, join)
+    return () => window.removeEventListener(JOIN_INVITE, join)
+  }, [account]) // eslint-disable-line react-hooks/exhaustive-deps
   // An invite link opens straight on its preview.
   useEffect(() => { if (account && view === 'join' && readInvite()) void look(code).catch(() => setNote(FAILED)).finally(() => setLooking(false)) }, [account]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -166,6 +178,13 @@ export function LeaguesScreen() {
   }
   const share = async (l: api.League) => {
     const url = inviteLink(l.code, l.theme)
+    const text = `Join my Telos league “${l.name}”`
+    if (isNative()) {
+      // The Android app has no browser share, so use the phone's own share menu. Closing it is not an error.
+      try { const { Share } = await import('@capacitor/share'); await Share.share({ title: l.name, text, url }) }
+      catch (e) { if (!/cancel/i.test(String((e as Error)?.message))) void toast({ message: 'Couldn’t share. Use Copy invite link or the code.' }) }
+      return
+    }
     try {
       if (navigator.share) await navigator.share({ title: l.name, text: `Join my Telos league “${l.name}”`, url })
       else { await navigator.clipboard.writeText(url); void toast({ message: 'Invite link copied' }) }

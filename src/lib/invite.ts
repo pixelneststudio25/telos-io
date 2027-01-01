@@ -17,6 +17,18 @@ export function captureInvite(): void {
     history.replaceState(history.state, '', url.pathname + url.search + url.hash)
   } catch { /* storage or address unavailable */ }
 }
+export const JOIN_INVITE = 'telos:join'
+
+/** An invite link handed to the Android app. Returns false for any other address. */
+export function receiveInvite(address: string): boolean {
+  try {
+    const url = new URL(address)
+    const code = url.host === 'telos.pixelnestdev.com' ? /^\/join\/([^/]+)/.exec(url.pathname)?.[1] : undefined
+    if (!code || !isCode(code)) return false
+    localStorage.setItem(KEY, clean(code))
+    return true
+  } catch { return false }
+}
 export function readInvite(): string | null {
   try { const c = localStorage.getItem(KEY); return c && isCode(c) ? c : null } catch { return null }
 }
