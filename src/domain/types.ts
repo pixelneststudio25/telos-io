@@ -181,6 +181,8 @@ export interface Data {
   notes: Note[]
   habitNotes: HabitNote[]
   reflections: Reflection[]
+  /** Scheduled tasks. Absent in data written before they existed. */
+  tasks?: import('./taskSchedule').ScheduledTask[]
   seasons: Season[]
   challenges: Challenge[]
   shields: Shield[]

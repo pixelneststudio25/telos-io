@@ -1,12 +1,12 @@
 import { defaultSettings, type Data, type Settings } from './types'
 
 /** The app's data as flat "kind/id" items, the shape the `records` table stores. */
-export type Kind = 'habit' | 'log' | 'note' | 'habit_note' | 'reflection' | 'season' | 'challenge' | 'shield' | 'settings'
+export type Kind = 'habit' | 'log' | 'note' | 'habit_note' | 'reflection' | 'season' | 'challenge' | 'shield' | 'settings' | 'task'
 export type Items = Map<string, unknown>
 
 const LISTS = [
   ['habit', 'habits'], ['log', 'logs'], ['note', 'notes'], ['habit_note', 'habitNotes'], ['reflection', 'reflections'],
-  ['season', 'seasons'], ['challenge', 'challenges'], ['shield', 'shields'],
+  ['season', 'seasons'], ['challenge', 'challenges'], ['shield', 'shields'], ['task', 'tasks'],
 ] as const
 
 /** These belong to the phone, not the person, and are never synced. */
@@ -33,7 +33,7 @@ function idOf(kind: Kind, row: any): string {
 
 export function toItems(data: Data): Items {
   const out: Items = new Map()
-  for (const [kind, field] of LISTS) for (const row of data[field] as unknown[]) out.set(keyOf(kind, idOf(kind, row)), row)
+  for (const [kind, field] of LISTS) for (const row of (data[field] ?? []) as unknown[]) out.set(keyOf(kind, idOf(kind, row)), row)
   const settings: Partial<Settings> = { ...data.settings }
   for (const k of DEVICE_ONLY) delete settings[k]
   out.set(keyOf('settings', 'settings'), settings)

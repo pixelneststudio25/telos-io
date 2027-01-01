@@ -50,6 +50,10 @@ const data = z.object({
   habits: z.array(habit), logs: z.array(log), notes: z.array(z.object({ date: key, text: z.string() })),
   habitNotes: z.array(habitNote).default([]),
   reflections: z.array(reflection).default([]),
+  tasks: z.array(z.object({
+    id: z.string().min(1).max(200), title: z.string().max(80), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), time: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+    level: z.enum(['normal', 'important', 'urgent']), repeat: z.enum(['none', 'weekly', 'monthly', 'yearly']), day: z.number().int().min(1).max(31), note: z.string().max(500).optional(), done: z.boolean().optional(),
+  })).optional(),
   seasons: z.array(season),
   shields: z.array(z.object({ habitId: z.string(), date: key })), settings,
 })

@@ -170,7 +170,7 @@ export async function syncOnce(store: Store, userId: string, remote: Remote, sta
   const pending = Object.entries(state.items).filter(([, e]) => e.at)
   for (let i = 0; i < pending.length; i += 200) {
     const batch = pending.slice(i, i + 200)
-    await remote.push(batch.map(([key, e]) => ({ ...splitKey(key), data: e.del ? {} : JSON.parse(e.h), edited_at: e.at!, deleted_at: e.del ? e.at! : null })))
+    await remote.push(batch.map(([key, e]) => ({ ...splitKey(key), data: e.del ? (splitKey(key).kind === 'task' ? { deleted: true } : {}) : JSON.parse(e.h), edited_at: e.at!, deleted_at: e.del ? e.at! : null })))
     for (const [key, e] of batch) { if (e.del) delete state.items[key]; else delete e.at }
     await states.save(state)
   }

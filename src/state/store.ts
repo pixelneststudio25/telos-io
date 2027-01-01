@@ -1,3 +1,4 @@
+import { complete, type ScheduledTask } from '../domain/taskSchedule'
 import { ACCOUNT_KEY, AUTH_KEY, SYNC_KEY } from '../lib/account'
 import { useSyncExternalStore } from 'react'
 import type { Challenge, ChallengeEndReason, Data, DateKey, Habit, HabitNote, Log, Reflection, Season, Settings, TimerState } from '../domain/types'
@@ -920,6 +921,24 @@ export class Store {
     const settings = { ...this.snap.data.settings, ...patch }
     this.commit({ data: { ...this.snap.data, settings } })
     this.save(() => this.db.kv.put({ key: 'settings', value: settings }))
+  }
+
+  /** Adds or changes a scheduled task. */
+  async saveTask(task: ScheduledTask) {
+    await this.db.tasks.put(task)
+    const tasks = this.snap.data.tasks ?? []
+    this.commit({ data: { ...this.snap.data, tasks: [...tasks.filter((t) => t.id !== task.id), task] } })
+  }
+
+  async removeTask(id: string) {
+    await this.db.tasks.delete(id)
+    this.commit({ data: { ...this.snap.data, tasks: (this.snap.data.tasks ?? []).filter((t) => t.id !== id) } })
+  }
+
+  /** Done. A repeating task also gets its next date. */
+  async completeTask(id: string) {
+    const task = this.snap.data.tasks?.find((t) => t.id === id)
+    if (task) for (const t of complete(task)) await this.saveTask(t)
   }
 }
 
