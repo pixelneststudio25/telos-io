@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.pixelnestdev.telos",
+      "sha256_cert_fingerprints": [
+        "45:EE:65:43:A0:A7:4B:AC:39:D3:1E:C1:84:B7:BF:B5:7C:6B:7C:A1:67:D0:48:16:A5:5C:56:B9:6F:1B:AB:9B"
+      ]
+    }
+  }
+]
