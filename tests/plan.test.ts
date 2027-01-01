@@ -19,7 +19,8 @@ describe('Plan your day', () => {
   })
   it('reminds once, on its own day only', () => {
     const data = emptyData()
-    data.settings = { ...data.settings, remindersOn: true, plan: [{ id: 'a', date: today, title: 'Call the bank', time: '09:00' }] }
+    data.settings = { ...data.settings, remindersOn: true }
+    data.tasks = [{ id: 'a', date: today, title: 'Call the bank', time: '09:00', level: 'normal', repeat: 'none', day: 29 }]
     const now = new Date(2026, 11, 29, 8).getTime()
     const sent = planReminders(buildPushSnapshot(data, null, now).prefs, now).filter((p) => p.kind === 'habit')
     expect(sent.map((p) => p.title)).toEqual(['Call the bank'])

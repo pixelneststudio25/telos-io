@@ -1,3 +1,4 @@
+import { reminders } from '../domain/taskSchedule'
 import { isNative } from './native'
 import { addDays, dow, toKey } from '../domain/dates'
 import { isScheduled } from '../domain/schedule'
@@ -27,8 +28,13 @@ export function buildPushSnapshot(data: Data, timer: TimerState | null, nowMs: n
     for (let i = 0; i < 7; i++) { const k = addDays(today, i); if (isScheduled(h, k, ctx)) days.add(dow(k)) }
     return { id: h.id, ...(s.hideNames ? {} : { name: h.name }), time: h.reminder!, days: [...days].sort(), canDone: h.type === 'done' }
   })
-  const tasks = (s.plan ?? []).filter((t) => t.time && !t.done && t.date >= today).map((t) => (
-    { id: `task-${t.id}`, ...(s.hideNames ? {} : { name: t.title }), time: t.time!, days: [dow(t.date)], date: t.date, canDone: false }))
+  const tasks = (data.tasks ?? []).flatMap((t) => reminders(t).filter((at) => at.getTime() > nowMs).map((at, i) => {
+    const date = toKey(at)
+    const time = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}` as const
+    return { id: `task-${t.id}-${i}`, ...(s.hideNames ? {} : { name: t.title }), time, days: [dow(date)], date, canDone: false }
+  }))
+  // Soonest first, and capped: a year of tasks must not crowd the snapshot.
+  tasks.sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`)).splice(40)
   const day = buildDay(data, today, today, ctx)
   const prefs: PushPrefs = {
     v: 1, hideNames: s.hideNames, summaryTime: s.summaryTime, ...(s.quiet ? { quiet: s.quiet } : {}), recapDay: s.recapDay, recapTime: s.recapTime, habits: [...habits, ...tasks],

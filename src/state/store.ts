@@ -1,3 +1,4 @@
+import { liveTasks } from '../domain/plan'
 import { complete, type ScheduledTask } from '../domain/taskSchedule'
 import { ACCOUNT_KEY, AUTH_KEY, SYNC_KEY } from '../lib/account'
 import { useSyncExternalStore } from 'react'
@@ -921,6 +922,19 @@ export class Store {
     const settings = { ...this.snap.data.settings, ...patch }
     this.commit({ data: { ...this.snap.data, settings } })
     this.save(() => this.db.kv.put({ key: 'settings', value: settings }))
+  }
+
+  /** Turns the old today-and-tomorrow list into task records, once. Ids are kept, so two devices agree. */
+  async movePlanToTasks(today: DateKey) {
+    const plan = this.snap.data.settings.plan
+    if (!plan?.length) return
+    const have = new Set((this.snap.data.tasks ?? []).map((t) => t.id))
+    // Saved before the old list is cleared, so a closed app never loses one.
+    for (const t of liveTasks(plan, today)) {
+      if (have.has(t.id)) continue
+      await this.saveTask({ id: t.id, title: t.title, date: t.date, level: 'normal', repeat: 'none', day: Number(t.date.slice(8)), ...(t.time ? { time: t.time } : {}), ...(t.done ? { done: true } : {}) })
+    }
+    await this.updateSettings({ plan: [] })
   }
 
   /** Adds or changes a scheduled task. */
