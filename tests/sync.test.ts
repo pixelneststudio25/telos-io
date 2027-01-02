@@ -138,3 +138,16 @@ describe('sync', () => {
     expect(ids(b.store)).toEqual(['h1'])
   })
 })
+
+describe('saved templates', () => {
+  it('keeps the sets two devices saved before either had synced', async () => {
+    const { a, b, sync } = await pair()
+    const set = (id: string) => ({ id, name: id, group: 'Study', habits: [], at: 1 })
+    await a.store.updateSettings({ templates: [set('one')] })
+    await b.store.updateSettings({ templates: [set('two')] })
+    await sync(a, 10)
+    await sync(b, 11)
+    await sync(a, 12)
+    for (const p of [a, b]) expect(p.store.getSnapshot().data.settings.templates?.map((t) => t.id)).toEqual(['one', 'two'])
+  })
+})

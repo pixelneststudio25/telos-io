@@ -134,7 +134,18 @@ export function QuoteLine({ quote, still, onAnother }: { quote: Quote; still: bo
 /** The person's own intention takes every fifth turn. */
 const EVERY = 5
 let turns = 0
-export const resetTurnsForTests = () => { turns = 0 }
+const SHOWN_KEY = 'telos:intention-day'
+export const resetTurnsForTests = () => { turns = 0; try { localStorage.removeItem(SHOWN_KEY) } catch { /* none */ } }
+
+/** True once a day. Where quotes stand still, this is how the intention gets seen at all. */
+function firstToday(): boolean {
+  const day = new Date().toDateString()
+  try {
+    if (localStorage.getItem(SHOWN_KEY) === day) return false
+    localStorage.setItem(SHOWN_KEY, day)
+    return true
+  } catch { return false }
+}
 
 /** What Today renders. This whole file is its own chunk, so the first load carries none of the quote code. */
 export function QuoteSlot({ still, faith, intention = '' }: { still: boolean; faith: boolean; intention?: string }) {
@@ -154,6 +165,13 @@ export function QuoteSlot({ still, faith, intention = '' }: { still: boolean; fa
     return measure ? fitting(bank, size.width - BESIDE_PX, measure) : bank
   }, [size])
   const { quote, another } = useQuote(faith, fit)
+  useEffect(() => {
+    if (!still || !intention) return
+    const look = () => { if (document.visibilityState !== 'hidden' && firstToday()) setMine(true) }
+    look()
+    document.addEventListener('visibilitychange', look)
+    return () => document.removeEventListener('visibilitychange', look)
+  }, [still, intention])
   const advance = () => {
     if (mine) { setMine(false); another(); return }
     turns += 1

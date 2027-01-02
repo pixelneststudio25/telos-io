@@ -1,3 +1,4 @@
+import { mergeTemplates } from './myTemplates'
 import { splitKey, type Items } from './syncRecords'
 import type { Challenge, DateKey, Habit, HabitNote, Log, Note, Season, Settings } from './types'
 
@@ -28,7 +29,8 @@ function mergeBoth(key: string, mine: any, theirs: any): unknown {
       const rewards = a.rewards && b.rewards
         ? { badgesSeen: [...new Set([...b.rewards.badgesSeen, ...a.rewards.badgesSeen])], levelSeen: Math.max(a.rewards.levelSeen, b.rewards.levelSeen) }
         : b.rewards ?? a.rewards
-      return { ...b, name: b.name || a.name, onboarded: a.onboarded || b.onboarded, ...(rewards ? { rewards } : {}) }
+      const templates = mergeTemplates(b.templates, a.templates)
+      return { ...b, ...(templates.length ? { templates } : {}), name: b.name || a.name, onboarded: a.onboarded || b.onboarded, ...(rewards ? { rewards } : {}) }
     }
     default:
       return theirs

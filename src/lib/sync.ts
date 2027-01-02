@@ -1,9 +1,10 @@
 import Dexie from 'dexie'
 import { fromItems, splitKey, stable, toItems, type Items, type Kind } from '../domain/syncRecords'
 import type { Store } from '../state/store'
-import type { Data } from '../domain/types'
+import type { Data, Settings } from '../domain/types'
 import { combine, matchingNames } from '../domain/firstMerge'
 import { toKey } from '../domain/dates'
+import { mergeTemplates } from '../domain/myTemplates'
 import { applyReset } from '../domain/freshStart'
 import { emptyData } from '../domain/types'
 import { setChooser, setConflict, setSyncStatus, type Conflict, type MergeChoice } from './syncStatus'
@@ -138,6 +139,21 @@ export async function syncOnce(store: Store, userId: string, remote: Remote, sta
   for (const row of pulled.rows) {
     const key = `${row.kind}/${row.id}`
     const mine = state.items[key]
+    // Saved templates are joined one by one, so one device's settings never wipe another's sets.
+    if (row.kind === 'settings' && !row.deleted_at && items.has(key)) {
+      const here = items.get(key) as Settings
+      const there = row.data as Settings
+      const templates = mergeTemplates(here.templates, there.templates)
+      if (templates.length) {
+        const ours = !!mine?.at && Date.parse(mine.at) > Date.parse(row.edited_at)
+        const merged = { ...(ours ? here : there), templates }
+        const h = stable(merged)
+        if (stable(here) !== h) { items.set(key, merged); changed = true }
+        // Send it back if the server's copy lacks something, stamped newer than that copy.
+        state.items[key] = h === stable(there) ? { h } : { h, at: ours ? mine.at : new Date(Math.max(Date.parse(now()), Date.parse(row.edited_at) + 1)).toISOString() }
+        continue
+      }
+    }
     if (mine?.at && Date.parse(mine.at) > Date.parse(row.edited_at)) continue // ours is newer and will be sent
     if (row.deleted_at) {
       changed = items.delete(key) || changed

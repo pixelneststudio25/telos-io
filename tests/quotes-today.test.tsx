@@ -121,11 +121,14 @@ describe('the quote on Today', () => {
 })
 
 describe('the intention in the rotation', () => {
-  it('takes every fifth turn, marked as the person\u2019s own', async () => {
+  it('shows first where quotes stand still, then takes every fifth turn', async () => {
     resetTurnsForTests()
     render(<QuoteSlot still faith={false} intention="Be steadier" />)
     await screen.findByTestId('quote')
     const next = () => fireEvent.click(screen.getByRole('button', { name: 'Another quote' }))
+    expect(screen.getByTestId('intention').textContent).toContain('Be steadier')
+    next()
+    expect(screen.queryByTestId('intention')).toBeNull()
     for (let i = 0; i < 3; i++) { next(); expect(screen.queryByTestId('intention')).toBeNull() }
     next()
     expect(screen.getByTestId('intention').textContent).toContain('Be steadier')

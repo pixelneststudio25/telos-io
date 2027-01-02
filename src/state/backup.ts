@@ -28,7 +28,7 @@ const settings = z.object({
   timerAlert: z.boolean().default(false), hideNames: z.boolean().default(false), lastBackupAt: z.string().optional(),
   // Added in v6.
   onboarded: z.boolean().optional(), intention: z.string().max(200).optional(),
-  templates: z.array(z.object({ id: z.string(), name: z.string(), group: z.string(), habits: z.array(z.object({ name: z.string(), type: z.enum(['done', 'count', 'timer', 'checklist']), on: z.boolean(), days: z.array(z.number().int().min(0).max(6)), goal: z.number().optional(), minutes: z.number().optional(), items: z.array(z.string()).optional(), ritual: z.enum(['confessions', 'gratitude']).optional(), time: z.enum(['morning', 'afternoon', 'evening', 'anytime']).optional() })) })).optional(),
+  templates: z.array(z.object({ id: z.string(), name: z.string(), group: z.string(), at: z.number().optional(), gone: z.boolean().optional(), habits: z.array(z.object({ name: z.string(), type: z.enum(['done', 'count', 'timer', 'checklist']), on: z.boolean(), days: z.array(z.number().int().min(0).max(6)), goal: z.number().optional(), minutes: z.number().optional(), items: z.array(z.string()).optional(), ritual: z.enum(['confessions', 'gratitude']).optional(), time: z.enum(['morning', 'afternoon', 'evening', 'anytime']).optional() })) })).optional(),
   // Added in Pass 9 as an optional field, so the backup version stays 6.
   rewards: z.object({ badgesSeen: z.array(z.string()), levelSeen: z.number().int().min(0).max(10000) }).optional(),
   // Added with Fresh start. Optional, so the backup version stays 7.

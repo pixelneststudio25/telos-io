@@ -4,7 +4,7 @@ import { Icon } from '../../icons'
 import { useToast } from '../../components/Toast'
 import { addDays } from '../../domain/dates'
 import { HABIT_PALETTE } from '../../domain/palette'
-import type { DateKey, Habit } from '../../domain/types'
+import type { DateKey, Habit, MyTemplate } from '../../domain/types'
 import { useBackLayer } from '../../lib/backstack'
 import { haptic } from '../../lib/haptics'
 import { useStore, type Store } from '../../state/store'
@@ -42,7 +42,9 @@ export default function TemplatesScreen({ store, today, onClose }: { store: Stor
   const draft = (h: TemplateHabit & { time?: Habit['timeOfDay'] }): Draft => ({ ...h, time: h.time ?? 'anytime', have: owns(h), on: h.on && !owns(h) })
   const show = (id: string, name: string, group: Group, own: boolean, habits: readonly TemplateHabit[]) => { haptic(data.settings.haptics); setEditing(null); setSeason(false); setAdding(''); setOpen({ id, name, group, own, list: habits.map(draft) }) }
   const openTemplate = (x: Template) => show(x.id, x.name, x.group, false, x.habits)
-  const mine = data.settings.templates ?? []
+  const saved = data.settings.templates ?? []
+  const mine = saved.filter((m) => !m.gone)
+  const keep = (next: MyTemplate) => void store.updateSettings({ templates: [...saved.filter((m) => m.id !== next.id), next] })
   const all = TEMPLATES.filter((x) => x.group !== 'Faith' || faith)
   const q = query.trim().toLowerCase()
   const found = all.filter((x) => `${x.name} ${x.group} ${x.habits.map((h) => h.name).join(' ')}`.toLowerCase().includes(q))
@@ -87,16 +89,17 @@ export default function TemplatesScreen({ store, today, onClose }: { store: Stor
     if (!open || !chosen.length || !open.name.trim()) return
     const id = open.own ? open.id : `mine-${open.id}`
     const habits = chosen.map(({ have: _have, ...h }) => h)
-    void store.updateSettings({ templates: [...mine.filter((m) => m.id !== id), { id, name: open.name.trim(), group: open.group, habits }] })
+    keep({ id, name: open.name.trim(), group: open.group, habits, at: Date.now() })
     setOpen({ ...open, id, own: true })
     toast({ message: 'Saved to My templates' })
   }
   const remove = () => {
-    if (!open) return
-    const before = mine
-    void store.updateSettings({ templates: mine.filter((m) => m.id !== open.id) })
+    const old = mine.find((m) => m.id === open?.id)
+    if (!old) return
+    keep({ ...old, habits: [], gone: true, at: Date.now() })
     setOpen(null)
-    toast({ message: 'Template deleted', action: { label: 'Undo', onClick: () => void store.updateSettings({ templates: before }) } })
+    // Undo reads the store afresh, so anything saved in the meantime is kept.
+    toast({ message: 'Template deleted', action: { label: 'Undo', onClick: () => void store.updateSettings({ templates: [...(store.getSnapshot().data.settings.templates ?? []).filter((m) => m.id !== old.id), { ...old, at: Date.now() }] }) } })
   }
   const fromMine = () => show(`mine-${crypto.randomUUID()}`, '', 'Home and people', true, active.slice(0, 20).map((h) => ({ name: h.name, type: h.type, on: false, days: h.days, goal: h.goal, minutes: h.minutes, items: h.items.filter((i) => !i.archivedAt).map((i) => i.name), ritual: h.ritual })))
 

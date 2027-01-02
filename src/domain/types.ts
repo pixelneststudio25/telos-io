@@ -114,7 +114,8 @@ export interface QuietHours { from: ClockTime; to: ClockTime }
 export interface PlanTask { id: string; date: DateKey; title: string; time?: ClockTime; done?: boolean }
 
 /** A set of habits the person saved from Templates. Synced and backed up with the other settings. */
-export interface MyTemplate { id: string; name: string; group: string; habits: { name: string; type: HabitType; on: boolean; days: number[]; goal?: number; minutes?: number; items?: string[]; ritual?: Ritual; time?: TimeOfDay }[] }
+/** `at` is when it was last saved or deleted; `gone` marks a deletion, so sync does not bring it back. */
+export interface MyTemplate { id: string; name: string; group: string; at?: number; gone?: boolean; habits: { name: string; type: HabitType; on: boolean; days: number[]; goal?: number; minutes?: number; items?: string[]; ritual?: Ritual; time?: TimeOfDay }[] }
 
 export interface Settings {
   templates?: MyTemplate[]

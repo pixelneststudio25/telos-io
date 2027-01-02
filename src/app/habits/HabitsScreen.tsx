@@ -18,6 +18,7 @@ import { SeasonDetail } from './SeasonDetail'
 import { SeasonEditor } from './SeasonEditor'
 import { SeasonsView } from './Seasons'
 import { chip, TODAY } from './ui'
+import templatesArt from '../../assets/sunrise.webp'
 
 const Celebration = lazy(() => import('./Celebration'))
 
@@ -166,7 +167,7 @@ export function HabitsScreen({ onSegment, onCreate, onEdit, store, onCreateTempo
         <AnimatePresence mode="wait" initial={false}>
           <m.div key={segment} role="tabpanel" id={`habits-tabpanel-${segment}`} aria-labelledby={`habits-tab-${segment}`} initial={reduced ? { opacity: 0 } : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: .3, ease: [0.2, 0.8, 0.2, 1] }}>
             {segment === 'habits'
-              ? <>{onTemplates && <button type="button" onClick={onTemplates} className="mb-3 flex min-h-13 w-full items-center justify-between rounded-[14px] bg-surface px-4 text-left"><span className="font-semibold">Templates<span className="block text-xs font-normal text-muted">Ready-made habit sets</span></span><Icon name="chevronRight" /></button>}<HabitList data={data} store={store} today={today} list={list} setList={setList} onOpen={openHabit} onCreate={onCreate} /></>
+              ? <>{onTemplates && <button type="button" onClick={onTemplates} className="tpl-entry mb-3 flex min-h-[72px] w-full items-center gap-3 rounded-[16px] px-3 text-left text-white" style={{ backgroundImage: `linear-gradient(90deg, rgb(6 12 26 / .8), rgb(6 12 26 / .15)), url(${templatesArt})` }}><span className="grid size-11 shrink-0 place-items-center rounded-full border border-white/30 bg-white/10"><Icon name="grid" /></span><span className="min-w-0 flex-1"><span className="serif block text-[19px] leading-6">Templates</span><span className="block text-xs text-white/85">Ready-made habit sets</span></span><Icon name="chevronRight" /></button>}<HabitList data={data} store={store} today={today} list={list} setList={setList} onOpen={openHabit} onCreate={onCreate} /></>
               : <SeasonsView data={data} store={store} today={today} onOpenSeason={(id) => setPage({ kind: 'season', id })} />}
           </m.div>
         </AnimatePresence>
