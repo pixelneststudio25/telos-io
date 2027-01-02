@@ -10,19 +10,23 @@ import { reminderToast, turnOnReminders } from '../../lib/notifyAsk'
 import { playSound } from '../../lib/sound'
 import { useStore, type Store } from '../../state/store'
 import { surface } from '../habits/ui'
-import { clock, dayLabel, TaskSheet } from './TaskSheets'
+import camp from '../../assets/onboarding/camp.webp'
+import trailhead from '../../assets/onboarding/trailhead.webp'
+import { Calendar, dayLabel } from './Calendar'
+import { clock, TaskSheet } from './TaskSheets'
 
 const pill = 'min-h-11 rounded-full bg-tint px-3 text-[13px] font-semibold'
-const RANGES = [['Week', 7], ['Month', 31], ['All', 366]] as const
+const VIEWS = [['trail', 'Trail'], ['calendar', 'Calendar']] as const
 
 export function PlanCard({ store, today }: { store: Store; today: DateKey }) {
   const { data } = useStore(store)
   const { settings } = data
   const toast = useToast()
   const tasks = data.tasks ?? []
-  const [editing, setEditing] = useState<{ task: ScheduledTask | null } | null>(null)
+  const [editing, setEditing] = useState<{ task: ScheduledTask | null; start?: DateKey } | null>(null)
   const [later, setLater] = useState(false)
-  const [range, setRange] = useState<number>(7)
+  const [view, setView] = useState<'trail' | 'calendar'>('trail')
+  const [day, setDay] = useState<DateKey>(today)
 
   useEffect(() => { void store.movePlanToTasks(today) }, [store, today, settings.plan])
 
@@ -30,7 +34,10 @@ export function PlanCard({ store, today }: { store: Store; today: DateKey }) {
   const overdue = open.filter((t) => isOverdue(t, today))
   const mine = tasks.filter((t) => t.date === today).sort((a, b) => Number(!!a.done) - Number(!!b.done) || (a.time ?? '99').localeCompare(b.time ?? '99'))
   const done = mine.filter((t) => t.done).length
-  const ahead = open.filter((t) => t.date > today && t.date <= addDays(today, range))
+  const ahead = open.filter((t) => t.date > today)
+  const next = open.find((t) => t.date >= today)
+  const marked = new Set(open.map((t) => t.date))
+  const onDay = tasks.filter((t) => t.date === day)
   const dates = [...new Set(ahead.map((t) => t.date))]
 
   const save = (t: ScheduledTask) => {
@@ -80,24 +87,55 @@ export function PlanCard({ store, today }: { store: Store; today: DateKey }) {
           <button type="button" className={pill} onClick={() => setLater(true)}>Upcoming</button>
         </div>
         {mine.length === 0
-          ? <p className="mt-1 text-sm leading-5 text-muted">One-off things, like “Call the bank”. They never touch your streaks.</p>
+          ? <div className="mt-2">
+              <img src={trailhead} alt="" className="h-28 w-full rounded-2xl object-cover" />
+              <p className="mt-2 text-sm leading-5 text-muted">One-off things, like “Call the bank”. They never touch your streaks.</p>
+            </div>
           : <p className="text-[13px] text-muted">{done} of {mine.length} done</p>}
         <ul className="mt-1">{mine.map(row)}</ul>
         <button type="button" className="mt-2 h-12 w-full rounded-control bg-tint font-semibold" onClick={() => setEditing({ task: null })}>Add a task</button>
       </section>
 
       <Sheet open={later} onClose={() => setLater(false)} title="Upcoming"
-        footer={<button type="button" className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink" onClick={() => setEditing({ task: null })}>Add a task</button>}>
-        <div role="group" aria-label="Show" className="flex gap-2">{RANGES.map(([label, days]) => <button key={label} type="button" aria-pressed={range === days} className={`${pill} ${range === days ? '!bg-ink text-on-ink' : ''}`} onClick={() => setRange(days)}>{label}</button>)}</div>
-        {dates.length === 0 && <p className="mt-4 text-muted">Nothing scheduled here yet.</p>}
-        {dates.map((d) => (
-          <div key={d} className="mt-4">
-            <h3 className="text-[13px] font-semibold">{d === addDays(today, 1) ? `Tomorrow, ${dayLabel(d)}` : dayLabel(d)}</h3>
-            <ul>{ahead.filter((t) => t.date === d).map(row)}</ul>
+        footer={<button type="button" className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink" onClick={() => setEditing({ task: null, start: view === 'calendar' ? day : undefined })}>{view === 'calendar' ? `Add task on ${dayLabel(day)}` : 'Add a task'}</button>}>
+        <div role="group" aria-label="Show" className="grid grid-cols-2 gap-1 rounded-full bg-tint p-1">{VIEWS.map(([v, label]) => <button key={v} type="button" aria-pressed={view === v} className={`min-h-11 rounded-full text-[13px] font-semibold ${view === v ? 'bg-ink text-on-ink' : ''}`} onClick={() => setView(v)}>{label}</button>)}</div>
+        {view === 'calendar' ? (
+          <div className="task-open mt-3">
+            <Calendar value={day} today={today} marked={marked} onPick={setDay} />
+            <div className="mt-3 rounded-control bg-tint px-4 py-2">
+              <h3 className="text-[13px] font-semibold">{dayLabel(day)}</h3>
+              {onDay.length ? <ul>{onDay.map(row)}</ul> : <p className="py-2 text-sm text-muted">A free day.</p>}
+            </div>
           </div>
-        ))}
+        ) : !next ? (
+          <div className="task-open mt-3 overflow-hidden rounded-3xl bg-tint text-center">
+            <img src={trailhead} alt="" className="h-52 w-full object-cover" />
+            <p className="serif px-4 pt-3 text-[24px] leading-8">The path is clear</p>
+            <p className="px-6 pb-4 text-sm text-muted">Nothing scheduled yet. Put your next thing on the trail.</p>
+          </div>
+        ) : (
+          <>
+            <button type="button" onClick={() => setEditing({ task: next })} className="task-open relative mt-3 block h-44 w-full overflow-hidden rounded-3xl text-left text-white">
+              <img src={camp} alt="" className="absolute inset-0 size-full object-cover" />
+              <span className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/85 to-transparent p-4">
+                <span className="text-[13px] font-semibold">Next up, {next.date === today ? 'today' : dayLabel(next.date)}</span>
+                <span className="serif line-clamp-2 text-[26px] leading-8">{next.title}</span>
+                <span className="text-sm">{clock(next.time ?? settings.taskTime ?? '08:00')}</span>
+              </span>
+            </button>
+            <ol className="ml-2 mt-4 border-l-2 border-dashed border-[var(--gold)] pl-4">
+              {dates.map((d, i) => (
+                <li key={d} className="task-open relative mb-3" style={{ animationDelay: `${Math.min(i, 6) * 60}ms` }}>
+                  <span aria-hidden="true" className="absolute -left-[23px] top-1 size-3 rounded-full bg-[var(--gold)]" />
+                  <h3 className="text-[13px] font-semibold">{d === addDays(today, 1) ? `Tomorrow, ${dayLabel(d)}` : dayLabel(d)}</h3>
+                  <ul className="mt-1 rounded-control bg-tint px-3">{ahead.filter((t) => t.date === d).map(row)}</ul>
+                </li>
+              ))}
+            </ol>
+          </>
+        )}
       </Sheet>
-      {editing && <TaskSheet key={editing.task?.id ?? 'new'} task={editing.task} today={today} morning={settings.taskTime ?? '08:00'} onClose={() => setEditing(null)} onSave={save} onDelete={(t) => void store.removeTask(t.id)} />}
+      {editing && <TaskSheet key={editing.task?.id ?? 'new'} task={editing.task} start={editing.start} marked={marked} today={today} morning={settings.taskTime ?? '08:00'} onClose={() => setEditing(null)} onSave={save} onDelete={(t) => void store.removeTask(t.id)} />}
     </>
   )
 }

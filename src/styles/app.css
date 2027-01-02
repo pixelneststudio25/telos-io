@@ -278,3 +278,12 @@ html { -webkit-tap-highlight-color: transparent; }
   .welcome-drift { animation: welcome-drift 18s ease-in-out infinite alternate; }
   @keyframes welcome-drift { to { transform: scale(1.04); } }
 }
+
+/* Tasks: rows open, months slide, the trail arrives in order. */
+@keyframes task-open { from { opacity: 0; transform: translateY(-6px) } }
+@keyframes task-next { from { opacity: 0; transform: translateX(32px) } }
+@keyframes task-prev { from { opacity: 0; transform: translateX(-32px) } }
+.task-open { animation: task-open .22s ease-out both }
+.task-next { animation: task-next .25s ease-out both }
+.task-prev { animation: task-prev .25s ease-out both }
+@media (prefers-reduced-motion: reduce) { .task-open, .task-next, .task-prev { animation: none } }

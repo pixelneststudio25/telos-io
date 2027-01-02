@@ -23,3 +23,7 @@ No streak, progress or league points. Overdue stays until done, moved or deleted
 - 19.1 search button, shipped with 19.3 Help hub (full screen "How can we help?", offline search with synonyms, topic tiles, short guides with "Take me there", common questions, Report a problem, every new feature ships with its article). Decide where reports go.
 - App tour: Next and Back on every step, optional "Try it", never changes data, adds Leagues, ends on Search, replay from Help, offered once to existing users.
 - Habit templates (15), quote moments (17.4), performance (11).
+
+## Task redesign (approved 2 January 2027)
+- Part one built: compact sheet, swipe calendar with dots, Upcoming trail and calendar views, images, motion.
+- Part two: natural typing, swipe a task with Undo, Next up line on Today, + offers Habit or Task, all-done moment, tour step, one-time intro card.
