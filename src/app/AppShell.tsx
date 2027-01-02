@@ -479,7 +479,7 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
         else openAdd()
       }} />
       {import.meta.env.DEV && <Sheet open={testToolsOpen} onClose={() => setTestToolsOpen(false)} title="Test data" footer={<button type="button" onClick={() => setTestToolsOpen(false)} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink">Close</button>}><TestTools store={store} onDone={() => setTestToolsOpen(false)} /></Sheet>}
-      {help && <Suspense fallback={null}><HelpScreen leagues={signInConfigured() && settings.reward !== 'quiet'} faith={settings.christian === true} onClose={() => setHelp(false)}
+      {help && <Suspense fallback={null}><HelpScreen store={store} leagues={signInConfigured() && settings.reward !== 'quiet'} faith={settings.christian === true} onClose={() => setHelp(false)}
         onTour={() => { setHelp(false); replayTour() }} onGo={(t) => { setHelp(false); if (t.page) setYouTarget(t.page); setTab(t.tab) }} /></Suspense>}
       {replaying && <Suspense fallback={null}><OnboardingFlow store={store} mode="replay" onClose={() => setReplaying(false)} /></Suspense>}
       {hasOpenedAdd && <Suspense fallback={null}><AddHabitSheet open={adding} onClose={closeAdd} store={store} habit={editing ? live.habits.find((h) => h.id === editing) ?? null : null} onViewHabits={() => setTab('habits')} initialSeasonId={temporarySeasonId} /></Suspense>}

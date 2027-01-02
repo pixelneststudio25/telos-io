@@ -9,6 +9,8 @@ import { APP_VERSION } from '../../lib/version'
 import { ARTICLES, TOPICS, near, search, words, type Article, type Topic } from './articles'
 import { haptic } from '../../lib/haptics'
 import './help.css'
+import { FIXABLE, FixIt } from './FixIt'
+import type { Store } from '../../state/store'
 import camp from '../../assets/onboarding/camp.webp'
 import dawn from '../../assets/onboarding/dawn.webp'
 import path from '../../assets/slides/sunrise-path.webp'
@@ -31,7 +33,7 @@ const EMAIL = 'daniel@pixelnestdev.com'
 const device = () => (isNative() ? 'Android app' : /android/i.test(navigator.userAgent) ? 'Android browser' : /iphone|ipad/i.test(navigator.userAgent) ? 'iPhone or iPad browser' : 'Computer browser')
 const row = 'flex min-h-13 w-full items-center justify-between gap-3 rounded-[14px] bg-surface px-4 py-2 text-left text-[15px] font-medium'
 
-export default function HelpScreen({ leagues, faith, onClose, onGo, onTour }: { leagues: boolean; faith: boolean; onClose: () => void; onGo: (t: NonNullable<Article['target']>) => void; onTour: () => void }) {
+export default function HelpScreen({ store, leagues, faith, onClose, onGo, onTour }: { store: Store; leagues: boolean; faith: boolean; onClose: () => void; onGo: (t: NonNullable<Article['target']>) => void; onTour: () => void }) {
   const [query, setQuery] = useState('')
   const [topic, setTopic] = useState<Topic | null>(null)
   const [open, setOpen] = useState<Article | null>(null)
@@ -69,6 +71,7 @@ export default function HelpScreen({ leagues, faith, onClose, onGo, onTour }: { 
       <div className="mx-auto max-w-[440px] px-5">
         {open ? <>
           {open.demo && <div className={`help-demo help-demo-${open.demo}`} aria-hidden="true"><div><span /> Practice habit</div><i /></div>}
+          {FIXABLE.includes(open.id) && <FixIt id={open.id} store={store} />}
           <ol className="mt-4 grid gap-2">{open.steps.map((s, i) => <li key={s} className="help-in flex gap-3 rounded-[14px] bg-surface p-4 leading-6" style={{ animationDelay: `${i * 90}ms` }}><b className="help-icon">{i + 1}</b>{s}</li>)}</ol>
           {open.target && <button type="button" className="btn btn-primary mt-4 min-h-13 w-full" onClick={() => onGo(open.target!)}>Take me there</button>}
           {title('Did this help?')}
