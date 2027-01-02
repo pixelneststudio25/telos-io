@@ -4,12 +4,12 @@ import { Icon } from '../icons'
 import { spring } from '../motion/tokens'
 
 /** Floating Add button. Hides while scrolling down, returns on scroll up. The plus rotates 45 degrees while the sheet is open. */
-export function Fab({ hidden, open, side, onClick }: { hidden: boolean; open: boolean; side: 'left' | 'right'; onClick: () => void }) {
+export function Fab({ hidden, open, side, onClick, label = 'Add habit' }: { label?: string; hidden: boolean; open: boolean; side: 'left' | 'right'; onClick: () => void }) {
   // Smaller once the list has moved, so less of a row sits under it.
   const compact = useScrolled(24)
   return (
     <m.button
-      aria-label="Add habit" data-tour="add" aria-expanded={open} aria-hidden={hidden || undefined} tabIndex={hidden ? -1 : 0} onClick={onClick}
+      aria-label={label} data-tour="add" aria-expanded={open} aria-hidden={hidden || undefined} tabIndex={hidden ? -1 : 0} onClick={onClick}
       initial={false} animate={{ y: hidden ? 28 : 0, scale: hidden ? 0.9 : compact ? 0.86 : 1, opacity: hidden ? 0 : 1 }} transition={spring.soft}
       whileTap={{ scale: 0.94 }}
       style={{ pointerEvents: hidden ? 'none' : 'auto' }}

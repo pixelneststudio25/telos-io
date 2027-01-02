@@ -49,6 +49,7 @@ const relative = (key: string, today: string) =>
 
 const LeagueCard = lazy(() => import('./LeagueCard').then((m) => ({ default: m.LeagueCard })))
 const PlanCard = lazy(() => import('./PlanCard').then((m) => ({ default: m.PlanCard })))
+const NextUp = lazy(() => import('./NextUp').then((m) => ({ default: m.NextUp })))
 const RitualSheet = lazy(() => import('../christian/RitualSheet'))
 
 export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = false, onTestTools, onOpenChallenge, onCompletion, completionDelayMs = 1500, onOpenPaused }: { store: Store; goTo: (t: TabId) => void; onCreate: () => void; onEdit: (id: string) => void; showTestTools?: boolean; onTestTools?: () => void; onOpenChallenge?: (id: string) => void; onCompletion?: () => void; completionDelayMs?: number; onOpenPaused?: () => void }) {
@@ -275,6 +276,8 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
 
       {showIntention && <p data-testid="intention" className="serif mt-3 text-[17px] leading-6 text-muted">{intention}</p>}
       {perfect && <Suspense fallback={null}><PerfectDay onDone={() => setPerfect(false)} /></Suspense>}
+
+      {isToday && !forceSkeleton() && <Suspense fallback={null}><NextUp tasks={data.tasks ?? []} today={today} /></Suspense>}
 
       {forceSkeleton() ? <TodaySkeleton /> : !hasHabits ? (
         <>

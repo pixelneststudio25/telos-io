@@ -168,6 +168,7 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
     setTabRaw(t)
   }, [])
   const [adding, setAdding] = useState(false)
+  const [choosing, setChoosing] = useState(false)
   const [habitsSub, setHabitsSub] = useState(false)
   const [innerCount, setInnerCount] = useState(0)
   const enterInner = useCallback(() => { setInnerCount((n) => n + 1); return () => setInnerCount((n) => n - 1) }, [])
@@ -458,7 +459,22 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
       {ceremony && settings.reward !== 'quiet' && <Suspense fallback={null}><BadgeCeremony open={ceremony.open} plan={ceremony.plan} reward={settings.reward} haptics={settings.haptics} sound={settings.sound} userName={settings.name.trim() || undefined} onClose={closeCeremony} onSeeAll={() => { closeCeremony(); setTab('progress') }} /></Suspense>}
       {(asking || pickingFaith) && <Suspense fallback={asking ? <div className="fixed inset-0 z-[70] bg-[var(--bg)]" /> : null}><SetupQuestions store={store} onlyHabits={!asking} onDone={() => setPickingFaith(false)} /></Suspense>}
       {tourOn && !asking && <Suspense fallback={null}><Tour key={tourRun} screen={tab === 'leagues' ? 'progress' : tab} doneToday={todayView.done} adding={adding} reward={settings.reward} blocked={replaying} onVisible={setTourShowing} onEnd={() => { setTourOn(false); setTourShowing(false) }} /></Suspense>}
-      <Fab hidden={inner || dir === 'down' || tab === 'progress' || tab === 'leagues' || tab === 'you' || (tab === 'habits' && habitsSub)} open={adding} side={settings.addSide} onClick={adding ? closeAdd : openAdd} />
+      {choosing && tab === 'today' && (
+        <>
+          <button type="button" aria-label="Close menu" className="fixed inset-0 z-20 bg-black/40" onClick={() => setChoosing(false)} />
+          <div role="group" aria-label="What to add" className={`task-open fixed z-20 grid gap-2 bottom-[calc(var(--bottom-space)+88px)] ${settings.addSide === 'right' ? 'right-[max(20px,calc(50%-220px))]' : 'left-[max(20px,calc(50%-220px))]'}`}>
+            <button type="button" className="min-h-12 rounded-full bg-surface px-6 font-semibold shadow-lg" onClick={() => { setChoosing(false); openAdd() }}>Habit</button>
+            <button type="button" autoFocus className="min-h-12 rounded-full bg-ink px-6 font-semibold text-on-ink shadow-lg" onClick={() => { setChoosing(false); window.dispatchEvent(new Event('telos:new-task')) }}>Task</button>
+          </div>
+        </>
+      )}
+      <Fab hidden={inner || dir === 'down' || tab === 'progress' || tab === 'leagues' || tab === 'you' || (tab === 'habits' && habitsSub)} open={adding || choosing} side={settings.addSide} label={tab === 'today' ? 'Add' : 'Add habit'} onClick={() => {
+        if (adding) closeAdd()
+        else if (choosing) setChoosing(false)
+        // A task can only be added where the tasks card is; the tour expects + to open a habit.
+        else if (tab === 'today' && !tourShowing && document.querySelector('[data-testid="plan-card"]')) setChoosing(true)
+        else openAdd()
+      }} />
       {import.meta.env.DEV && <Sheet open={testToolsOpen} onClose={() => setTestToolsOpen(false)} title="Test data" footer={<button type="button" onClick={() => setTestToolsOpen(false)} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink">Close</button>}><TestTools store={store} onDone={() => setTestToolsOpen(false)} /></Sheet>}
       {replaying && <Suspense fallback={null}><OnboardingFlow store={store} mode="replay" onClose={() => setReplaying(false)} /></Suspense>}
       {hasOpenedAdd && <Suspense fallback={null}><AddHabitSheet open={adding} onClose={closeAdd} store={store} habit={editing ? live.habits.find((h) => h.id === editing) ?? null : null} onViewHabits={() => setTab('habits')} initialSeasonId={temporarySeasonId} /></Suspense>}

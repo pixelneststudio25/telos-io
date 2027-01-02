@@ -26,4 +26,4 @@ No streak, progress or league points. Overdue stays until done, moved or deleted
 
 ## Task redesign (approved 2 January 2027)
 - Part one built: compact sheet, swipe calendar with dots, Upcoming trail and calendar views, images, motion.
-- Part two: natural typing, swipe a task with Undo, Next up line on Today, + offers Habit or Task, all-done moment, tour step, one-time intro card.
+- Part two (built, phone test pending): natural typing, swipe a task with Undo, Next up line on Today, + offers Habit or Task, all-done moment, tour step, one-time intro card.

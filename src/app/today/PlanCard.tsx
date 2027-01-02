@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Sheet } from '../../components/Sheet'
 import { useToast } from '../../components/Toast'
 import { addDays } from '../../domain/dates'
@@ -14,6 +14,9 @@ import camp from '../../assets/onboarding/camp.webp'
 import trailhead from '../../assets/onboarding/trailhead.webp'
 import { Calendar, dayLabel } from './Calendar'
 import { clock, TaskSheet } from './TaskSheets'
+import { AllDone } from './AllDone'
+import { NEW_TASK, OPEN_UPCOMING } from './NextUp'
+import { SwipeRow } from './SwipeRow'
 
 const pill = 'min-h-11 rounded-full bg-tint px-3 text-[13px] font-semibold'
 const VIEWS = [['trail', 'Trail'], ['calendar', 'Calendar']] as const
@@ -27,6 +30,17 @@ export function PlanCard({ store, today }: { store: Store; today: DateKey }) {
   const [later, setLater] = useState(false)
   const [view, setView] = useState<'trail' | 'calendar'>('trail')
   const [day, setDay] = useState<DateKey>(today)
+
+  const [allDone, setAllDone] = useState(false)
+  const closeAllDone = useCallback(() => setAllDone(false), [])
+  // The + button and the "Next up" line live elsewhere on the screen.
+  useEffect(() => {
+    const add = () => setEditing({ task: null })
+    const show = () => setLater(true)
+    window.addEventListener(NEW_TASK, add)
+    window.addEventListener(OPEN_UPCOMING, show)
+    return () => { window.removeEventListener(NEW_TASK, add); window.removeEventListener(OPEN_UPCOMING, show) }
+  }, [])
 
   useEffect(() => { void store.movePlanToTasks(today) }, [store, today, settings.plan])
 
@@ -46,19 +60,36 @@ export function PlanCard({ store, today }: { store: Store; today: DateKey }) {
     // Runs from the tap, as browsers require.
     if (!settings.remindersOn) void turnOnReminders(store).then((p) => toast({ message: reminderToast(p) })).catch(() => {})
   }
-  const toggle = (t: ScheduledTask) => {
+  /** Takes a task back to how it was, including the copy that finishing a repeat made. */
+  const restore = (t: ScheduledTask) => {
+    void store.saveTask(t)
+    const copy = nextDate(t)
+    if (copy && !t.done) void store.removeTask(`${t.id.split('@')[0]}@${copy}`)
+  }
+  const finish = (t: ScheduledTask) => {
     haptic(settings.haptics, 'tick')
-    if (!t.done) { playSound(settings.sound, 'complete'); void store.completeTask(t.id); return }
-    void store.saveTask({ ...t, done: false })
-    // Unticking a repeating task takes back the copy that ticking it made.
-    const next = nextDate(t)
-    if (next) void store.removeTask(`${t.id.split('@')[0]}@${next}`)
+    playSound(settings.sound, 'complete')
+    void store.completeTask(t.id)
+    const left = tasks.some((x) => x.date === today && !x.done && x.id !== t.id)
+    if (t.date === today && !left) setAllDone(true)
+    else toast({ message: 'Task done', action: { label: 'Undo', onClick: () => restore(t) } })
+  }
+  const toggle = (t: ScheduledTask) => {
+    if (!t.done) { finish(t); return }
+    haptic(settings.haptics, 'tick')
+    restore({ ...t, done: false })
+  }
+  const moveOn = (t: ScheduledTask) => {
+    const date = addDays(t.date < today ? today : t.date, 1)
+    haptic(settings.haptics, 'tick')
+    void store.saveTask({ ...t, date })
+    toast({ message: `Moved to ${dayLabel(date)}`, action: { label: 'Undo', onClick: () => void store.saveTask(t) } })
   }
 
   const row = (t: ScheduledTask) => {
     const bits = [isOverdue(t, today) ? `Due ${dayLabel(t.date)}` : '', t.time ? clock(t.time) : '', t.repeat !== 'none' ? `Every ${t.repeat.slice(0, -2)}` : ''].filter(Boolean)
     return (
-      <li key={t.id} className="flex min-h-12 items-center gap-1">
+      <SwipeRow key={t.id} onDone={!t.done && t.date <= today ? () => finish(t) : undefined} onLater={() => { if (!t.done) moveOn(t) }}>
         <button type="button" role="checkbox" aria-checked={!!t.done} aria-label={t.title} disabled={t.date > today} onClick={() => toggle(t)} className="-ml-2 grid size-11 shrink-0 place-items-center disabled:opacity-40">
           <span className={`grid size-6 place-items-center rounded-full border-2 ${t.done ? 'badge-pop border-[var(--accent)] bg-[var(--accent)] text-white' : 'border-[var(--line)]'}`}>{t.done && <Icon name="check" size={14} />}</span>
         </button>
@@ -69,7 +100,7 @@ export function PlanCard({ store, today }: { store: Store; today: DateKey }) {
           </span>
           {t.level !== 'normal' && !t.done && <span className={`shrink-0 rounded-full px-2 py-1 text-[12px] font-semibold ${t.level === 'urgent' ? 'bg-[color-mix(in_srgb,var(--danger)_12%,transparent)] text-danger' : 'bg-[color-mix(in_srgb,var(--gold)_20%,transparent)]'}`}>{t.level === 'urgent' ? 'Urgent' : 'Important'}</span>}
         </button>
-      </li>
+      </SwipeRow>
     )
   }
 
@@ -135,6 +166,7 @@ export function PlanCard({ store, today }: { store: Store; today: DateKey }) {
           </>
         )}
       </Sheet>
+      {allDone && <AllDone onClose={closeAllDone} />}
       {editing && <TaskSheet key={editing.task?.id ?? 'new'} task={editing.task} start={editing.start} marked={marked} today={today} morning={settings.taskTime ?? '08:00'} onClose={() => setEditing(null)} onSave={save} onDelete={(t) => void store.removeTask(t.id)} />}
     </>
   )

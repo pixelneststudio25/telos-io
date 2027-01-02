@@ -6,6 +6,7 @@ import { TASK_MAX } from '../../domain/plan'
 import { type Level, type Repeat, type ScheduledTask } from '../../domain/taskSchedule'
 import type { DateKey } from '../../domain/types'
 import { Calendar, dayLabel } from './Calendar'
+import { readTask, type Part } from '../../domain/taskText'
 import { newId } from '../habits/ui'
 
 export const clock = (t: string) => new Date(2000, 0, 1, Number(t.slice(0, 2)), Number(t.slice(3))).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
@@ -42,10 +43,22 @@ const REPEATS: [Repeat, string][] = [['none', 'Never'], ['weekly', 'Weekly'], ['
 /** Adds or edits one task. Mounted only while open, so its fields start fresh each time. */
 export function TaskSheet({ task, today, morning, start, marked, onClose, onSave, onDelete }: { task: ScheduledTask | null; today: DateKey; morning: string; start?: DateKey; marked: ReadonlySet<DateKey>; onClose: () => void; onSave: (t: ScheduledTask) => void; onDelete: (t: ScheduledTask) => void }) {
   const [title, setTitle] = useState(task?.title ?? '')
-  const [date, setDate] = useState<DateKey>(task?.date ?? start ?? today)
-  const [time, setTime] = useState(task?.time)
+  // null means the person hasn't chosen, so what they typed still counts.
+  const [pickedDate, setDate] = useState<DateKey | null>(task?.date ?? null)
+  const [pickedTime, setTime] = useState<ScheduledTask['time'] | null>(task ? task.time : null)
   const [level, setLevel] = useState<Level>(task?.level ?? 'normal')
-  const [repeat, setRepeat] = useState<Repeat>(task?.repeat ?? 'none')
+  const [pickedRepeat, setRepeat] = useState<Repeat | null>(task?.repeat ?? null)
+  const [skip, setSkip] = useState<ReadonlySet<Part>>(new Set())
+  // Only new tasks are read: editing must never reword a title.
+  const typed = task ? { title: title.trim() } : readTask(title, today, skip)
+  const date = pickedDate ?? typed.date ?? start ?? today
+  const time = pickedTime === null ? typed.time : pickedTime
+  const repeat = pickedRepeat ?? typed.repeat ?? 'none'
+  const found: [Part, string][] = [
+    ...(typed.date && pickedDate === null ? [['date', dayLabel(typed.date)] as [Part, string]] : []),
+    ...(typed.time && pickedTime === null ? [['time', clock(typed.time)] as [Part, string]] : []),
+    ...(typed.repeat && pickedRepeat === null ? [['repeat', REPEATS.find(([v]) => v === typed.repeat)![1]] as [Part, string]] : []),
+  ]
   const [note, setNote] = useState(task?.note ?? '')
   const [picking, setPicking] = useState<'date' | 'time' | null>(null)
   const [sure, setSure] = useState(false)
@@ -55,7 +68,7 @@ export function TaskSheet({ task, today, morning, start, marked, onClose, onSave
   const ready = !!title.trim() && !needsTime
   const save = () => {
     if (!ready) return
-    onSave({ id: task?.id ?? newId(), title: title.trim().slice(0, TASK_MAX), date, level, repeat, day: task && task.date === date ? task.day : Number(date.slice(8)),
+    onSave({ id: task?.id ?? newId(), title: typed.title.slice(0, TASK_MAX), date, level, repeat, day: task && task.date === date ? task.day : Number(date.slice(8)),
       ...(time ? { time } : {}), ...(note.trim() ? { note: note.trim() } : {}), ...(task?.done ? { done: true } : {}) })
     onClose()
   }
@@ -70,8 +83,13 @@ export function TaskSheet({ task, today, morning, start, marked, onClose, onSave
           : <button type="button" className={main} disabled={!ready} onClick={save}>Save task</button>}>
         {picking === 'date' ? <Calendar value={date} today={today} marked={marked} onPick={setDate} /> : (
           <div className="pb-2">
-            <input autoFocus={!task} aria-label="Task" placeholder="What needs doing?" value={title} maxLength={TASK_MAX} enterKeyHint="done" onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') save() }}
+            <input autoFocus={!task} aria-label="Task" placeholder="Pay rent Friday 9am" value={title} maxLength={TASK_MAX} enterKeyHint="done" onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') save() }}
               className="h-12 w-full rounded-control bg-tint px-4 outline-none" />
+            {found.length > 0 && (
+              <div className="task-open mt-2 flex flex-wrap gap-2" aria-label="Read from what you typed">
+                {found.map(([part, text]) => <button key={part} type="button" aria-label={`Keep ${text} as words`} className="min-h-11 rounded-full bg-[var(--gold)] px-3 text-[13px] font-semibold text-black" onClick={() => setSkip((s) => new Set(s).add(part))}>{text} ×</button>)}
+              </div>
+            )}
             <Row name="When" value={quick.find(([, d]) => d === date)?.[0] ?? dayLabel(date)} open={row === 'when'} onToggle={toggleRow('when')}>
               <div role="group" aria-label="When" className="flex flex-wrap gap-2">
                 {quick.map(([text, d]) => <button key={text} type="button" aria-pressed={d === date} className={chip(d === date)} onClick={() => setDate(d)}>{text}</button>)}
