@@ -101,7 +101,7 @@ export function QuoteLine({ quote, still, onAnother }: { quote: Quote; still: bo
   const release = () => { start.current = null; setHeld(false) }
 
   return (
-    <div data-testid="quote-card" className="flex min-h-11 touch-pan-y select-none items-center gap-2"
+    <div data-testid="quote-card" className="on-photo flex min-h-11 touch-pan-y select-none items-center gap-2"
       onPointerDown={(e) => { start.current = { x: e.clientX, y: e.clientY }; setHeld(true) }}
       onPointerCancel={release}
       onPointerLeave={release}

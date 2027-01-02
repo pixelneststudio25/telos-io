@@ -19,7 +19,7 @@ const habit = z.object({
 })
 const log = z.object({ habitId: z.string(), date: key, done: z.boolean(), value: z.number().optional(), seconds: z.number().optional(), skipped: z.boolean().optional(), items: z.array(z.string()).optional(), snoozedTo: z.number().int().min(0).max(23).optional() })
 const settings = z.object({
-  name: z.string(), weekStart: z.union([z.literal(0), z.literal(1)]), theme: z.enum(['device', 'light', 'dark']),
+  name: z.string(), weekStart: z.union([z.literal(0), z.literal(1)]), theme: z.enum(['device', 'light', 'dark', 'auto']),
   reward: z.enum(['quiet', 'balanced', 'full']), addSide: z.enum(['left', 'right']), haptics: z.boolean(), sound: z.boolean(),
   pause: z.object({ from: key, to: key.optional() }).optional(),
   // Added in v5. Defaults fill them in when an older backup is restored.

@@ -297,3 +297,7 @@ html { -webkit-tap-highlight-color: transparent; }
 @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.96) } }
 .rise { animation: rise .26s cubic-bezier(.2,.9,.3,1.2) both; }
 @media (prefers-reduced-motion: reduce) { .bg-photo.bg-slide, .invite, .rise { animation: none; } }
+
+/* Light mode, Today: the picture reaches below the quote, so the quote never sits on the fade. */
+:root[data-theme="light"] .bg-photo[data-photo="today"] { height: calc(var(--safe-t) + 300px); background-image: linear-gradient(transparent 80%, var(--bg) 99%), linear-gradient(rgb(6 12 26 / .52), rgb(6 12 26 / .46)), var(--photo) !important; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .bg-photo[data-photo="today"] { height: calc(var(--safe-t) + 300px); background-image: linear-gradient(transparent 80%, var(--bg) 99%), linear-gradient(rgb(6 12 26 / .52), rgb(6 12 26 / .46)), var(--photo) !important; } }

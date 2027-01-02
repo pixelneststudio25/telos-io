@@ -13,7 +13,7 @@ import { radioKeys } from '../challenges/shared'
 type Theme = Settings['theme']
 type Reward = Settings['reward']
 
-const THEMES: readonly Theme[] = ['device', 'light', 'dark']
+const THEMES: readonly Theme[] = ['device', 'light', 'dark', 'auto']
 const REWARDS: readonly Reward[] = ['quiet', 'balanced', 'full']
 
 /** Fixed palettes for the previews, so each card shows its own theme whatever the app is showing now. */
@@ -40,6 +40,7 @@ export function ThemePreview({ theme }: { theme: Theme }) {
   return (
     <div data-testid={`theme-preview-${theme}`} className="relative h-24 overflow-hidden rounded-control ring-1 ring-[var(--line)]">
       {theme === 'light' && <Mini p={LIGHT} />}
+      {theme === 'auto' && <div className="flex h-full"><div className="w-1/2 overflow-hidden"><Mini p={LIGHT} /></div><div className="w-1/2 overflow-hidden"><Mini p={DARK} /></div></div>}
       {theme === 'dark' && <Mini p={DARK} />}
       {theme === 'device' && (
         <>
@@ -55,6 +56,7 @@ const THEME_COPY: Record<Theme, { title: string; body: string }> = {
   device: { title: 'Device', body: 'Follows your phone, light by day and dark by night if it does.' },
   light: { title: 'Light', body: 'Always light.' },
   dark: { title: 'Dark', body: 'Always dark. Easier on the eyes at night.' },
+  auto: { title: 'Auto', body: 'Follows the clock: night colors from 7 pm to 6 am.' },
 }
 
 export function AppearancePage({ store, theme, faithQuotes = false }: { store: Store; theme: Theme; faithQuotes?: boolean }) {

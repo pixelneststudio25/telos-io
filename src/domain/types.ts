@@ -117,7 +117,7 @@ export interface Settings {
   plan?: PlanTask[]
   name: string
   weekStart: 0 | 1
-  theme: 'device' | 'light' | 'dark'
+  theme: 'device' | 'light' | 'dark' | 'auto'
   reward: 'quiet' | 'balanced' | 'full'
   addSide: 'left' | 'right'
   haptics: boolean

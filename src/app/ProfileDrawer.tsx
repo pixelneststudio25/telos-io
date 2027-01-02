@@ -16,7 +16,7 @@ export interface DrawerProps {
   onOpen: (page: YouPageId | null) => void
 }
 
-const THEMES = [['device', 'System'], ['light', 'Light'], ['dark', 'Dark']] as const
+const THEMES = [['device', 'System'], ['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto']] as const
 const LINKS: [YouPageId | null, string, IconName][] = [['account', 'Account', 'cloud'], ['backup', 'Back up', 'download'], [null, 'All settings', 'palette'], ['how', 'About Telos', 'info']]
 
 /** The panel that slides in from the right when the picture is tapped. */
@@ -73,8 +73,8 @@ function Panel({ name, email, photo, settings, onChange, onReminders, onOpen, on
           <p className="mt-0.5 max-w-full truncate text-sm text-muted">{email ?? 'Saved on this phone'}</p>
         </div>
 
-        <div role="radiogroup" aria-label="Appearance" className="relative grid shrink-0 grid-cols-3 rounded-full bg-tint p-1">
-          <span aria-hidden="true" className="absolute bottom-1 left-1 top-1 w-[calc((100%-8px)/3)] rounded-full bg-surface shadow-sm transition-transform duration-300 ease-out"
+        <div role="radiogroup" aria-label="Appearance" className="relative grid shrink-0 grid-cols-4 rounded-full bg-tint p-1">
+          <span aria-hidden="true" className="absolute bottom-1 left-1 top-1 w-[calc((100%-8px)/4)] rounded-full bg-surface shadow-sm transition-transform duration-300 ease-out"
             style={{ transform: `translateX(${THEMES.findIndex(([v]) => v === settings.theme) * 100}%)` }} />
           {THEMES.map(([v, label]) => (
             <button key={v} type="button" role="radio" aria-checked={settings.theme === v} onClick={() => onChange({ theme: v })}

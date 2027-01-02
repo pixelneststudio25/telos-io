@@ -52,7 +52,7 @@ export function Greeting({ name, remaining, total, hour, ...drawer }: { remainin
   return (
     <div className="flex items-center justify-between pt-3">
       <p ref={line} className="on-photo min-w-0 flex-1 truncate text-sm text-muted">{hello}{toGo && <span> · {toGo}</span>}</p>
-      <button type="button" onClick={openHelp} aria-label="Help" className="grid size-12 shrink-0 place-items-center rounded-full"><Icon name="search" /></button>
+      <button type="button" onClick={openHelp} aria-label="Help" className="on-photo mr-3 grid size-11 shrink-0 place-items-center rounded-full border border-[color-mix(in_srgb,var(--ink)_22%,transparent)] bg-[color-mix(in_srgb,var(--ink)_10%,transparent)] backdrop-blur-md transition-transform duration-200 hover:scale-105 active:scale-95 motion-reduce:transform-none"><Icon name="search" size={20} /></button>
       <button type="button" data-tour="theme" onClick={() => setOpen(true)} aria-label="Menu" aria-haspopup="dialog" aria-expanded={open}
         className="grid size-12 shrink-0 place-items-center rounded-full">
         {drawer.photo

@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { AnimatePresence, m } from 'motion/react'
 import { duration, spring } from '../motion/tokens'
 
@@ -26,7 +27,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <Ctx.Provider value={show}>
       {children}
-      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--bottom-space)+16px+var(--lift,0px))] z-[60] transition-[bottom] duration-300 flex flex-col items-center gap-2 px-5">
+      {/* On the body: inside #root (an isolated layer) a toast would sit under full screens such as Help. */}
+      {createPortal(<div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--bottom-space)+16px+var(--lift,0px))] z-[60] transition-[bottom] duration-300 flex flex-col items-center gap-2 px-5">
         {/* Standing notices (update, offline) portal in here, so they stack with toasts and never overlap. */}
         <div id={NOTICE_SLOT} className="contents" />
         <AnimatePresence mode="wait">
@@ -40,7 +42,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             </m.div>
           )}
         </AnimatePresence>
-      </div>
+      </div>, document.body)}
     </Ctx.Provider>
   )
 }

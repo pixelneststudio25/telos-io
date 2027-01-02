@@ -9,7 +9,7 @@ import { useLeagueGlance } from './useLeagueGlance'
 import { NEW_TASK, OPEN_UPCOMING } from './NextUp'
 import { clock } from './TaskSheets'
 
-const tile = 'rise flex min-h-[76px] min-w-0 flex-1 flex-col justify-center rounded-card bg-surface px-4 py-2 text-left'
+const tile = 'rise flex min-h-[76px] min-w-0 flex-1 flex-col justify-center rounded-[18px] bg-surface px-4 py-2 text-left'
 
 /** What the tasks tile says, and where a tap leads. */
 export function taskGlance(tasks: readonly ScheduledTask[], today: DateKey) {

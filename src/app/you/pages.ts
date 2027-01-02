@@ -24,7 +24,7 @@ export const PAGE_TITLES: Record<YouPageId, string> = {
   account: 'Account',
 }
 
-const THEME = { device: 'Device', light: 'Light', dark: 'Dark' } as const
+const THEME = { device: 'Device', light: 'Light', dark: 'Dark', auto: 'Auto' } as const
 const REWARD = { quiet: 'Quiet', balanced: 'Balanced', full: 'Full' } as const
 
 /** The live value shown on the right of each row. Empty string = nothing to show. */

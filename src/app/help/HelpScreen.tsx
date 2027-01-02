@@ -10,7 +10,7 @@ import { ARTICLES, TOPICS, search, type Article, type Topic } from './articles'
 
 const EMAIL = 'daniel@pixelnestdev.com'
 const device = () => (isNative() ? 'Android app' : /android/i.test(navigator.userAgent) ? 'Android browser' : /iphone|ipad/i.test(navigator.userAgent) ? 'iPhone or iPad browser' : 'Computer browser')
-const row = 'flex min-h-13 w-full items-center justify-between gap-3 rounded-control bg-surface px-4 py-2 text-left text-[15px] font-medium'
+const row = 'flex min-h-13 w-full items-center justify-between gap-3 rounded-[14px] bg-surface px-4 py-2 text-left text-[15px] font-medium'
 
 export default function HelpScreen({ leagues, faith, onClose, onGo, onTour }: { leagues: boolean; faith: boolean; onClose: () => void; onGo: (t: NonNullable<Article['target']>) => void; onTour: () => void }) {
   const [query, setQuery] = useState('')
@@ -35,10 +35,10 @@ export default function HelpScreen({ leagues, faith, onClose, onGo, onTour }: { 
           <ol className="my-5 grid list-decimal gap-3 pl-5 leading-6">{open.steps.map((s) => <li key={s}>{s}</li>)}</ol>
           {open.target && <button type="button" className="btn btn-primary min-h-13 w-full" onClick={() => onGo(open.target!)}>Take me there</button>}
         </> : <>
-          {!topic && <input type="search" aria-label="Search help" placeholder="Search help" value={query} onChange={(e) => setQuery(e.target.value)} className="mt-4 h-13 w-full rounded-control bg-surface px-4" />}
+          {!topic && <input type="search" aria-label="Search help" placeholder="Search help" value={query} onChange={(e) => setQuery(e.target.value)} className="mt-4 h-13 w-full rounded-[14px] bg-surface px-4" />}
           {!topic && !query.trim() && <>
             <h2 className="serif mb-2 mt-6 text-[20px]">Topics</h2>
-            <div className="grid grid-cols-2 gap-2">{TOPICS.filter(([t]) => seen(t)).map(([t, icon]) => <button key={t} type="button" className="flex min-h-15 items-center gap-2.5 rounded-control bg-surface px-3 text-left text-[15px] font-medium" onClick={() => setTopic(t)}><span className="text-accent-text"><Icon name={icon} size={20} /></span>{t}</button>)}</div>
+            <div className="grid grid-cols-2 gap-2">{TOPICS.filter(([t]) => seen(t)).map(([t, icon]) => <button key={t} type="button" className="flex min-h-15 items-center gap-2.5 rounded-[14px] bg-surface px-3 text-left text-[15px] font-medium" onClick={() => setTopic(t)}><span className="text-accent-text"><Icon name={icon} size={20} /></span>{t}</button>)}</div>
             <h2 className="serif mb-2 mt-6 text-[20px]">Common questions</h2>
           </>}
           <div className="mt-3 grid gap-2">{listed.map((x) => link(x.title, () => setOpen(x)))}</div>
