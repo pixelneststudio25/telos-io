@@ -1,3 +1,4 @@
+import { openHelp } from '../../lib/help'
 import { takeYouTarget } from '../../lib/youTarget'
 import { useEffect, useState } from 'react'
 import { EmptyState } from '../../components/EmptyState'
@@ -136,7 +137,7 @@ export function YouScreen({ store, progress, onOpenSeasons, onOpenArchived, onRe
         <SettingsGroup title="Look and feel">{(['appearance', 'backgrounds', 'reward', 'sound', 'haptics', 'weekstart', 'addside'] as const).map(row)}</SettingsGroup>
         <SettingsGroup title="Your data">{(['backup', 'restore', 'csv', 'archived', 'storage', 'freshstart'] as const).map(row)}</SettingsGroup>
         <SettingsGroup title="Seasons and Pause">{(['seasons', 'pause'] as const).map(row)}</SettingsGroup>
-        <SettingsGroup title="Help">{row('how')}{row('whatsnew')}{onReplayTour && <SettingsRow icon="compass" hint="A quick walk around the app" label="Replay tour" onClick={onReplayTour} />}{onReplaySetup && <SettingsRow icon="play" hint="Go through the first steps again" label="Replay setup" onClick={onReplaySetup} />}{installRow}<SettingsRow icon="info" label="Version" value={APP_VERSION} /></SettingsGroup>
+        <SettingsGroup title="Help"><SettingsRow icon="info" hint="Guides and answers" label="Help" onClick={openHelp} />{row('whatsnew')}{onReplayTour && <SettingsRow icon="compass" hint="A quick walk around the app" label="Replay tour" onClick={onReplayTour} />}{onReplaySetup && <SettingsRow icon="play" hint="Go through the first steps again" label="Replay setup" onClick={onReplaySetup} />}{installRow}<SettingsRow icon="info" label="Version" value={APP_VERSION} /></SettingsGroup>
         <div className="mt-12"><SettingsGroup><SettingsRow icon="close" hint="Removes everything on this phone" label={PAGE_TITLES.erase} danger onClick={() => setPage('erase')} /></SettingsGroup></div>
       </div>
     </Screen>

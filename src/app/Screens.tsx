@@ -1,3 +1,6 @@
+import { Icon } from '../icons'
+import { useLayoutEffect, useRef } from 'react'
+import { openHelp } from '../lib/help'
 import { m, useReducedMotion } from 'motion/react'
 import { useState, type ReactNode } from 'react'
 import { ProfileDrawer, type DrawerProps } from './ProfileDrawer'
@@ -16,12 +19,11 @@ export function Screen({ id, children }: { id: string; children: ReactNode }) {
 
 export const forceSkeleton = () => typeof location !== 'undefined' && new URLSearchParams(location.search).has('skeleton')
 
-const WORDS = ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten']
 /** "Three to go", "12 to go" or "All done". null when there is nothing scheduled today. */
 export function toGoText(remaining: number, total: number): string | null {
   if (total === 0) return null
   if (remaining === 0) return 'All done'
-  return `${remaining <= 10 ? WORDS[remaining] : remaining} to go`
+  return `${remaining} to go`
 }
 export const greetingWord = (h: number) => (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening')
 
@@ -31,9 +33,26 @@ export function Greeting({ name, remaining, total, hour, ...drawer }: { remainin
   const first = name.trim().split(/\s+/)[0] ?? ''
   const hello = first ? `${greetingWord(hour)}, ${first}` : greetingWord(hour)
   const toGo = toGoText(remaining, total)
+  const line = useRef<HTMLParagraphElement>(null)
+  // "N to go" stays only while the whole line fits.
+  useLayoutEffect(() => {
+    const p = line.current
+    if (!p) return
+    const fit = () => {
+      const extra = p.querySelector('span')
+      if (!extra) return
+      extra.hidden = false
+      extra.hidden = p.scrollWidth > p.clientWidth
+    }
+    fit()
+    void document.fonts?.ready.then(fit)
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  })
   return (
     <div className="flex items-center justify-between pt-3">
-      <p className="on-photo min-w-0 truncate text-sm text-muted">{hello}{toGo && ` · ${toGo}`}</p>
+      <p ref={line} className="on-photo min-w-0 flex-1 truncate text-sm text-muted">{hello}{toGo && <span> · {toGo}</span>}</p>
+      <button type="button" onClick={openHelp} aria-label="Help" className="grid size-12 shrink-0 place-items-center rounded-full"><Icon name="search" /></button>
       <button type="button" data-tour="theme" onClick={() => setOpen(true)} aria-label="Menu" aria-haspopup="dialog" aria-expanded={open}
         className="grid size-12 shrink-0 place-items-center rounded-full">
         {drawer.photo

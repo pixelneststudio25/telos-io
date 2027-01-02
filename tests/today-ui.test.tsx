@@ -15,7 +15,7 @@ import { D, habit, item } from './helpers'
 
 afterEach(() => { cleanup(); vi.useRealTimers() })
 
-const api = (): RowApi => ({ toggle: vi.fn(), complete: vi.fn(), snooze: vi.fn(), setCount: vi.fn(), toggleItem: vi.fn(), start: vi.fn(), pause: vi.fn(), finishTimer: vi.fn(), resetTimer: vi.fn(), skip: vi.fn(), shield: vi.fn(), edit: vi.fn(), tick: vi.fn() })
+const api = (): RowApi => ({ toggle: vi.fn(), complete: vi.fn(), snooze: vi.fn(), setCount: vi.fn(), toggleItem: vi.fn(), start: vi.fn(), pause: vi.fn(), finishTimer: vi.fn(), resetTimer: vi.fn(), skip: vi.fn(), shield: vi.fn(), edit: vi.fn(), tick: vi.fn(), open: vi.fn() })
 function rowOf(h: ReturnType<typeof habit>, logs = [] as Parameters<typeof makeCtx>[0]['logs']) {
   const d = { ...emptyData(), habits: [h], logs }
   return buildDay(d, D.fri, D.fri, makeCtx(d)).rows[0]

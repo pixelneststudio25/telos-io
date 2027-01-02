@@ -25,6 +25,8 @@ export interface RowApi {
   skip: (h: Habit, on: boolean) => void
   shield: (h: Habit, on: boolean) => void
   edit: (h: Habit) => void
+  /** Opens a habit that has its own screen. */
+  open: (h: Habit) => void
   tick: () => void
 }
 
@@ -96,6 +98,11 @@ export const HabitRow = memo(function HabitRow({ row, date, access, api, seconds
   const timerLabel = h.timerMode === 'stopwatch' ? `${clock(seconds)} elapsed` : `${clock(remaining)} left`
   const overdue = isOverdue(row, nowHour, isToday)
   const canSnooze = open && isToday && snoozeHour(row, nowHour) > (effectiveHour(row) ?? -1)
+  // Habits that open something can be tapped anywhere on the card.
+  const tap = h.ritual ? () => api.open(h)
+    : h.type === 'checklist' ? () => setExpanded((e) => !e)
+    : h.type === 'timer' && !done && isToday ? (running ? api.pause : () => api.start(h))
+    : undefined
   const act = (fn: () => void) => () => { setMenu(false); fn() }
 
   const tile = hero ? 'size-[52px] rounded-[18px] text-white' : 'size-10 rounded-[14px]'
@@ -134,16 +141,20 @@ export const HabitRow = memo(function HabitRow({ row, date, access, api, seconds
         className={`relative overflow-hidden rounded-[20px] ${hero ? 'bg-[color-mix(in_srgb,var(--hc)_9%,var(--surface))] [box-shadow:inset_0_0_0_1px_color-mix(in_srgb,var(--hc)_32%,transparent)]' : 'bg-surface'}`}
         style={{ '--hc': `hsl(${h.hue} 62% 46%)` } as React.CSSProperties}>
         <div className="has-[.cc:active]:scale-[0.98] transition-transform duration-150">
-          <div className={`flex items-center ${shell}`}>
+          <div className={`flex items-center ${shell}`} onClick={(e) => {
+            const button = (e.target as HTMLElement).closest('button')
+            if (!locked && tap && (!button || button.dataset.main !== undefined)) tap()
+          }}>
             {!compact && (
               <span aria-hidden="true" className={`grid shrink-0 place-items-center ${tile}`} style={tileStyle}>
                 <Icon name={habitIcon(h.icon)} size={hero ? 26 : 22} />
               </span>
             )}
             {h.type === 'checklist' ? (
-              <button type="button" onClick={() => setExpanded((e) => !e)} aria-expanded={expanded} aria-controls={`items-${h.id}`}
+              <button type="button" data-main aria-expanded={expanded} aria-controls={`items-${h.id}`}
                 className="min-w-0 flex-1 py-1 text-left">{text}<span className="sr-only">{row.checked.length} of {row.items.length} done</span></button>
-            ) : <div className="min-w-0 flex-1 py-1 pr-1">{text}</div>}
+            ) : tap && !locked ? <button type="button" data-main className="min-w-0 flex-1 rounded-control py-1 pr-1 text-left">{text}</button>
+            : <div className="min-w-0 flex-1 py-1 pr-1">{text}</div>}
 
             {h.type === 'done' && <CheckCircle tone="ink" checked={done} disabled={locked} label={done ? `${h.name}, done. Mark not done` : `Mark ${h.name} done`} onToggle={() => api.toggle(h)} />}
 

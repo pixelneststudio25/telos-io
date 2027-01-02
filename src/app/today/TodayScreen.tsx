@@ -142,13 +142,16 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
   const finishRitual = () => {
     if (!ritual) return
     const { habit, date: on } = ritual
-    if (!ctx.log(habit.id, on)?.done) store.toggleDone(habit, on)
-    haptic(settings.haptics, 'success')
-    toast({ message: `${habit.name} done` })
+    if (!ctx.log(habit.id, on)?.done) {
+      store.toggleDone(habit, on)
+      haptic(settings.haptics, 'success')
+      toast({ message: `${habit.name} done` })
+    }
     setRitual(null)
   }
 
   const apiImpl: RowApi = {
+    open: (h) => setRitual({ habit: h, date }),
     toggle: (h) => {
       if (openRitual(h)) return
       const before = store.snapshotLog(h, date)
@@ -204,7 +207,7 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
     toggle: (h) => apiRef.current.toggle(h), complete: (h) => apiRef.current.complete(h), snooze: (h, hr) => apiRef.current.snooze(h, hr),
     setCount: (h, v) => apiRef.current.setCount(h, v), toggleItem: (h, id) => apiRef.current.toggleItem(h, id), start: (h) => apiRef.current.start(h),
     pause: () => apiRef.current.pause(), finishTimer: (h) => apiRef.current.finishTimer(h), resetTimer: (h) => apiRef.current.resetTimer(h),
-    skip: (h, on) => apiRef.current.skip(h, on), shield: (h, on) => apiRef.current.shield(h, on), edit: (h) => apiRef.current.edit(h), tick: () => apiRef.current.tick(),
+    open: (h) => apiRef.current.open(h), skip: (h, on) => apiRef.current.skip(h, on), shield: (h, on) => apiRef.current.shield(h, on), edit: (h) => apiRef.current.edit(h), tick: () => apiRef.current.tick(),
   }), [])
 
   const pieces = date === today ? { label: 'Today' } : { label: relative(date, today) }

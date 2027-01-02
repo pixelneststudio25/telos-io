@@ -13,3 +13,4 @@ Read before building or changing any screen. `tests/ui-rules.test.ts` enforces r
 9. Confirm a finished action, such as copying a link, with a toast. Never with a line of text that can sit off screen. Instructions a person must act on may stay inline.
 10. Before delivering a screen, look at it at 360 px wide, in every state: loading, empty, full and error.
 11. No rectangular focus boxes. See "Focus rings" in CLAUDE.md.
+12. Every new feature ships with its help article in `src/app/help/articles.ts`.

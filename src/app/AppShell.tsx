@@ -62,6 +62,7 @@ import { markNewsSeen, pendingNews } from '../lib/whatsNewSeen'
 import type { WhatsNewEntry } from './you/whatsNew'
 import { runLaunchShortcut } from './shortcuts'
 import { startTour, tourActive } from '../lib/tour'
+import { OPEN_HELP } from '../lib/help'
 const SetupQuestions = lazy(() => import('./christian/SetupQuestions').then((m) => ({ default: m.SetupQuestions })))
 const Tour = lazy(() => import('./tour/Tour').then((m) => ({ default: m.Tour })))
 const QuoteMomentHost = lazy(() => import('./rewards/QuoteMoment'))
@@ -74,6 +75,7 @@ const SPLASH_MIN_MS = 200
 
 captureInvite()
 const LeaguesScreen = lazy(() => import('./leagues/LeaguesScreen').then((m) => ({ default: m.LeaguesScreen })))
+const HelpScreen = lazy(() => import('./help/HelpScreen'))
 const WhatsNewSheet = lazy(() => import('./WhatsNewSheet').then((m) => ({ default: m.WhatsNewSheet })))
 const NOTICE = 'pointer-events-auto flex w-full max-w-[440px] items-center gap-3 rounded-card border border-[var(--line)] bg-surface py-3 pl-4 pr-3 text-sm font-medium text-ink shadow-[var(--shadow-float)]'
 
@@ -335,6 +337,13 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
     }
     return false
   }, [store])
+  const [help, setHelp] = useState(false)
+  useEffect(() => {
+    const show = () => setHelp(true)
+    window.addEventListener(OPEN_HELP, show)
+    return () => window.removeEventListener(OPEN_HELP, show)
+  }, [])
+  const replayTour = () => { startTour({ replay: true }); setTourRun((n) => n + 1); setTourOn(true); setTab('today') }
   useEffect(() => {
     const show = () => setTab('leagues')
     window.addEventListener(OPEN_LEAGUES, show)
@@ -440,7 +449,7 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
               {id === 'habits' && <HabitsScreen startOnPaused={pausedFirst} onOpenedPaused={() => setPausedFirst(false)} onSegment={setHabitsView} store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} onSubpage={setHabitsSub} resetSignal={habitsReset} openHabitId={habitToOpen} onOpenedHabit={() => setHabitToOpen(null)} startOnArchived={archivedFirst} onOpenedArchived={() => setArchivedFirst(false)} startOnSeasons={seasonsFirst} onOpenedSeasons={() => setSeasonsFirst(false)} onCelebrating={setMilestoneOpen} />}
               {id === 'progress' && <ProgressScreen goTo={setTab} progress={progress} todayLabel={todayLabel} data={live} today={todayKey} onOpenHabit={(id) => { setHabitToOpen(id); setTab('habits') }} store={store} openChallengeId={challengeToOpen} onOpenedChallenge={() => setChallengeToOpen(null)} />}
               {id === 'leagues' && <Suspense fallback={null}><LeaguesScreen /></Suspense>}
-              {id === 'you' && <YouScreen openAccount={openAccount} onOpenedAccount={() => setOpenAccount(false)} store={store} progress={progress} onOpenSeasons={() => { setSeasonsFirst(true); setTab('habits') }} onOpenArchived={() => { setArchivedFirst(true); setTab('habits') }} onReplaySetup={() => setReplaying(true)} onReplayTour={() => { startTour({ replay: true }); setTourRun((n) => n + 1); setTourOn(true); setTab('today') }} />}
+              {id === 'you' && <YouScreen openAccount={openAccount} onOpenedAccount={() => setOpenAccount(false)} store={store} progress={progress} onOpenSeasons={() => { setSeasonsFirst(true); setTab('habits') }} onOpenArchived={() => { setArchivedFirst(true); setTab('habits') }} onReplaySetup={() => setReplaying(true)} onReplayTour={replayTour} />}
             </div>
           </Activity>
         ))}
@@ -470,6 +479,8 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
         else openAdd()
       }} />
       {import.meta.env.DEV && <Sheet open={testToolsOpen} onClose={() => setTestToolsOpen(false)} title="Test data" footer={<button type="button" onClick={() => setTestToolsOpen(false)} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink">Close</button>}><TestTools store={store} onDone={() => setTestToolsOpen(false)} /></Sheet>}
+      {help && <Suspense fallback={null}><HelpScreen leagues={signInConfigured() && settings.reward !== 'quiet'} faith={settings.christian === true} onClose={() => setHelp(false)}
+        onTour={() => { setHelp(false); replayTour() }} onGo={(t) => { setHelp(false); if (t.page) setYouTarget(t.page); setTab(t.tab) }} /></Suspense>}
       {replaying && <Suspense fallback={null}><OnboardingFlow store={store} mode="replay" onClose={() => setReplaying(false)} /></Suspense>}
       {hasOpenedAdd && <Suspense fallback={null}><AddHabitSheet open={adding} onClose={closeAdd} store={store} habit={editing ? live.habits.find((h) => h.id === editing) ?? null : null} onViewHabits={() => setTab('habits')} initialSeasonId={temporarySeasonId} /></Suspense>}
     </>
