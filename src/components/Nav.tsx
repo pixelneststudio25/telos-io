@@ -24,7 +24,7 @@ export function Nav({ active, onChange, leagues = false }: { active: TabId; onCh
           return (
             <li key={t.id} className="relative">
               {on && <m.span layoutId="nav-indicator" transition={spring.snappy} className="absolute inset-x-0 top-0 h-[3px] bg-accent" />}
-              <button onClick={() => onChange(t.id)} aria-current={on ? 'page' : undefined}
+              <button data-tour={`tab-${t.id}`} onClick={() => onChange(t.id)} aria-current={on ? 'page' : undefined}
                 className={`flex h-full w-full flex-col items-center justify-center gap-0.5 text-xs leading-4 ${on ? 'font-medium text-accent' : 'text-muted'}`}>
                 {t.id === 'you' && photo
                   ? <img src={photo} alt="" className={`size-6 rounded-full ${on ? 'ring-2 ring-accent' : ''}`} />

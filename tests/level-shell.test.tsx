@@ -84,7 +84,7 @@ describe('the level-up pill inside the app', () => {
   it('waits while a tour mark is on screen, and marks nothing meanwhile', async () => {
     await seed(); startTour()
     render(<AppShell />)
-    await screen.findByRole('heading', { name: 'Tap the circle' }, { timeout: 6000 })
+    await screen.findByRole('heading', { name: 'Your day starts here' }, { timeout: 6000 })
     await new Promise((r) => setTimeout(r, 2600))
     expect(pill()).toBeNull()
     expect((await stored())?.levelSeen).toBe(0)

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { INSTALL_DISMISS_KEY, resetInstallForTests, startInstallCapture } from '../src/lib/install'
 import { AppShell } from '../src/app/AppShell'
 import { resetSessionPromptForTests, sessionPromptFree } from '../src/lib/sessionPrompt'
-import { TOUR_KEY, completeTourStep, readTour, startTour } from '../src/lib/tour'
+import { TOUR_KEY, readTour, startTour } from '../src/lib/tour'
 import { TelosDB, replaceAll } from '../src/state/db'
 import { dataWith, habit } from './helpers'
 
@@ -32,9 +32,7 @@ describe('the app tour inside the app', () => {
   it('shows the first mark on Today after setup, and the install offer has to wait', async () => {
     await seed(); startTour()
     render(<AppShell />)
-    expect(await screen.findByRole('heading', { name: 'Tap the circle' }, { timeout: 5000 })).toBeTruthy()
-    // It points at the real habit row.
-    expect(document.querySelector('[data-tour="complete"]')?.getAttribute('data-habit')).toBe('w')
+    expect(await screen.findByRole('heading', { name: 'Your day starts here' }, { timeout: 5000 })).toBeTruthy()
     expect(sessionPromptFree()).toBe(false)
   })
   it('does not run for someone who never started a tour (people who already use Telos)', async () => {
@@ -45,16 +43,14 @@ describe('the app tour inside the app', () => {
     expect(screen.queryByTestId('tour-card')).toBeNull()
     expect(sessionPromptFree()).toBe(true)
   })
-  it('moves on to Add after the first habit is done', async () => {
+  it('Next moves to the next tab', async () => {
     await seed(); startTour()
     render(<AppShell />)
-    await screen.findByRole('heading', { name: 'Tap the circle' }, { timeout: 5000 })
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Mark Water done' }))
-    await waitFor(() => expect(readTour()?.done).toEqual(['complete']))
-    // The first completion on a one-habit day is also a first perfect day: that sheet comes first, and the tour never covers a sheet.
-    fireEvent.click(await screen.findByRole('button', { name: 'Nice' }, { timeout: 9000 }))
-    expect(await screen.findByRole('heading', { name: 'Add anything else' }, { timeout: 5000 })).toBeTruthy()
-  }, 20000)
+    await screen.findByRole('heading', { name: 'Your day starts here' }, { timeout: 5000 })
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Next' }))
+    expect(await screen.findByRole('heading', { name: 'All your habits' }, { timeout: 5000 })).toBeTruthy()
+  }, 15000)
   it('Replay tour in About starts it again from Today', async () => {
     await seed()
     render(<AppShell />)
@@ -62,13 +58,13 @@ describe('the app tour inside the app', () => {
     expect(localStorage.getItem(TOUR_KEY)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'You' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Replay tour' }))
-    expect(readTour()).toEqual({ active: true, done: [], replay: true })
-    expect(await screen.findByRole('heading', { name: 'Tap the circle' }, { timeout: 5000 })).toBeTruthy()
+    expect(readTour()).toEqual({ active: true, at: 0, replay: true })
+    expect(await screen.findByRole('heading', { name: 'Your day starts here' }, { timeout: 5000 })).toBeTruthy()
   }, 15000)
   it('Skip tour ends it and it stays gone after a reload', async () => {
     await seed(); startTour()
     const first = render(<AppShell />)
-    fireEvent.click(await screen.findByRole('button', { name: 'Skip tour' }, { timeout: 5000 }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Skip' }, { timeout: 5000 }))
     await waitFor(() => expect(screen.queryByTestId('tour-card')).toBeNull())
     expect(readTour()?.active).toBe(false)
     first.unmount()
@@ -99,13 +95,13 @@ describe('the app tour and the install offer', () => {
     expect(await screen.findByTestId('install-prompt', {}, { timeout: 4000 })).toBeTruthy()
   }, 15000)
 
-  it('a mark that is on screen holds the install offer back, and the offer does not claim the session', async () => {
-    await twoHabits(); startTour(); completeTourStep('complete')
+  it('a mark that is on screen holds the install offer back, because the tour has the session', async () => {
+    await twoHabits(); startTour()
     render(<AppShell />)
-    await screen.findByRole('heading', { name: 'Add anything else' }, { timeout: 5000 })
+    await screen.findByRole('heading', { name: 'Your day starts here' }, { timeout: 5000 })
     fireEvent.click(screen.getByRole('checkbox', { name: 'Mark Water done' }))
     await new Promise((r) => setTimeout(r, 2600))
     expect(screen.queryByTestId('install-prompt')).toBeNull()
-    expect(sessionPromptFree()).toBe(true)
+    expect(sessionPromptFree()).toBe(false)
   }, 15000)
 })

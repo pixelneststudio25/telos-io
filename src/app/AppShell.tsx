@@ -65,6 +65,8 @@ import { startTour, tourActive } from '../lib/tour'
 import { OPEN_HELP } from '../lib/help'
 const SetupQuestions = lazy(() => import('./christian/SetupQuestions').then((m) => ({ default: m.SetupQuestions })))
 const Tour = lazy(() => import('./tour/Tour').then((m) => ({ default: m.Tour })))
+const Spotlight = lazy(() => import('./tour/Tour').then((m) => ({ default: m.Spotlight })))
+const OFFER_KEY = 'telos.tourOffered'
 const QuoteMomentHost = lazy(() => import('./rewards/QuoteMoment'))
 const Moment = lazy(() => import('../components/Moment').then((m) => ({ default: m.Moment })))
 const BadgeCeremony = lazy(() => import('./rewards/BadgeCeremony').then((m) => ({ default: m.BadgeCeremony })))
@@ -343,6 +345,11 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
     window.addEventListener(OPEN_HELP, show)
     return () => window.removeEventListener(OPEN_HELP, show)
   }, [])
+  const [showing, setShowing] = useState<string | null>(null)
+  const stopShowing = useCallback(() => setShowing(null), [])
+  /** People from before this tour are asked once. */
+  const [offer, setOffer] = useState(() => { try { return !localStorage.getItem(OFFER_KEY) && !tourActive() } catch { return false } })
+  const answerOffer = (yes: boolean) => { try { localStorage.setItem(OFFER_KEY, '1') } catch { /* storage unavailable */ } setOffer(false); if (yes) replayTour() }
   const replayTour = () => { startTour({ replay: true }); setTourRun((n) => n + 1); setTourOn(true); setTab('today') }
   useEffect(() => {
     const show = () => setTab('leagues')
@@ -468,7 +475,12 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
       {settings.reward !== 'quiet' && <Suspense fallback={null}><QuoteMomentHost data={live} today={todayKey} perfect={todayView.total > 0 && todayView.done >= todayView.total} blocked={rewardBlocked || !!ceremony?.open || !!levelUp} rewardFirst={maybeCelebrate} ready={rewardsReady} /></Suspense>}
       {ceremony && settings.reward !== 'quiet' && <Suspense fallback={null}><BadgeCeremony open={ceremony.open} plan={ceremony.plan} reward={settings.reward} haptics={settings.haptics} sound={settings.sound} userName={settings.name.trim() || undefined} onClose={closeCeremony} onSeeAll={() => { closeCeremony(); setTab('progress') }} /></Suspense>}
       {(asking || pickingFaith) && <Suspense fallback={asking ? <div className="fixed inset-0 z-[70] bg-[var(--bg)]" /> : null}><SetupQuestions store={store} onlyHabits={!asking} onDone={() => setPickingFaith(false)} /></Suspense>}
-      {tourOn && !asking && <Suspense fallback={null}><Tour key={tourRun} screen={tab === 'leagues' ? 'progress' : tab} doneToday={todayView.done} adding={adding} reward={settings.reward} blocked={replaying} onVisible={setTourShowing} onEnd={() => { setTourOn(false); setTourShowing(false) }} /></Suspense>}
+      {tourOn && !asking && <Suspense fallback={null}><Tour key={tourRun} screen={tab} leagues={signInConfigured() && settings.reward !== 'quiet'} onTab={setTab} blocked={replaying} onVisible={setTourShowing} onEnd={() => { setTourOn(false); setTourShowing(false); try { localStorage.setItem(OFFER_KEY, '1') } catch { /* storage unavailable */ } }} /></Suspense>}
+      {showing && <Suspense fallback={null}><Spotlight anchor={showing} label="Here it is" onEscape={stopShowing}><button type="button" className="btn btn-primary mt-3 min-h-12 w-full" onClick={stopShowing}>Got it</button></Spotlight></Suspense>}
+      {offer && onboarded && !tourOn && !replaying && !help && tab === 'today' && <div role="region" aria-label="New tour" className="fixed inset-x-4 bottom-[calc(var(--bottom-space)+92px)] z-30 mx-auto max-w-[420px] rounded-[18px] bg-surface p-4 shadow-[var(--shadow-float)]">
+        <p className="font-semibold">A new, quicker tour</p><p className="text-sm text-muted">See what’s where in under a minute.</p>
+        <div className="mt-2 flex gap-2"><button type="button" className="btn btn-primary min-h-12 flex-1" onClick={() => answerOffer(true)}>Start tour</button><button type="button" className="btn btn-secondary min-h-12 flex-1" onClick={() => answerOffer(false)}>Not now</button></div>
+      </div>}
       {choosing && tab === 'today' && <AddMenu side={settings.addSide} onClose={() => setChoosing(false)}
         onHabit={() => { setChoosing(false); openAdd() }} onTask={() => { setChoosing(false); window.dispatchEvent(new Event('telos:new-task')) }} />}
       <Fab hidden={inner || dir === 'down' || tab === 'progress' || tab === 'leagues' || tab === 'you' || (tab === 'habits' && habitsSub)} open={adding || choosing} side={settings.addSide} label={tab === 'today' ? 'Add' : 'Add habit'} onClick={() => {
@@ -480,7 +492,7 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
       }} />
       {import.meta.env.DEV && <Sheet open={testToolsOpen} onClose={() => setTestToolsOpen(false)} title="Test data" footer={<button type="button" onClick={() => setTestToolsOpen(false)} className="h-14 w-full rounded-control bg-ink font-semibold text-on-ink">Close</button>}><TestTools store={store} onDone={() => setTestToolsOpen(false)} /></Sheet>}
       {help && <Suspense fallback={null}><HelpScreen store={store} leagues={signInConfigured() && settings.reward !== 'quiet'} faith={settings.christian === true} onClose={() => setHelp(false)}
-        onTour={() => { setHelp(false); replayTour() }} onGo={(t) => { setHelp(false); if (t.page) setYouTarget(t.page); setTab(t.tab) }} /></Suspense>}
+        onTour={() => { setHelp(false); replayTour() }} onShow={(t, anchor) => { setHelp(false); setTab(t); setShowing(anchor) }} onGo={(t) => { setHelp(false); if (t.page) setYouTarget(t.page); setTab(t.tab) }} /></Suspense>}
       {replaying && <Suspense fallback={null}><OnboardingFlow store={store} mode="replay" onClose={() => setReplaying(false)} /></Suspense>}
       {hasOpenedAdd && <Suspense fallback={null}><AddHabitSheet open={adding} onClose={closeAdd} store={store} habit={editing ? live.habits.find((h) => h.id === editing) ?? null : null} onViewHabits={() => setTab('habits')} initialSeasonId={temporarySeasonId} /></Suspense>}
     </>

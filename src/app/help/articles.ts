@@ -84,3 +84,9 @@ export function search(list: Article[], query: string): Article[] {
     return { x, score: hits * 2 >= asked.length ? score : 0 }
   }).filter((r) => r.score).sort((a, b) => b.score - a.score).map((r) => r.x)
 }
+
+/** Guides that can point at the exact control: the tab, then the control's data-tour name. */
+export const SHOW: Record<string, [TabId, string]> = {
+  reminder: ['you', 'reminders'], on: ['you', 'reminders'], test: ['you', 'reminders'], add: ['today', 'add'], task: ['today', 'add'],
+  look: ['today', 'theme'], mode: ['today', 'theme'], challenge: ['progress', 'challenges'], bulk: ['habits', 'select'],
+}

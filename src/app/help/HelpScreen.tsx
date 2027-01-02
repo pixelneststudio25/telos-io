@@ -6,7 +6,8 @@ declare const __BUILD_DATE__: string
 import { useBackLayer } from '../../lib/backstack'
 import { isNative } from '../../lib/native'
 import { APP_VERSION } from '../../lib/version'
-import { ARTICLES, TOPICS, near, search, words, type Article, type Topic } from './articles'
+import { Practice } from './Practice'
+import { ARTICLES, SHOW, TOPICS, near, search, words, type Article, type Topic } from './articles'
 import { haptic } from '../../lib/haptics'
 import './help.css'
 import { FIXABLE, FixIt } from './FixIt'
@@ -33,10 +34,11 @@ const EMAIL = 'daniel@pixelnestdev.com'
 const device = () => (isNative() ? 'Android app' : /android/i.test(navigator.userAgent) ? 'Android browser' : /iphone|ipad/i.test(navigator.userAgent) ? 'iPhone or iPad browser' : 'Computer browser')
 const row = 'flex min-h-13 w-full items-center justify-between gap-3 rounded-[14px] bg-surface px-4 py-2 text-left text-[15px] font-medium'
 
-export default function HelpScreen({ store, leagues, faith, onClose, onGo, onTour }: { store: Store; leagues: boolean; faith: boolean; onClose: () => void; onGo: (t: NonNullable<Article['target']>) => void; onTour: () => void }) {
+export default function HelpScreen({ store, leagues, faith, onClose, onGo, onTour, onShow }: { store: Store; leagues: boolean; faith: boolean; onClose: () => void; onGo: (t: NonNullable<Article['target']>) => void; onTour: () => void; onShow: (tab: NonNullable<Article['target']>['tab'], anchor: string) => void }) {
   const [query, setQuery] = useState('')
   const [topic, setTopic] = useState<Topic | null>(null)
   const [open, setOpen] = useState<Article | null>(null)
+  const [trying, setTrying] = useState(false)
   const [helped, setHelped] = useState<boolean | null>(null)
   const [from, setFrom] = useState('inset(0 round 0)')
   const toast = useToast()
@@ -48,7 +50,7 @@ export default function HelpScreen({ store, leagues, faith, onClose, onGo, onTou
   const asked = words(query)
   const found = query.trim() ? search(all, query).slice(0, 6) : null
   const report = `mailto:${EMAIL}?subject=Telos%20problem&body=${encodeURIComponent(`\n\nVersion ${APP_VERSION} (${__BUILD_DATE__})\n${device()}`)}`
-  const show = (x: Article) => { haptic(true); setHelped(null); setFrom('inset(0 round 0)'); setOpen(x) }
+  const show = (x: Article) => { haptic(true); setHelped(null); setTrying(false); setFrom('inset(0 round 0)'); setOpen(x) }
   const back = open ? () => setOpen(null) : topic ? () => setTopic(null) : onClose
   const icon = (t: Topic) => <span className="help-icon"><Icon name={TOPICS.find(([n]) => n === t)![1]} size={18} /></span>
   const mark = (title: string) => title.split(' ').map((w, i) => <Fragment key={i}>{i > 0 && ' '}{words(w).some((b) => asked.some((q) => near(q, b))) ? <mark>{w}</mark> : w}</Fragment>)
@@ -70,10 +72,11 @@ export default function HelpScreen({ store, leagues, faith, onClose, onGo, onTou
       </header>
       <div className="mx-auto max-w-[440px] px-5">
         {open ? <>
-          {open.demo && <div className={`help-demo help-demo-${open.demo}`} aria-hidden="true"><div><span /> Practice habit</div><i /></div>}
+          {open.demo && (trying ? <Practice /> : <><div className={`help-demo help-demo-${open.demo}`} aria-hidden="true"><div><span /> Practice habit</div><i /></div><button type="button" className="btn btn-secondary mt-3 min-h-12 w-full" onClick={() => setTrying(true)}>Try it yourself</button></>)}
           {FIXABLE.includes(open.id) && <FixIt id={open.id} store={store} />}
           <ol className="mt-4 grid gap-2">{open.steps.map((s, i) => <li key={s} className="help-in flex gap-3 rounded-[14px] bg-surface p-4 leading-6" style={{ animationDelay: `${i * 90}ms` }}><b className="help-icon">{i + 1}</b>{s}</li>)}</ol>
           {open.target && <button type="button" className="btn btn-primary mt-4 min-h-13 w-full" onClick={() => onGo(open.target!)}>Take me there</button>}
+          {SHOW[open.id] && <button type="button" className="btn btn-secondary mt-2 min-h-13 w-full" onClick={() => onShow(...SHOW[open.id]!)}>Show me</button>}
           {title('Did this help?')}
           {helped === null ? <div className="grid grid-cols-2 gap-2">{[true, false].map((y) => <button key={String(y)} type="button" className={row} onClick={() => { haptic(true, 'success'); setHelped(y) }}>{y ? 'Yes' : 'Not yet'}</button>)}</div>
             : <p className="help-in text-muted" role="status">{helped ? 'Glad it helped. Onward.' : 'Try a related question, or email us.'}</p>}
