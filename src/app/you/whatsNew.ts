@@ -12,6 +12,7 @@ export interface WhatsNewEntry {
 
 /** Newest first. Plain statements of what changed for the person. */
 export const WHATS_NEW: WhatsNewEntry[] = [
+  { id: '2027-01-02', date: '2 January 2027', title: 'Base camp, your help space', points: ['Tap the search button on Today and ask in your own words.', 'A new Auto theme turns dark from 7 pm to 6 am.'] },
   {
     id: '2026-12-31', date: '31 December 2026', title: 'Friend leagues',
     points: [

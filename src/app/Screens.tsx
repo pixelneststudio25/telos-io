@@ -28,6 +28,8 @@ export function toGoText(remaining: number, total: number): string | null {
 export const greetingWord = (h: number) => (h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening')
 
 /** Greeting row: one muted line on the left, and the person's picture on the right, which opens the side panel. */
+const unseenHelp = () => { try { return !localStorage.getItem('telos.helpSeen') } catch { return false } }
+
 export function Greeting({ name, remaining, total, hour, ...drawer }: { remaining: number; total: number; hour: number } & DrawerProps) {
   const [open, setOpen] = useState(false)
   const first = name.trim().split(/\s+/)[0] ?? ''
@@ -52,7 +54,7 @@ export function Greeting({ name, remaining, total, hour, ...drawer }: { remainin
   return (
     <div className="flex items-center justify-between pt-3">
       <p ref={line} className="on-photo min-w-0 flex-1 truncate text-sm text-muted">{hello}{toGo && <span> · {toGo}</span>}</p>
-      <button type="button" onClick={openHelp} aria-label="Help" className="on-photo mr-3 grid size-11 shrink-0 place-items-center rounded-full border border-[color-mix(in_srgb,var(--ink)_22%,transparent)] bg-[color-mix(in_srgb,var(--ink)_10%,transparent)] backdrop-blur-md transition-transform duration-200 hover:scale-105 active:scale-95 motion-reduce:transform-none"><Icon name="search" size={20} /></button>
+      <button type="button" onClick={() => { try { localStorage.setItem('telos.helpSeen', '1') } catch { /* storage unavailable */ } openHelp() }} aria-label="Help" className="on-photo relative mr-3 grid size-11 shrink-0 place-items-center rounded-full border border-[color-mix(in_srgb,var(--ink)_22%,transparent)] bg-[color-mix(in_srgb,var(--ink)_10%,transparent)] backdrop-blur-md transition-transform duration-200 hover:scale-105 active:scale-95 motion-reduce:transform-none"><Icon name="search" size={20} />{unseenHelp() && <span aria-hidden="true" className="absolute right-0.5 top-0.5 size-2.5 rounded-full bg-gold" />}</button>
       <button type="button" data-tour="theme" onClick={() => setOpen(true)} aria-label="Menu" aria-haspopup="dialog" aria-expanded={open}
         className="grid size-12 shrink-0 place-items-center rounded-full">
         {drawer.photo

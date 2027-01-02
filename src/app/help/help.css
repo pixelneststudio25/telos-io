@@ -1,0 +1,18 @@
+.help-head { position: relative; display: flex; align-items: flex-end; padding-bottom: 44px; color: #fff; background-size: cover; background-position: center; isolation: isolate; }
+.help-head::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: linear-gradient(rgb(6 12 26 / .3), rgb(6 12 26 / .8)); }
+.help-tile { display: flex; align-items: flex-end; gap: 8px; height: 104px; padding: 10px 12px; border-radius: 14px; color: #fff; font-size: 15px; font-weight: 600; text-align: left; background-size: cover; background-position: center; box-shadow: inset 0 -60px 40px -20px rgb(6 12 26 / .85); }
+.help-icon { display: grid; flex: none; width: 30px; height: 30px; place-items: center; border-radius: 50%; color: var(--accent-text); background: var(--tint); }
+.help-in { animation: help-in .35s ease backwards; transition: transform .12s; }
+button.help-in:active { transform: scale(.97); }
+.help-grow { animation: help-grow .4s ease; }
+.help-demo { position: relative; margin-top: 16px; }
+.help-demo div { display: flex; gap: 12px; align-items: center; padding: 16px; border-radius: 14px; background: var(--surface); }
+.help-demo span { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--accent); }
+.help-demo i { position: absolute; left: 40%; top: 18px; width: 30px; height: 30px; border-radius: 50%; background: color-mix(in srgb, var(--gold) 60%, transparent); }
+.help-demo-swipe div, .help-demo-swipe i { animation: help-swipe 2.4s ease infinite; }
+.help-demo-hold i { animation: help-hold 2s ease infinite; }
+@keyframes help-in { from { opacity: 0; transform: translateY(10px); } }
+@keyframes help-grow { from { clip-path: var(--from); } to { clip-path: inset(0 round 0); } }
+@keyframes help-swipe { 30%, 65% { transform: translateX(48px); } }
+@keyframes help-hold { 35%, 70% { transform: scale(1.7); opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .help-in, .help-grow, .help-demo div, .help-demo i { animation: none !important; transition: none; } }
