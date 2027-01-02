@@ -37,7 +37,7 @@ describe('Setup hands over to the app tour', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'No reminders' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Start Telos' }))
     await waitFor(() => expect(s.getSnapshot().data.settings.onboarded).toBe(true))
-    expect(readTour()).toEqual({ active: true, at: 0 })
+    expect(readTour()).toEqual({ active: true, at: 0, tips: [] })
   })
   it('does not start it for Replay setup', async () => {
     const s = await store(dataWith({ habits: [habit()], settings: { ...dataWith().settings, onboarded: true } }))

@@ -2,8 +2,12 @@ import { useEffect, useId, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useBackLayer } from '../../lib/backstack'
 import { claimSessionPrompt } from '../../lib/sessionPrompt'
-import { goToStep, readTour, skipTour } from '../../lib/tour'
-import { tourSteps, type TourScreen, type TourStep } from '../../lib/tourSteps'
+import { goToStep, readTour, seeTip, skipTour, tipDue, turnOffTips } from '../../lib/tour'
+import { FIRST_TOUR, TIPS, type TourScreen, type TourStep } from '../../lib/tourSteps'
+import dawn from '../../assets/onboarding/dawn.webp'
+import trail from '../../assets/onboarding/trailhead.webp'
+import camp from '../../assets/onboarding/camp.webp'
+import './tour.css'
 import { Practice } from '../help/Practice'
 
 export const SETTLE_MS = 500
@@ -60,10 +64,13 @@ function useSheetOpen(): boolean {
   return open
 }
 
-interface SpotProps { anchor: string; label: string; children: React.ReactNode; onEscape: () => void }
+interface SpotProps { anchor: string; label: string; art?: string; children: React.ReactNode; onEscape: () => void }
 
-/** Dims the screen around one control. Touches are held, so looking never changes anything. */
-export function Spotlight({ anchor, label, children, onEscape }: SpotProps) {
+/** Room between the card and the control, for the arrow. */
+const GAP = 64
+
+/** Dims the screen, leaves one control in a soft light and draws an arrow to it. Touches are held, so looking changes nothing. */
+export function Spotlight({ anchor, label, art, children, onEscape }: SpotProps) {
   const id = useId()
   const box = useAnchorBox(anchor, true)
   useBackLayer(true, onEscape)
@@ -76,66 +83,96 @@ export function Spotlight({ anchor, label, children, onEscape }: SpotProps) {
     document.addEventListener('keydown', key)
     return () => document.removeEventListener('keydown', key)
   }, [onEscape])
-  const vh = window.innerHeight
+  const vh = window.innerHeight, vw = window.innerWidth
   const low = !!box && box.top + box.height / 2 > vh / 2
-  // Without a control to point at, the card still shows, so nobody gets stuck.
-  const place = !box ? { top: vh * 0.3 } : low ? { bottom: vh - box.top + PAD + 12 } : { top: box.top + box.height + PAD + 12 }
+  const place = !box ? { top: vh * 0.3 } : low ? { bottom: vh - box.top + GAP } : { top: box.top + box.height + GAP }
+  // The arrow leaves the card near the middle and lands just short of the control.
+  const tipX = box ? box.left + box.width / 2 : 0
+  const tipY = box ? (low ? box.top - 8 : box.top + box.height + 8) : 0
+  const fromX = vw / 2 + (tipX > vw / 2 ? -20 : 20)
+  const fromY = box ? (low ? box.top - GAP + 2 : box.top + box.height + GAP - 2) : 0
+  const midY = (fromY + tipY) / 2
+  const d = `M${fromX} ${fromY} C ${fromX} ${midY}, ${tipX} ${fromY}, ${tipX} ${tipY}`
+  const head = low ? -9 : 9
   return createPortal(
     <div data-testid="tour" className="fixed inset-0 z-[45] overflow-hidden">
-      <div aria-hidden="true" className="absolute rounded-[20px] border-2 border-gold transition-all duration-300 motion-reduce:transition-none"
-        style={{ ...(box ? { top: box.top - PAD, left: box.left - PAD, width: box.width + PAD * 2, height: box.height + PAD * 2 } : { top: -10, left: -10, width: 0, height: 0 }), boxShadow: '0 0 0 9999px rgb(6 12 28 / 0.68)' }} />
-      <section role="dialog" aria-labelledby={id} data-testid="tour-card" style={place}
-        className="fixed left-1/2 max-h-[70vh] w-[min(calc(100vw-32px),360px)] -translate-x-1/2 overflow-y-auto rounded-[18px] bg-surface p-4 shadow-[var(--shadow-float)]">
-        <h2 id={id} className="serif text-[20px] leading-7">{label}</h2>
-        {children}
+      <div aria-hidden="true" className="tour-light"
+        style={box ? { top: box.top - PAD, left: box.left - PAD, width: box.width + PAD * 2, height: box.height + PAD * 2 } : { top: -40, left: -40, width: 0, height: 0 }} />
+      {box && <svg key={`${tipX}:${tipY}`} aria-hidden="true" className="tour-arrow" width={vw} height={vh}>
+        <path d={d} pathLength={1} />
+        <path className="tour-head" d={`M${tipX - 7} ${tipY - head} L${tipX} ${tipY} L${tipX + 7} ${tipY - head}`} />
+      </svg>}
+      <section role="dialog" aria-labelledby={id} data-testid="tour-card" style={place} className="tour-card">
+        {art && <div aria-hidden="true" className="tour-art" style={{ backgroundImage: `url(${art})` }} />}
+        <div className="p-4">
+          <h2 id={id} className="serif text-[20px] leading-7">{label}</h2>
+          {children}
+        </div>
       </section>
     </div>, document.body)
 }
 
+const ART = [dawn, trail, camp]
+
 export interface TourProps {
   screen: TourScreen
-  leagues: boolean
-  onTab: (t: TourScreen) => void
-  /** Something full-screen is open, such as Replay setup. */
+  /** Something full-screen is open. */
   blocked?: boolean
   onVisible?: (visible: boolean) => void
   onEnd?: () => void
   settleMs?: number
 }
 
-export function Tour({ screen, leagues, onTab, blocked = false, onVisible, onEnd, settleMs = SETTLE_MS }: TourProps) {
-  const steps = tourSteps(leagues)
-  const [at, setAt] = useState(() => Math.min(readTour()?.at ?? 0, steps.length - 1))
-  const [replay] = useState(() => !!readTour()?.replay)
+/** One tab tip per visit to the app. */
+let tipShown = false
+export const resetTipForTests = () => { tipShown = false }
+
+export function Tour({ screen, blocked = false, onVisible, onEnd, settleMs = SETTLE_MS }: TourProps) {
+  const [state, setState] = useState(readTour)
+  const [at, setAt] = useState(() => Math.min(readTour()?.at ?? 0, FIRST_TOUR.length - 1))
   const [ready, setReady] = useState(false)
   const [trying, setTrying] = useState(false)
-  const step: TourStep = steps[at]!
-
-  useEffect(() => { onTab(step.screen) }, [at]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    // The first mark takes the session, so the install offer waits for the next visit.
-    const t = setTimeout(() => { if (!replay) claimSessionPrompt(); setReady(true) }, settleMs)
-    return () => clearTimeout(t)
-  }, [replay, settleMs])
+  const [tip, setTip] = useState<TourStep | null>(null)
   const sheetOpen = useSheetOpen()
-  const visible = ready && !blocked && !sheetOpen && screen === step.screen
+  const first = !!state?.active
+
+  useEffect(() => {
+    setReady(false); setTip(null); setTrying(false)
+    const t = setTimeout(() => setReady(true), settleMs)
+    return () => clearTimeout(t)
+  }, [screen, settleMs])
+  // A tab tip waits until its control is on screen.
+  useEffect(() => {
+    const next = TIPS[screen]
+    if (first || !ready || !next || tipShown || blocked || sheetOpen || !tipDue(screen)) return
+    const t = setInterval(() => { if (measure(next.anchor)) { tipShown = true; setTip(next); clearInterval(t) } }, 200)
+    return () => clearInterval(t)
+  }, [first, ready, screen, blocked, sheetOpen])
+
+  const step = first ? (screen === 'today' ? FIRST_TOUR[at] : undefined) : tip?.screen === screen ? tip : undefined
+  const visible = ready && !blocked && !sheetOpen && !!step
+  useEffect(() => { if (visible && first && !state?.replay) claimSessionPrompt() }, [visible, first, state?.replay])
   useEffect(() => { onVisible?.(visible) }, [visible, onVisible])
   useEffect(() => () => onVisible?.(false), [onVisible])
+  if (!visible || !step) return null
 
   const go = (n: number) => { setTrying(false); goToStep(n); setAt(n) }
-  const end = () => { skipTour(); onVisible?.(false); onEnd?.() }
-  if (!visible) return null
-  const last = at === steps.length - 1
+  const end = () => {
+    if (first) { skipTour(); setState(readTour()) } else { seeTip(screen); setTip(null) }
+    onVisible?.(false); onEnd?.()
+  }
+  const last = !first || at === FIRST_TOUR.length - 1
   return (
-    <Spotlight anchor={step.anchor} label={step.title} onEscape={at ? () => go(at - 1) : end}>
-      <p className="text-xs font-semibold text-accent-text" aria-live="polite">{at + 1} of {steps.length}</p>
-      <p className="mt-1 text-[15px] leading-6 text-muted">{step.body}</p>
+    <Spotlight anchor={step.anchor} label={step.title} art={trying ? undefined : ART[first ? at : 0]} onEscape={first && at ? () => go(at - 1) : end}>
+      {first && <p className="mt-1 flex gap-1.5" role="status" aria-label={`Step ${at + 1} of ${FIRST_TOUR.length}`}>{FIRST_TOUR.map((s, i) => <span key={s.anchor} className={`h-1.5 rounded-full transition-all ${i === at ? 'w-5 bg-accent' : 'w-1.5 bg-[color-mix(in_srgb,var(--muted)_35%,transparent)]'}`} />)}</p>}
+      <p className="mt-2 text-[15px] leading-6 text-muted">{step.body}</p>
       {trying && <Practice />}
       <div className="mt-3 flex items-center gap-1">
-        {at > 0 && <button type="button" className={quiet} onClick={() => go(at - 1)}>Back</button>}
-        {!last && <button type="button" className={quiet} onClick={end}>Skip</button>}
+        {first && at > 0 && <button type="button" className={quiet} onClick={() => go(at - 1)}>Back</button>}
+        {first && !last && <button type="button" className={quiet} onClick={end}>Skip</button>}
+        {!first && <button type="button" className={quiet} onClick={() => { turnOffTips(); setTip(null); onVisible?.(false); onEnd?.() }}>Turn off tips</button>}
         {step.practice && !trying && <button type="button" className={quiet} onClick={() => setTrying(true)}>Try it</button>}
-        <button type="button" className="btn btn-primary ml-auto min-h-12 shrink-0 px-4" onClick={() => (last ? end() : go(at + 1))}>{last ? 'Finish' : 'Next'}</button>
+        <button type="button" className="btn btn-primary ml-auto min-h-12 shrink-0 px-4" onClick={() => (last ? end() : go(at + 1))}>{last ? 'Got it' : 'Next'}</button>
       </div>
     </Spotlight>
   )

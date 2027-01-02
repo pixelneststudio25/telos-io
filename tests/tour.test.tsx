@@ -1,57 +1,67 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { Tour, type TourProps } from '../src/app/tour/Tour'
-import { readTour, skipTour, startTour } from '../src/lib/tour'
-import { tourSteps } from '../src/lib/tourSteps'
+import { Tour, resetTipForTests, type TourProps } from '../src/app/tour/Tour'
+import { readTour, skipTour, startTour, tipDue } from '../src/lib/tour'
+import { FIRST_TOUR } from '../src/lib/tourSteps'
 
-beforeEach(() => { localStorage.clear(); vi.useFakeTimers() })
-afterEach(() => { cleanup(); vi.useRealTimers() })
+beforeEach(() => {
+  localStorage.clear(); resetTipForTests(); vi.useFakeTimers()
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ top: 500, left: 40, width: 80, height: 40 } as DOMRect)
+})
+afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); document.body.innerHTML = '' })
 
-const show = (over: Partial<TourProps> = {}) => {
-  const onTab = vi.fn()
-  const view = render(<Tour screen="today" leagues onTab={onTab} settleMs={0} {...over} />)
-  act(() => { vi.advanceTimersByTime(1) })
-  return { onTab, view }
-}
+const wait = () => act(() => { vi.advanceTimersByTime(300) })
+const show = (over: Partial<TourProps> = {}) => { const view = render(<Tour screen="today" settleMs={0} {...over} />); wait(); wait(); return view }
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
+const anchor = (name: string) => { const el = document.createElement('button'); el.dataset.tour = name; document.body.appendChild(el) }
+const toldAlready = () => { startTour(); skipTour() }
 
-describe('the tour', () => {
-  it('has eight steps, seven without Leagues, and ends on Search', () => {
-    expect(tourSteps(true)).toHaveLength(8)
-    expect(tourSteps(false)).toHaveLength(7)
-    expect(tourSteps(false).at(-1)?.anchor).toBe('search')
-  })
-  it('saves its place, restarts on replay and stops when skipped', () => {
-    expect(startTour({ replay: true })).toEqual({ active: true, at: 0, replay: true })
-    skipTour()
-    expect(readTour()?.active).toBe(false)
-    localStorage.setItem('telos.tour', 'nonsense')
-    expect(readTour()).toBeNull()
-  })
-  it('moves with Next and Back', () => {
+describe('first tour', () => {
+  it('is three steps, all on Today, with Next and Back', () => {
+    expect(FIRST_TOUR.map((s) => s.screen)).toEqual(['today', 'today', 'today'])
     startTour()
     show()
-    expect(screen.getByText('1 of 8')).toBeTruthy()
     press('Next')
     expect(readTour()?.at).toBe(1)
     press('Back')
-    expect(screen.getByText('1 of 8')).toBeTruthy()
+    expect(screen.getByRole('status', { name: 'Step 1 of 3' })).toBeTruthy()
   })
-  it('offers the practice habit, which only changes itself', () => {
+  it('Skip ends it and leaves the tab tips', () => {
     startTour()
     show()
-    press('Try it')
-    press('Tick practice habit')
-    expect(screen.getByText(/how a win feels/)).toBeTruthy()
-  })
-  it('asks for the tab of the saved step and ends on Skip', () => {
-    startTour()
-    localStorage.setItem('telos.tour', JSON.stringify({ active: true, at: 2 }))
-    const onEnd = vi.fn()
-    const { onTab } = show({ screen: 'habits', onEnd })
-    expect(onTab).toHaveBeenCalledWith('habits')
     press('Skip')
-    expect(onEnd).toHaveBeenCalled()
+    expect(readTour()?.active).toBe(false)
+    expect(tipDue('you')).toBe(true)
+  })
+})
+
+describe('tab tips', () => {
+  it('wait for their control, then show once', () => {
+    toldAlready()
+    show({ screen: 'you' })
+    expect(screen.queryByTestId('tour-card')).toBeNull()
+    anchor('reminders')
+    wait()
+    press('Got it')
+    expect(tipDue('you')).toBe(false)
+  })
+  it('only one per visit to the app', () => {
+    toldAlready(); anchor('reminders'); anchor('challenges')
+    const view = show({ screen: 'you' })
+    press('Got it')
+    view.rerender(<Tour screen="progress" settleMs={0} />)
+    wait(); wait()
+    expect(screen.queryByTestId('tour-card')).toBeNull()
+  })
+  it('can all be turned off', () => {
+    toldAlready(); anchor('reminders')
+    show({ screen: 'you' })
+    press('Turn off tips')
+    expect(tipDue('progress')).toBe(false)
+  })
+  it('are not shown to people whose tour was saved before tips existed', () => {
+    localStorage.setItem('telos.tour', JSON.stringify({ active: false, at: 0 }))
+    expect(tipDue('you')).toBe(false)
   })
 })

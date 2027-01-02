@@ -350,7 +350,7 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
   /** People from before this tour are asked once. */
   const [offer, setOffer] = useState(() => { try { return !localStorage.getItem(OFFER_KEY) && !tourActive() } catch { return false } })
   const answerOffer = (yes: boolean) => { try { localStorage.setItem(OFFER_KEY, '1') } catch { /* storage unavailable */ } setOffer(false); if (yes) replayTour() }
-  const replayTour = () => { startTour({ replay: true }); setTourRun((n) => n + 1); setTourOn(true); setTab('today') }
+  const replayTour = () => { startTour({ replay: true }); setTab('today'); setTourRun((n) => n + 1); setTourOn(true); setTab('today') }
   useEffect(() => {
     const show = () => setTab('leagues')
     window.addEventListener(OPEN_LEAGUES, show)
@@ -475,7 +475,7 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
       {settings.reward !== 'quiet' && <Suspense fallback={null}><QuoteMomentHost data={live} today={todayKey} perfect={todayView.total > 0 && todayView.done >= todayView.total} blocked={rewardBlocked || !!ceremony?.open || !!levelUp} rewardFirst={maybeCelebrate} ready={rewardsReady} /></Suspense>}
       {ceremony && settings.reward !== 'quiet' && <Suspense fallback={null}><BadgeCeremony open={ceremony.open} plan={ceremony.plan} reward={settings.reward} haptics={settings.haptics} sound={settings.sound} userName={settings.name.trim() || undefined} onClose={closeCeremony} onSeeAll={() => { closeCeremony(); setTab('progress') }} /></Suspense>}
       {(asking || pickingFaith) && <Suspense fallback={asking ? <div className="fixed inset-0 z-[70] bg-[var(--bg)]" /> : null}><SetupQuestions store={store} onlyHabits={!asking} onDone={() => setPickingFaith(false)} /></Suspense>}
-      {tourOn && !asking && <Suspense fallback={null}><Tour key={tourRun} screen={tab} leagues={signInConfigured() && settings.reward !== 'quiet'} onTab={setTab} blocked={replaying} onVisible={setTourShowing} onEnd={() => { setTourOn(false); setTourShowing(false); try { localStorage.setItem(OFFER_KEY, '1') } catch { /* storage unavailable */ } }} /></Suspense>}
+      {!asking && <Suspense fallback={null}><Tour key={tourRun} screen={tab} blocked={replaying || help} onVisible={setTourShowing} onEnd={() => { setTourOn(tourActive()); setOffer(false); setTourShowing(false); try { localStorage.setItem(OFFER_KEY, '1') } catch { /* storage unavailable */ } }} /></Suspense>}
       {showing && <Suspense fallback={null}><Spotlight anchor={showing} label="Here it is" onEscape={stopShowing}><button type="button" className="btn btn-primary mt-3 min-h-12 w-full" onClick={stopShowing}>Got it</button></Spotlight></Suspense>}
       {offer && onboarded && !tourOn && !replaying && !help && tab === 'today' && <div role="region" aria-label="New tour" className="fixed inset-x-4 bottom-[calc(var(--bottom-space)+92px)] z-30 mx-auto max-w-[420px] rounded-[18px] bg-surface p-4 shadow-[var(--shadow-float)]">
         <p className="font-semibold">A new, quicker tour</p><p className="text-sm text-muted">See what’s where in under a minute.</p>

@@ -43,14 +43,6 @@ describe('the app tour inside the app', () => {
     expect(screen.queryByTestId('tour-card')).toBeNull()
     expect(sessionPromptFree()).toBe(true)
   })
-  it('Next moves to the next tab', async () => {
-    await seed(); startTour()
-    render(<AppShell />)
-    await screen.findByRole('heading', { name: 'Your day starts here' }, { timeout: 5000 })
-    fireEvent.click(screen.getByRole('button', { name: 'Next' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Next' }))
-    expect(await screen.findByRole('heading', { name: 'All your habits' }, { timeout: 5000 })).toBeTruthy()
-  }, 15000)
   it('Replay tour in About starts it again from Today', async () => {
     await seed()
     render(<AppShell />)
@@ -58,7 +50,7 @@ describe('the app tour inside the app', () => {
     expect(localStorage.getItem(TOUR_KEY)).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'You' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Replay tour' }))
-    expect(readTour()).toEqual({ active: true, at: 0, replay: true })
+    expect(readTour()).toEqual({ active: true, at: 0, tips: [], replay: true })
     expect(await screen.findByRole('heading', { name: 'Your day starts here' }, { timeout: 5000 })).toBeTruthy()
   }, 15000)
   it('Skip tour ends it and it stays gone after a reload', async () => {
