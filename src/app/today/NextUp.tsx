@@ -1,34 +1,20 @@
 import { useState } from 'react'
 import camp from '../../assets/onboarding/camp.webp'
-import { addDays } from '../../domain/dates'
-import { upcoming, type ScheduledTask } from '../../domain/taskSchedule'
-import type { DateKey } from '../../domain/types'
+import type { ScheduledTask } from '../../domain/taskSchedule'
 import { surface } from '../habits/ui'
-import { dayLabel } from './Calendar'
-import { clock } from './TaskSheets'
 
 export const NEW_TASK = 'telos:new-task'
 export const OPEN_UPCOMING = 'telos:upcoming'
 const KEY = 'telos.taskIntro'
 const seen = () => { try { return !!localStorage.getItem(KEY) } catch { return true } }
 
-/** Near the top of Today: the next task within a week, or, once, an introduction for someone with none. */
-export function NextUp({ tasks, today }: { tasks: readonly ScheduledTask[]; today: DateKey }) {
+/** An introduction to tasks, shown once to someone who has none. */
+export function NextUp({ tasks }: { tasks: readonly ScheduledTask[] }) {
   const [closed, setClosed] = useState(seen)
-  const next = upcoming(tasks).find((t) => t.date >= today && t.date <= addDays(today, 7))
   const close = () => {
     setClosed(true)
     try { localStorage.setItem(KEY, '1') } catch { /* it simply shows again */ }
   }
-  if (next) return (
-    <button type="button" onClick={() => window.dispatchEvent(new Event(OPEN_UPCOMING))} className="task-open mt-3 flex min-h-14 w-full items-center gap-3 rounded-control border border-[var(--gold)] px-4 py-2 text-left">
-      <span className="min-w-0 flex-1">
-        <span className="block text-[12px] text-muted">Next up, {next.date === today ? 'today' : dayLabel(next.date)}{next.time ? `, ${clock(next.time)}` : ''}</span>
-        <span className="block truncate font-semibold">{next.title}</span>
-      </span>
-      <span aria-hidden="true">›</span>
-    </button>
-  )
   if (closed || tasks.length > 0) return null
   return (
     <section aria-label="New: tasks" className={`${surface} task-open mt-3 overflow-hidden`}>

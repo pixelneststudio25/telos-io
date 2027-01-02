@@ -33,6 +33,9 @@ Leagues (Part 14); Android share and App Links (links confirmed opening the app)
 - Slideshow legibility and crop in light and dark. Screens have not been viewed in a browser by the assistant (UI rule 10).
 - Leagues with two real accounts: scores, cheers, picture, end early, results, rematch.
 
+## Today navigation (approved and built 2 January, phone test pending)
+Tasks and League tiles under the carousel (Glance.tsx). The large league card and the "Next up" line are gone.
+
 ## Remaining, in batches
 1. **Help hub with search button (19.1 + 19.3), next.**
    - Search button (48 px) on Today before the profile picture; greeting takes the rest (min-w-0), first name only, ellipsis; "N to go" on a second line. Test a 30-character name at 320 px.
@@ -41,7 +44,7 @@ Leagues (Part 14); Android share and App Links (links confirmed opening the app)
    - Content as typed data in src/app/help/, loaded when Help opens; test unique ids and valid targets; hide guides for features the person can't see. Write each guide from the real screen.
 2. **App tour rework:** Next and Back on every step, "Try it" optional, Next changes tabs, never changes data, add Leagues, end on Search, "3 of 8", replay from Help, offer once to existing users.
 3. **Onboarding leftovers:** later prompt for the daily intention; check Google returning users skip setup and interrupted setup resumes; test with 5 new people (under 90 seconds).
-4. **Slideshow images:** 5 of 10 in place (add to SLIDES in AppBackground.tsx, about 900 px WebP under 120 KB). Confirm licences for the four added on 2 January.
+4. **Images:** slideshow uses 10 pictures by time of day, 30 s each. The nine Unsplash files are 500 px wide; ask the owner for larger downloads if they look soft.
 5. **Habit templates (Pass 15).**
 6. **Quote moments and share card (17.4).**
 7. **Performance (Pass 11):** include image weight.

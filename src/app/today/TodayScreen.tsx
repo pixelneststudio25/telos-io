@@ -47,7 +47,7 @@ import { hourLabel } from './HabitRow'
 const relative = (key: string, today: string) =>
   key === today ? 'Today' : key === addDays(today, -1) ? 'Yesterday' : key === addDays(today, 1) ? 'Tomorrow' : fromKey(key).toLocaleDateString('en-US', { weekday: 'long' })
 
-const LeagueCard = lazy(() => import('./LeagueCard').then((m) => ({ default: m.LeagueCard })))
+const Glance = lazy(() => import('./Glance').then((m) => ({ default: m.Glance })))
 const PlanCard = lazy(() => import('./PlanCard').then((m) => ({ default: m.PlanCard })))
 const NextUp = lazy(() => import('./NextUp').then((m) => ({ default: m.NextUp })))
 const RitualSheet = lazy(() => import('../christian/RitualSheet'))
@@ -277,12 +277,12 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
       {showIntention && <p data-testid="intention" className="serif mt-3 text-[17px] leading-6 text-muted">{intention}</p>}
       {perfect && <Suspense fallback={null}><PerfectDay onDone={() => setPerfect(false)} /></Suspense>}
 
-      {isToday && !forceSkeleton() && <Suspense fallback={null}><NextUp tasks={data.tasks ?? []} today={today} /></Suspense>}
+      {isToday && !forceSkeleton() && <Suspense fallback={null}><NextUp tasks={data.tasks ?? []} /></Suspense>}
 
       {forceSkeleton() ? <TodaySkeleton /> : !hasHabits ? (
         <>
           <EmptyState title="Start with one habit" body="Habits you add appear here, grouped by time of day." action="Create habit" onAction={onCreate} />
-          {isToday && data.settings.reward !== 'quiet' && <Suspense fallback={null}><LeagueCard /></Suspense>}
+          {isToday && <Suspense fallback={<div className="mt-4 min-h-[76px]" />}><Glance tasks={data.tasks ?? []} today={today} showLeague={settings.reward !== 'quiet'} /></Suspense>}
           {isToday && <Suspense fallback={null}><PlanCard store={store} today={today} /></Suspense>}
         </>
       ) : (
@@ -293,6 +293,8 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
               ...orderedCards,
             ]}
           </Carousel>
+
+          {isToday && <Suspense fallback={<div className="mt-4 min-h-[76px]" />}><Glance tasks={data.tasks ?? []} today={today} showLeague={settings.reward !== 'quiet'} /></Suspense>}
 
           <AnimatePresence>
             {isToday && yOpen > 0 && (
@@ -324,7 +326,6 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
               </m.div>
             </AnimatePresence>
           </div>
-          {isToday && data.settings.reward !== 'quiet' && <Suspense fallback={null}><LeagueCard /></Suspense>}
           {isToday && <Suspense fallback={null}><PlanCard store={store} today={today} /></Suspense>}
           {/* Room for the floating Add button, so it never covers the last row. */}
           <div aria-hidden="true" className="h-28" />
