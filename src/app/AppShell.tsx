@@ -66,6 +66,7 @@ import { OPEN_HELP } from '../lib/help'
 const SetupQuestions = lazy(() => import('./christian/SetupQuestions').then((m) => ({ default: m.SetupQuestions })))
 const Tour = lazy(() => import('./tour/Tour').then((m) => ({ default: m.Tour })))
 const Spotlight = lazy(() => import('./tour/Tour').then((m) => ({ default: m.Spotlight })))
+const TemplatesScreen = lazy(() => import('./templates/TemplatesScreen'))
 const OFFER_KEY = 'telos.tourOffered'
 const QuoteMomentHost = lazy(() => import('./rewards/QuoteMoment'))
 const Moment = lazy(() => import('../components/Moment').then((m) => ({ default: m.Moment })))
@@ -350,6 +351,7 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
   /** People from before this tour are asked once. */
   const [offer, setOffer] = useState(() => { try { return !localStorage.getItem(OFFER_KEY) && !tourActive() } catch { return false } })
   const answerOffer = (yes: boolean) => { try { localStorage.setItem(OFFER_KEY, '1') } catch { /* storage unavailable */ } setOffer(false); if (yes) replayTour() }
+  const [templates, setTemplates] = useState(false)
   const replayTour = () => { startTour({ replay: true }); setTab('today'); setTourRun((n) => n + 1); setTourOn(true); setTab('today') }
   useEffect(() => {
     const show = () => setTab('leagues')
@@ -453,7 +455,7 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
           <Activity key={`${id}-${tabs.gen[id] ?? 0}`} mode={id === tab ? 'visible' : 'hidden'}>
             <div className="tab-in">
               {id === 'today' && <TodayScreen onOpenPaused={() => { setPausedFirst(true); setTab('habits') }} store={store} goTo={setTab} onCreate={openAdd} onEdit={edit} showTestTools={import.meta.env.DEV} onTestTools={() => setTestToolsOpen(true)} onOpenChallenge={openChallenge} onCompletion={offerPrompt} completionDelayMs={INSTALL_OFFER_DELAY_MS} />}
-              {id === 'habits' && <HabitsScreen startOnPaused={pausedFirst} onOpenedPaused={() => setPausedFirst(false)} onSegment={setHabitsView} store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} onSubpage={setHabitsSub} resetSignal={habitsReset} openHabitId={habitToOpen} onOpenedHabit={() => setHabitToOpen(null)} startOnArchived={archivedFirst} onOpenedArchived={() => setArchivedFirst(false)} startOnSeasons={seasonsFirst} onOpenedSeasons={() => setSeasonsFirst(false)} onCelebrating={setMilestoneOpen} />}
+              {id === 'habits' && <HabitsScreen onTemplates={() => setTemplates(true)} startOnPaused={pausedFirst} onOpenedPaused={() => setPausedFirst(false)} onSegment={setHabitsView} store={store} onCreate={openAdd} onEdit={(habit) => edit(habit.id)} onCreateTemporary={createTemporary} onSubpage={setHabitsSub} resetSignal={habitsReset} openHabitId={habitToOpen} onOpenedHabit={() => setHabitToOpen(null)} startOnArchived={archivedFirst} onOpenedArchived={() => setArchivedFirst(false)} startOnSeasons={seasonsFirst} onOpenedSeasons={() => setSeasonsFirst(false)} onCelebrating={setMilestoneOpen} />}
               {id === 'progress' && <ProgressScreen goTo={setTab} progress={progress} todayLabel={todayLabel} data={live} today={todayKey} onOpenHabit={(id) => { setHabitToOpen(id); setTab('habits') }} store={store} openChallengeId={challengeToOpen} onOpenedChallenge={() => setChallengeToOpen(null)} />}
               {id === 'leagues' && <Suspense fallback={null}><LeaguesScreen /></Suspense>}
               {id === 'you' && <YouScreen openAccount={openAccount} onOpenedAccount={() => setOpenAccount(false)} store={store} progress={progress} onOpenSeasons={() => { setSeasonsFirst(true); setTab('habits') }} onOpenArchived={() => { setArchivedFirst(true); setTab('habits') }} onReplaySetup={() => setReplaying(true)} onReplayTour={replayTour} />}
@@ -476,6 +478,7 @@ function Ready({ db, data, timer, revealed, askSetup }: { db: TelosDB; data: Dat
       {ceremony && settings.reward !== 'quiet' && <Suspense fallback={null}><BadgeCeremony open={ceremony.open} plan={ceremony.plan} reward={settings.reward} haptics={settings.haptics} sound={settings.sound} userName={settings.name.trim() || undefined} onClose={closeCeremony} onSeeAll={() => { closeCeremony(); setTab('progress') }} /></Suspense>}
       {(asking || pickingFaith) && <Suspense fallback={asking ? <div className="fixed inset-0 z-[70] bg-[var(--bg)]" /> : null}><SetupQuestions store={store} onlyHabits={!asking} onDone={() => setPickingFaith(false)} /></Suspense>}
       {!asking && <Suspense fallback={null}><Tour key={tourRun} screen={tab} blocked={replaying || help} onVisible={setTourShowing} onEnd={() => { setTourOn(tourActive()); setOffer(false); setTourShowing(false); try { localStorage.setItem(OFFER_KEY, '1') } catch { /* storage unavailable */ } }} /></Suspense>}
+      {templates && <Suspense fallback={null}><TemplatesScreen store={store} today={todayKey} onClose={() => setTemplates(false)} /></Suspense>}
       {showing && <Suspense fallback={null}><Spotlight anchor={showing} label="Here it is" onEscape={stopShowing}><button type="button" className="btn btn-primary mt-3 min-h-12 w-full" onClick={stopShowing}>Got it</button></Spotlight></Suspense>}
       {offer && onboarded && !tourOn && !replaying && !help && tab === 'today' && <div role="region" aria-label="New tour" className="fixed inset-x-4 bottom-[calc(var(--bottom-space)+92px)] z-30 mx-auto max-w-[420px] rounded-[18px] bg-surface p-4 shadow-[var(--shadow-float)]">
         <p className="font-semibold">A new, quicker tour</p><p className="text-sm text-muted">See what’s where in under a minute.</p>

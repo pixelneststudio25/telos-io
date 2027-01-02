@@ -8,6 +8,7 @@ export interface Article { id: string; topic: Topic; title: string; keywords: st
 const a = (id: string, topic: Topic, title: string, keywords: string, steps: string[], target?: Article['target'], common?: boolean): Article => ({ id, topic, title, keywords, steps, target, common })
 
 export const ARTICLES: Article[] = [
+  a("templates", "Habits", "How do I use habit templates?", "ready made routine set plan build own save", ["Open Habits, then Templates.", "Pick a set, choose the habits you want and add your own.", "Add them, or keep the set under My templates."], { tab: 'habits' }, false),
   { ...a("tick", "Today", "How do I finish a habit?", "done complete check mark", ["Tap the circle, or swipe the habit to the right.", "Use + for a count and play for a timer."], { tab: 'today' }, false), demo: 'swipe' },
   a("undo", "Today", "How do I undo a tick?", "mistake untick wrong", ["Tap Undo on the message, or tap the circle again."], { tab: 'today' }, false),
   { ...a("snooze", "Today", "How do I snooze a habit?", "later postpone move", ["Swipe the habit left to move it 3 hours later."], { tab: 'today' }, false), demo: 'swipe' },

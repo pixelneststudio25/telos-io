@@ -113,7 +113,11 @@ export interface QuietHours { from: ClockTime; to: ClockTime }
 /** A one-off task for one day. It never counts towards streaks. */
 export interface PlanTask { id: string; date: DateKey; title: string; time?: ClockTime; done?: boolean }
 
+/** A set of habits the person saved from Templates. Synced and backed up with the other settings. */
+export interface MyTemplate { id: string; name: string; group: string; habits: { name: string; type: HabitType; on: boolean; days: number[]; goal?: number; minutes?: number; items?: string[]; ritual?: Ritual; time?: TimeOfDay }[] }
+
 export interface Settings {
+  templates?: MyTemplate[]
   plan?: PlanTask[]
   name: string
   weekStart: 0 | 1
