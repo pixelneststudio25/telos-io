@@ -114,7 +114,9 @@ export function QuoteLine({ quote, still, onAnother }: { quote: Quote; still: bo
       <div aria-live={asked ? 'polite' : 'off'} className="min-w-0 flex-1">
         <figure key={quote.id} data-testid="quote" className={`m-0 ${still ? '' : 'quote-in'}`}
           style={still ? undefined : { opacity: leaving ? 0 : 1, transition: `opacity ${leaving ? FADE_OUT_MS : FADE_IN_MS}ms ease-in-out` }}>
-          <blockquote className="serif m-0 text-[0.9375rem] italic leading-[1.3125rem] text-muted">{lineOf(quote)}</blockquote>
+          {quote.id === 'intention'
+            ? <div data-testid="intention" className="border-l-2 border-gold pl-2.5"><span className="block text-[10px] font-semibold uppercase leading-4 tracking-[0.12em] text-gold">Your intention</span><blockquote className="serif m-0 line-clamp-2 text-[0.9375rem] italic leading-[1.3125rem] text-ink">{quote.text}</blockquote></div>
+            : <blockquote className="serif m-0 text-[0.9375rem] italic leading-[1.3125rem] text-muted">{lineOf(quote)}</blockquote>}
         </figure>
       </div>
       <button type="button" onClick={() => change(true)} aria-label="Another quote" className="group -mr-2 grid size-11 shrink-0 place-items-center rounded-full text-ink">
@@ -129,8 +131,14 @@ export function QuoteLine({ quote, still, onAnother }: { quote: Quote; still: bo
   )
 }
 
+/** The person's own intention takes every fifth turn. */
+const EVERY = 5
+let turns = 0
+export const resetTurnsForTests = () => { turns = 0 }
+
 /** What Today renders. This whole file is its own chunk, so the first load carries none of the quote code. */
-export function QuoteSlot({ still, faith }: { still: boolean; faith: boolean }) {
+export function QuoteSlot({ still, faith, intention = '' }: { still: boolean; faith: boolean; intention?: string }) {
+  const [mine, setMine] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState<{ width: number; fonts: number }>({ width: 0, fonts: 0 })
   useLayoutEffect(() => {
@@ -146,7 +154,14 @@ export function QuoteSlot({ still, faith }: { still: boolean; faith: boolean }) 
     return measure ? fitting(bank, size.width - BESIDE_PX, measure) : bank
   }, [size])
   const { quote, another } = useQuote(faith, fit)
-  return <div ref={box} className="mt-3 flex min-h-12 items-center">{quote && <div className="w-full"><QuoteLine quote={quote} still={still} onAnother={another} /></div>}</div>
+  const advance = () => {
+    if (mine) { setMine(false); another(); return }
+    turns += 1
+    if (intention && turns % EVERY === EVERY - 1) setMine(true)
+    else another()
+  }
+  const shown: Quote | null = mine && intention && quote ? { ...quote, id: 'intention', text: intention, kind: 'original', faith: false } : quote
+  return <div ref={box} className="mt-3 flex min-h-12 items-center">{shown && <div className="w-full"><QuoteLine quote={shown} still={still} onAnother={advance} /></div>}</div>
 }
 
 /** Called by the shell during the splash: fetches this chunk and the bank so Today's quote is ready when Today first draws. */

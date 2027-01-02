@@ -5,8 +5,7 @@ import { OnboardingFlow } from '../src/app/onboarding/OnboardingFlow'
 import { TodayScreen } from '../src/app/today/TodayScreen'
 import { YouScreen } from '../src/app/you/YouScreen'
 import { ToastProvider } from '../src/components/Toast'
-import { addDays } from '../src/domain/dates'
-import { NAME_PROMPT_KEY, showIntentionOn } from '../src/lib/firstRun'
+import { NAME_PROMPT_KEY, } from '../src/lib/firstRun'
 import { TOUR_KEY, readTour } from '../src/lib/tour'
 import { TelosDB, replaceAll } from '../src/state/db'
 import { Store } from '../src/state/store'
@@ -91,18 +90,6 @@ describe('Tour anchor on Today', () => {
   })
 })
 
-describe('Intention on Today', () => {
-  const days = Array.from({ length: 6 }, (_, i) => addDays('2026-12-01', i))
-  const on = days.find((d) => showIntentionOn(d))!
-  const off = days.find((d) => !showIntentionOn(d))!
-  const mount = async (intention?: string) => {
-    const s = await store(dataWith({ habits: [habit()], settings: { ...dataWith().settings, onboarded: true, ...(intention ? { intention } : {}) } }))
-    render(<ToastProvider><TodayScreen store={s} goTo={() => {}} onCreate={() => {}} onEdit={() => {}} /></ToastProvider>)
-  }
-  it('shows quietly on its days', async () => { at(on); await mount('Be steadier'); expect(screen.getByTestId('intention').textContent).toBe('Be steadier') })
-  it('stays away on the other days', async () => { at(off); await mount('Be steadier'); expect(screen.queryByTestId('intention')).toBeNull() })
-  it('shows nothing when there is no intention', async () => { at(on); await mount(); expect(screen.queryByTestId('intention')).toBeNull() })
-})
 
 describe('Name prompt on You', () => {
   const mountYou = async (name: string) => {

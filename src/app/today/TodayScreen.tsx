@@ -9,7 +9,6 @@ import { useToast } from '../../components/Toast'
 import { useNow } from '../../hooks/useNow'
 import { playSound } from '../../lib/sound'
 import { haptic } from '../../lib/haptics'
-import { showIntentionOn } from '../../lib/firstRun'
 import { autoplayedOn, markAutoplayed } from '../../lib/carouselMemory'
 import { dayPart } from '../../domain/dayPart'
 import { badgeHighlight, chooseCards, daysIntoWeek, recapHighlight, spotlightHighlight, yesterdayHighlight, type BadgeHighlight, type CardId } from '../../domain/highlights'
@@ -123,8 +122,6 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
     return () => clearTimeout(t)
   }, [doneToday, completionDelayMs])
   const intention = settings.intention?.trim() ?? ''
-  // The quote shows every day. The person's own intention joins it, underneath, on one day in three.
-  const showIntention = isToday && !!intention && showIntentionOn(today)
 
   const go = (key: string) => { setDir(key > date ? 1 : -1); setDate(key); haptic(settings.haptics, 'tick') }
 
@@ -269,7 +266,7 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
           </div>
         } />
 
-      {isToday && <Suspense fallback={<div className="mt-3 min-h-12" />}><QuoteSlot still={settings.reward === 'quiet' || !!reduced} faith={!!settings.faithQuotes} /></Suspense>}
+      {isToday && <Suspense fallback={<div className="mt-3 min-h-12" />}><QuoteSlot still={settings.reward === 'quiet' || !!reduced} faith={!!settings.faithQuotes} intention={intention} /></Suspense>}
 
       {!isToday && (
         <button type="button" onClick={() => go(today)} className="mt-2 flex min-h-12 items-center rounded-full bg-tint px-4 text-[13px] font-semibold">
@@ -277,7 +274,7 @@ export function TodayScreen({ store, goTo, onCreate, onEdit, showTestTools = fal
         </button>
       )}
 
-      {showIntention && <p data-testid="intention" className="serif mt-3 text-[17px] leading-6 text-muted">{intention}</p>}
+      
       {perfect && <Suspense fallback={null}><PerfectDay onDone={() => setPerfect(false)} /></Suspense>}
 
       {isToday && !forceSkeleton() && <Suspense fallback={null}><NextUp tasks={data.tasks ?? []} /></Suspense>}

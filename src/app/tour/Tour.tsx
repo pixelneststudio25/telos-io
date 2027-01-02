@@ -91,16 +91,16 @@ export function Spotlight({ anchor, label, art, children, onEscape }: SpotProps)
   const tipY = box ? (low ? box.top - 8 : box.top + box.height + 8) : 0
   const fromX = vw / 2 + (tipX > vw / 2 ? -20 : 20)
   const fromY = box ? (low ? box.top - GAP + 2 : box.top + box.height + GAP - 2) : 0
+  const dir = low ? 1 : -1
   const midY = (fromY + tipY) / 2
-  const d = `M${fromX} ${fromY} C ${fromX} ${midY}, ${tipX} ${fromY}, ${tipX} ${tipY}`
-  const head = low ? -9 : 9
+  const d = `M${fromX} ${fromY} C ${fromX} ${midY}, ${tipX} ${fromY}, ${tipX} ${tipY - 10 * dir}`
   return createPortal(
     <div data-testid="tour" className="fixed inset-0 z-[45] overflow-hidden">
       <div aria-hidden="true" className="tour-light"
         style={box ? { top: box.top - PAD, left: box.left - PAD, width: box.width + PAD * 2, height: box.height + PAD * 2 } : { top: -40, left: -40, width: 0, height: 0 }} />
       {box && <svg key={`${tipX}:${tipY}`} aria-hidden="true" className="tour-arrow" width={vw} height={vh}>
         <path d={d} pathLength={1} />
-        <path className="tour-head" d={`M${tipX - 7} ${tipY - head} L${tipX} ${tipY} L${tipX + 7} ${tipY - head}`} />
+        <path className="tour-head" d={`M${tipX} ${tipY} L${tipX - 7} ${tipY - 14 * dir} Q${tipX} ${tipY - 9 * dir} ${tipX + 7} ${tipY - 14 * dir} Z`} />
       </svg>}
       <section role="dialog" aria-labelledby={id} data-testid="tour-card" style={place} className="tour-card">
         {art && <div aria-hidden="true" className="tour-art" style={{ backgroundImage: `url(${art})` }} />}

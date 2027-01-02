@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { TodayScreen } from '../src/app/today/TodayScreen'
 import { ToastProvider } from '../src/components/Toast'
 import { addDays } from '../src/domain/dates'
-import { fitting, resetQuoteMemoryForTests } from '../src/app/today/QuoteLine'
+import { fitting, resetQuoteMemoryForTests, QuoteSlot, resetTurnsForTests } from '../src/app/today/QuoteLine'
 import { showIntentionOn } from '../src/lib/firstRun'
 import { resetQuoteBankForTests } from '../src/lib/quoteBank'
 import { TelosDB, replaceAll } from '../src/state/db'
@@ -92,17 +92,6 @@ describe('the quote on Today', () => {
     await screen.findByTestId('quote')
     expect(text()).not.toBe(back)
   })
-  it('keeps the quote every day, and adds the intention on its day', async () => {
-    at(intentionDay)
-    await mount({ intention: 'Be steadier' })
-    expect(screen.getByTestId('intention').textContent).toBe('Be steadier')
-    expect(await screen.findByTestId('quote')).toBeTruthy()
-    cleanup()
-    at(otherDay)
-    await mount({ intention: 'Be steadier' })
-    expect(await screen.findByTestId('quote')).toBeTruthy()
-    expect(screen.queryByTestId('intention')).toBeNull()
-  })
   it('shows a quote every day when there is no intention', async () => {
     at(intentionDay)
     await mount()
@@ -128,5 +117,19 @@ describe('the quote on Today', () => {
     await mount({ reward: 'quiet' })
     const fig = await screen.findByTestId('quote')
     expect(fig.getAttribute('style') ?? '').not.toMatch(/opacity:\s*0[;\s]/)
+  })
+})
+
+describe('the intention in the rotation', () => {
+  it('takes every fifth turn, marked as the person\u2019s own', async () => {
+    resetTurnsForTests()
+    render(<QuoteSlot still faith={false} intention="Be steadier" />)
+    await screen.findByTestId('quote')
+    const next = () => fireEvent.click(screen.getByRole('button', { name: 'Another quote' }))
+    for (let i = 0; i < 3; i++) { next(); expect(screen.queryByTestId('intention')).toBeNull() }
+    next()
+    expect(screen.getByTestId('intention').textContent).toContain('Be steadier')
+    next()
+    expect(screen.queryByTestId('intention')).toBeNull()
   })
 })

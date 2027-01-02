@@ -32,7 +32,7 @@ export function SectionChips({ onHighlights }: { onHighlights?: () => void }) {
   const jump = (id: string) => document.getElementById(id)?.scrollIntoView?.({ behavior: reduced ? 'auto' : 'smooth', block: 'start' })
   const tab = 'relative min-h-11 whitespace-nowrap px-0.5 text-[13px] font-semibold'
   return (
-    <nav ref={row} aria-label="Sections" className={`sticky top-[46px] z-10 -mx-5 flex items-center justify-between border-b px-3 transition-colors duration-300 ${pinned ? 'border-[var(--line)] bg-[color-mix(in_srgb,var(--bg)_78%,transparent)] backdrop-blur-[14px]' : 'border-transparent'}`}>
+    <nav ref={row} aria-label="Sections" className={`section-chips sticky top-[46px] z-10 -mx-5 flex items-center justify-between border-b px-3 transition-colors duration-300 ${pinned ? 'border-[var(--line)] bg-[color-mix(in_srgb,var(--bg)_78%,transparent)] backdrop-blur-[14px]' : 'border-transparent'}`}>
       {SECTIONS.filter(([id]) => shown.includes(id)).map(([id, label]) => (
         <button key={id} type="button" aria-current={active === id ? 'true' : undefined} className={`${tab} ${active === id ? '' : 'text-muted'}`} onClick={() => jump(id)}>
           {label}
