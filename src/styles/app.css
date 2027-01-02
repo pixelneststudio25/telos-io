@@ -287,3 +287,13 @@ html { -webkit-tap-highlight-color: transparent; }
 .task-next { animation: task-next .25s ease-out both }
 .task-prev { animation: task-prev .25s ease-out both }
 @media (prefers-reduced-motion: reduce) { .task-open, .task-next, .task-prev { animation: none } }
+
+/* Today's slideshow: the new picture fades in over the last one. */
+@keyframes slide-in { from { opacity: 0 } }
+.bg-photo.bg-slide { animation: slide-in 1.6s ease both; }
+/* A gold pulse that invites a tap on Upcoming, until it has been opened today. */
+@keyframes invite { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--gold) 70%, transparent) } 70%, 100% { box-shadow: 0 0 0 10px transparent } }
+.invite { animation: invite 2.2s ease-out infinite; border: 1px solid var(--gold); }
+@keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.96) } }
+.rise { animation: rise .26s cubic-bezier(.2,.9,.3,1.2) both; }
+@media (prefers-reduced-motion: reduce) { .bg-photo.bg-slide, .invite, .rise { animation: none; } }

@@ -82,7 +82,7 @@ export function TaskSheet({ task, today, morning, start, marked, onClose, onSave
           ? <button type="button" className={main} onClick={() => setPicking(null)}>Choose {dayLabel(date)}</button>
           : <button type="button" className={main} disabled={!ready} onClick={save}>Save task</button>}>
         {picking === 'date' ? <Calendar value={date} today={today} marked={marked} onPick={setDate} /> : (
-          <div className="pb-2">
+          <div className="px-1 pb-2 pt-1">
             <input autoFocus={!task} aria-label="Task" placeholder="Pay rent Friday 9am" value={title} maxLength={TASK_MAX} enterKeyHint="done" onChange={(e) => setTitle(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') save() }}
               className="h-12 w-full rounded-control bg-tint px-4 outline-none" />
             {found.length > 0 && (

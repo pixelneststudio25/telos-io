@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useClaimedPhoto, type Photo } from '../lib/photo'
 import todayPhoto from '../assets/bg-today.webp'
 import habitsPhoto from '../assets/bg-habits.webp'
@@ -7,10 +7,31 @@ import youPhoto from '../assets/bg-you.webp'
 import peakPhoto from '../assets/bg-peak.webp'
 import trailPhoto from '../assets/bg-trail.webp'
 import nightPhoto from '../assets/bg-night.webp'
+import valleySlide from '../assets/slides/valley.webp'
+import duskSlide from '../assets/slides/dusk.webp'
+import peakRoadSlide from '../assets/slides/peak-road.webp'
+import passSlide from '../assets/slides/pass.webp'
 import { getBackground, type BackgroundContext } from '../lib/backgrounds'
 import { useBackgrounds } from '../lib/backgroundPref'
 
 const PHOTOS: Record<Photo, string> = { today: todayPhoto, habits: habitsPhoto, progress: progressPhoto, you: youPhoto, peak: peakPhoto, trail: trailPhoto, night: nightPhoto }
+
+/** Today's pictures, in order. Add new ones to this list. */
+const SLIDES = [todayPhoto, valleySlide, duskSlide, peakRoadSlide, passSlide]
+export const SLIDE_MS = 20_000
+
+/** Which Today picture is up, and the one before it. Still while the app is hidden or motion is reduced. */
+function useSlides(on: boolean) {
+  const [step, setStep] = useState(0)
+  useEffect(() => {
+    if (!on || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return
+    const next = new Image()
+    next.src = SLIDES[(step + 1) % SLIDES.length]
+    const t = setInterval(() => { if (!document.hidden) setStep((s) => s + 1) }, SLIDE_MS)
+    return () => clearInterval(t)
+  }, [on, step])
+  return step
+}
 
 /**
  * The fixed, decorative layer behind the app. Two layers crossfade: a change only ever writes to the hidden one,
@@ -23,6 +44,8 @@ export function AppBackground({ ctx }: { ctx: BackgroundContext }) {
   const next = getBackground(ctx)
   const claimed = useClaimedPhoto()
   const photo: Photo = claimed ?? (ctx.tab === 'habits' && ctx.habitsView === 'seasons' ? 'peak' : ctx.tab)
+  const step = useSlides(enabled && photo === 'today')
+  const slides = photo === 'today' ? (step ? [step - 1, step] : [0]) : null
   // Decode the other pictures early, so a tab switch never waits for one.
   useEffect(() => {
     const t = setTimeout(() => Object.values(PHOTOS).forEach((src) => { const img = new Image(); img.src = src; void img.decode?.().catch(() => {}) }), 1500)
@@ -55,7 +78,10 @@ export function AppBackground({ ctx }: { ctx: BackgroundContext }) {
     <div className="bg" aria-hidden="true" data-testid="app-background">
       <div ref={a} className="bg-layer is-on" style={{ background: first.current }} />
       <div ref={b} className="bg-layer" />
-      <div key={photo} className="bg-photo" data-photo={photo} style={{ backgroundImage: `linear-gradient(var(--veil), var(--veil)), url(${PHOTOS[photo]})`, ['--photo' as string]: `url(${PHOTOS[photo]})` }} />
+      {(slides ?? [null]).map((n) => {
+        const src = n === null ? PHOTOS[photo] : SLIDES[n % SLIDES.length]
+        return <div key={n === null ? photo : `slide-${n}`} className={`bg-photo ${n ? 'bg-slide' : ''}`} data-photo={photo} style={{ backgroundImage: `linear-gradient(var(--veil), var(--veil)), url(${src})`, ['--photo' as string]: `url(${src})` }} />
+      })}
     </div>
   )
 }

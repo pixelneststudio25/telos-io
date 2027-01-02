@@ -31,6 +31,13 @@ export function PlanCard({ store, today }: { store: Store; today: DateKey }) {
   const [view, setView] = useState<'trail' | 'calendar'>('trail')
   const [day, setDay] = useState<DateKey>(today)
 
+  // Pulses until Upcoming has been opened today.
+  const [invite, setInvite] = useState(() => { try { return localStorage.getItem('telos.upcomingSeen') !== today } catch { return false } })
+  useEffect(() => {
+    if (!later) return
+    setInvite(false)
+    try { localStorage.setItem('telos.upcomingSeen', today) } catch { /* it pulses again */ }
+  }, [later, today])
   const [allDone, setAllDone] = useState(false)
   const closeAllDone = useCallback(() => setAllDone(false), [])
   // The + button and the "Next up" line live elsewhere on the screen.
@@ -115,7 +122,7 @@ export function PlanCard({ store, today }: { store: Store; today: DateKey }) {
       <section data-tour="plan" data-testid="plan-card" className={`${surface} mt-5 p-4`}>
         <div className="flex items-center justify-between gap-2">
           <h2 className="serif text-[22px] leading-7">Today’s tasks</h2>
-          <button type="button" className={pill} onClick={() => setLater(true)}>Upcoming</button>
+          <button type="button" className={`${pill} ${invite ? 'invite' : ''}`} onClick={() => setLater(true)}>Upcoming ›</button>
         </div>
         {mine.length === 0
           ? <div className="mt-2">
