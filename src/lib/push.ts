@@ -28,7 +28,7 @@ export function buildPushSnapshot(data: Data, timer: TimerState | null, nowMs: n
     for (let i = 0; i < 7; i++) { const k = addDays(today, i); if (isScheduled(h, k, ctx)) days.add(dow(k)) }
     return { id: h.id, ...(s.hideNames ? {} : { name: h.name }), time: h.reminder!, days: [...days].sort(), canDone: h.type === 'done' }
   })
-  const tasks = (data.tasks ?? []).flatMap((t) => reminders(t).filter((at) => at.getTime() > nowMs).map((at, i) => {
+  const tasks = (data.tasks ?? []).flatMap((t) => reminders(t, s.taskTime).filter((at) => at.getTime() > nowMs).map((at, i) => {
     const date = toKey(at)
     const time = `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}` as const
     return { id: `task-${t.id}-${i}`, ...(s.hideNames ? {} : { name: t.title }), time, days: [dow(date)], date, canDone: false }

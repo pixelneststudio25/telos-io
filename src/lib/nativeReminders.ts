@@ -2,6 +2,7 @@ import { LocalNotifications } from '@capacitor/local-notifications'
 import { App } from '@capacitor/app'
 import { buildPushSnapshot } from './push'
 import { planReminders } from './nativePlan'
+import { planTasks, readSnoozes, snooze } from './taskPlan'
 import { readSound, SOUNDS, SOUND_EVENT, type SoundId } from './nativeSound'
 import { refreshNativePermission } from './reminders'
 import { toKey } from '../domain/dates'
@@ -10,11 +11,16 @@ import { makeCtx } from '../domain/today'
 import type { Store } from '../state/store'
 
 const TEST_ID = 100_000
+const TASK_ID = 10_000
 
 /** A channel's sound cannot change once made, so each sound has its own channel. */
 async function setUp() {
   for (const s of SOUNDS) await LocalNotifications.createChannel({ id: `telos-${s.id}`, name: `Reminders: ${s.label}`, importance: 4, sound: `${s.id}.wav`, vibration: true })
-  await LocalNotifications.registerActionTypes({ types: [{ id: 'habit', actions: [{ id: 'done', title: 'Mark done', foreground: true }] }] })
+  await LocalNotifications.createChannel({ id: 'telos-urgent', name: 'Urgent tasks', importance: 5, sound: 'urgent.wav', vibration: true })
+  await LocalNotifications.registerActionTypes({ types: [
+    { id: 'habit', actions: [{ id: 'done', title: 'Mark done', foreground: true }] },
+    { id: 'task', actions: [{ id: 'done', title: 'Done', foreground: true }, { id: 'snooze', title: 'Snooze 10 min', foreground: true }] },
+  ] })
 }
 
 const base = (sound: SoundId) => ({ channelId: `telos-${sound}`, sound: `${sound}.wav`, smallIcon: 'ic_stat_telos', iconColor: '#D9A92E' })
@@ -38,19 +44,24 @@ export function startNativeReminders(store: Store): () => void {
     const now = Date.now()
     const snap = buildPushSnapshot(data, t, now)
     const plan = data.settings.remindersOn
-      ? planReminders(snap.prefs, now, snap.timerEndsAt ? { endsAt: snap.timerEndsAt, label: snap.timerLabel } : undefined)
+      // Tasks are planned on their own below: they can be months away and need their own buttons.
+      ? planReminders({ ...snap.prefs, habits: snap.prefs.habits.filter((h) => !h.id.startsWith('task-')) }, now, snap.timerEndsAt ? { endsAt: snap.timerEndsAt, label: snap.timerLabel } : undefined)
       : []
     const sound = readSound()
-    const sig = JSON.stringify([plan, sound])
+    const tasks = data.settings.remindersOn ? planTasks(data.tasks ?? [], data.settings, now, readSnoozes()) : []
+    const sig = JSON.stringify([plan, tasks, sound])
     if (sig === last) return
     await setUp()
     const { notifications: waiting } = await LocalNotifications.getPending()
     if (waiting.length) await LocalNotifications.cancel({ notifications: waiting.map((n) => ({ id: n.id })) })
-    if (plan.length) await LocalNotifications.schedule({
-      notifications: plan.map((p, i) => ({
+    if (plan.length || tasks.length) await LocalNotifications.schedule({
+      notifications: [...tasks.map((a, i) => ({
+        ...base(sound), ...(a.urgent ? { channelId: 'telos-urgent', sound: 'urgent.wav' } : {}), id: TASK_ID + i, title: a.title, body: a.body,
+        schedule: { at: new Date(a.at), allowWhileIdle: true }, ...(a.actions ? { actionTypeId: 'task' } : {}), extra: { taskId: a.taskId },
+      })), ...plan.map((p, i) => ({
         ...base(sound), id: i + 1, title: p.title, body: p.body, schedule: { at: new Date(p.at), allowWhileIdle: true },
         ...(p.canDone ? { actionTypeId: 'habit' } : {}), extra: { habitId: p.habitId, date: toKey(new Date(p.at)) },
-      })),
+      }))],
     })
     last = sig
   }
@@ -60,7 +71,14 @@ export function startNativeReminders(store: Store): () => void {
   window.addEventListener(SOUND_EVENT, schedule)
   const resumed = App.addListener('resume', schedule)
   const acted = LocalNotifications.addListener('localNotificationActionPerformed', ({ actionId, notification }) => {
-    const { habitId, date } = (notification.extra ?? {}) as { habitId?: string; date?: string }
+    const { habitId, date, taskId } = (notification.extra ?? {}) as { habitId?: string; date?: string; taskId?: string }
+    if (taskId) {
+      const task = (store.getSnapshot().data.tasks ?? []).find((t) => t.id === taskId && !t.done)
+      if (!task) return
+      if (actionId === 'done') void store.completeTask(task.id)
+      if (actionId === 'snooze') { snooze(task, Date.now()); schedule() }
+      return
+    }
     if (actionId !== 'done' || !habitId || date !== toKey(new Date())) return
     const { data } = store.getSnapshot()
     const h = data.habits.find((x) => x.id === habitId && !x.archivedAt)

@@ -8,7 +8,7 @@ Read CLAUDE.md and docs/UI-RULES.md first. Trust the code over this file. The ow
 - 19.2a task rules, 19.2b task records (both SQL files run in Supabase).
 - 19.2c task screens: Today card, overdue card, task sheet, calendar, Upcoming, migration from settings.plan. Phone test pending.
 
-## Next: 19.2d Android task reminders
+## 19.2d Android task reminders (built, phone test pending)
 - Done and Snooze (10 minutes) on the notification.
 - Urgent: alarm-style sound, every 5 minutes, up to 6 times, stops on Done or Snooze.
 - Untimed default 8:00, changeable in You (not built; the sheet says "Morning, 8:00").

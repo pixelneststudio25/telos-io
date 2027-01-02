@@ -127,6 +127,8 @@ export interface Settings {
   remindersOn: boolean
   /** One evening summary a day. */
   summaryTime: ClockTime
+  /** When a task with no time reminds. 08:00 if unset. */
+  taskTime?: ClockTime
   /** No notifications between these times. Off when absent. */
   quiet?: QuietHours
   /** Weekly recap, Sunday = 0. */

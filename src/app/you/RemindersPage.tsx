@@ -14,7 +14,7 @@ import { useStore, type Store } from '../../state/store'
 import { isIosBrowserTab } from './dataActions'
 import { failureCopy, readPushStatus, sendTestNotification, type PushStatus, type TestResult } from '../../lib/pushDiagnostics'
 
-type Editing = { kind: 'habit'; id: string } | { kind: 'summary' } | { kind: 'quietFrom' } | { kind: 'quietTo' } | { kind: 'recap' } | null
+type Editing = { kind: 'habit'; id: string } | { kind: 'summary' } | { kind: 'quietFrom' } | { kind: 'quietTo' } | { kind: 'task' } | { kind: 'recap' } | null
 
 function ToggleRow({ label, hint, checked, onChange }: { label: string; hint?: string; checked: boolean; onChange: () => void }) {
   return (
@@ -119,6 +119,7 @@ export function RemindersPage({ store }: { store: Store }) {
     const h = habits.find((x) => x.id === editing.id)
     if (h) sheet = { title: h.name, value: h.reminder ?? defaultReminder(h), save: (t) => setHabitReminder(h, t) }
   } else if (editing?.kind === 'summary') sheet = { title: 'Daily summary', value: s.summaryTime, save: (t) => void store.updateSettings({ summaryTime: t }) }
+  else if (editing?.kind === 'task') sheet = { title: 'Morning reminder', value: s.taskTime ?? '08:00', save: (t) => void store.updateSettings({ taskTime: t as typeof s.summaryTime }) }
   else if (editing?.kind === 'quietFrom') sheet = { title: 'Quiet from', value: quiet?.from ?? DEFAULT_QUIET.from, save: (t) => void store.updateSettings({ quiet: { from: t, to: quiet?.to ?? DEFAULT_QUIET.to } }) }
   else if (editing?.kind === 'quietTo') sheet = { title: 'Quiet until', value: quiet?.to ?? DEFAULT_QUIET.to, save: (t) => void store.updateSettings({ quiet: { from: quiet?.from ?? DEFAULT_QUIET.from, to: t } }) }
   else if (editing?.kind === 'recap') sheet = { title: 'Weekly recap', value: s.recapTime, day: s.recapDay, withDay: true, save: (t, d) => void store.updateSettings({ recapTime: t, recapDay: d as 0 | 1 | 2 | 3 | 4 | 5 | 6 }) }
@@ -145,7 +146,11 @@ export function RemindersPage({ store }: { store: Store }) {
         <SettingsRow label="Summary time" value={clock12(s.summaryTime)} onClick={() => setEditing({ kind: 'summary' })} />
       </SettingsGroup>
 
-      <SettingsGroup title="Quiet hours" footer="Nothing is sent during these hours.">
+      <SettingsGroup title="Tasks" footer={isNative() ? 'For tasks with no time. Urgent tasks ring even in quiet hours.' : 'For tasks with no time. In a browser, task reminders can be late or missed. The Android app is more dependable.'}>
+        <SettingsRow label="Morning reminder" value={clock12(s.taskTime ?? '08:00')} onClick={() => setEditing({ kind: 'task' })} />
+      </SettingsGroup>
+
+      <SettingsGroup title="Quiet hours" footer="Nothing is sent during these hours, except urgent tasks on Android.">
         <ToggleRow label="Quiet hours" checked={!!quiet} onChange={() => void store.updateSettings({ quiet: quiet ? undefined : { ...DEFAULT_QUIET } })} />
         {quiet && <SettingsRow label="From" value={clock12(quiet.from)} onClick={() => setEditing({ kind: 'quietFrom' })} />}
         {quiet && <SettingsRow label="Until" value={clock12(quiet.to)} onClick={() => setEditing({ kind: 'quietTo' })} />}

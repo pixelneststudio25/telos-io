@@ -97,7 +97,7 @@ export function PlanCard({ store, today }: { store: Store; today: DateKey }) {
           </div>
         ))}
       </Sheet>
-      {editing && <TaskSheet key={editing.task?.id ?? 'new'} task={editing.task} today={today} onClose={() => setEditing(null)} onSave={save} onDelete={(t) => void store.removeTask(t.id)} />}
+      {editing && <TaskSheet key={editing.task?.id ?? 'new'} task={editing.task} today={today} morning={settings.taskTime ?? '08:00'} onClose={() => setEditing(null)} onSave={save} onDelete={(t) => void store.removeTask(t.id)} />}
     </>
   )
 }

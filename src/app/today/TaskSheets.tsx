@@ -53,7 +53,7 @@ function Calendar({ value, today, onPick }: { value: DateKey; today: DateKey; on
 const HINT: Record<Level, string> = { normal: 'Reminds you once.', important: 'Reminds you the evening before and on the day.', urgent: 'Repeats every 5 minutes, up to 6 times.' }
 
 /** Adds or edits one task. Mounted only while open, so its fields start fresh each time. */
-export function TaskSheet({ task, today, onClose, onSave, onDelete }: { task: ScheduledTask | null; today: DateKey; onClose: () => void; onSave: (t: ScheduledTask) => void; onDelete: (t: ScheduledTask) => void }) {
+export function TaskSheet({ task, today, morning, onClose, onSave, onDelete }: { task: ScheduledTask | null; today: DateKey; morning: string; onClose: () => void; onSave: (t: ScheduledTask) => void; onDelete: (t: ScheduledTask) => void }) {
   const [title, setTitle] = useState(task?.title ?? '')
   const [date, setDate] = useState<DateKey>(task?.date ?? today)
   const [time, setTime] = useState(task?.time)
@@ -93,7 +93,7 @@ export function TaskSheet({ task, today, onClose, onSave, onDelete }: { task: Sc
             <div role="group" aria-label="Time" className="mt-3">
               <p className="mb-1 text-[13px] font-semibold">Time</p>
               <div className="flex flex-wrap gap-2">
-                <button type="button" aria-pressed={!time} className={chip(!time)} onClick={() => setTime(undefined)}>Morning, 8:00</button>
+                <button type="button" aria-pressed={!time} className={chip(!time)} onClick={() => setTime(undefined)}>Morning, {clock(morning)}</button>
                 <button type="button" aria-pressed={!!time} className={chip(!!time)} onClick={() => setPicking('time')}>{time ? clock(time) : 'Pick a time'}</button>
               </div>
             </div>
